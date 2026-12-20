@@ -24,3 +24,17 @@ NULL); fixed in `0004_fix_health_read_null_check.sql`. `0005` pins the trigger f
 
 Spec 005 last run: 105 tests pass in 8 files (`npx vitest run`); line coverage of `lib/ai` and `lib/domain` is 99%. `tsc` reports one error,
 in app/layout.tsx (`LayoutProps`, a Next.js generated type, not part of this work).
+
+## Spec 003 (auth and roles)
+| AC | Test | Status |
+|---|---|---|
+| AC-AUTH-01..05, 11 | lib/auth/phone.test.ts, lib/auth/service.test.ts | Built |
+| AC-AUTH-12 | lib/auth/pin.test.ts, db/tests/auth.test.sql | Built |
+| AC-AUTH-26 | lib/auth/permissions.test.ts, db/tests/auth.test.sql (same matrix) | Built |
+| AC-AUTH-29 | lib/auth/session.test.ts | Built |
+| AC-AUTH-30, 31 | lib/auth/app-access.test.ts | Built |
+| AC-AUTH-04, 05 (stored counters), 06, 07, 09, 10, 13..28 | db/tests/auth.test.sql (needs migrations 0001..0007) | Built |
+| AC-AUTH-03, 08 | Supabase settings (code length, single use, expiry; confirm email): live check once the SMS provider exists | Open |
+
+Last run: `npx vitest run lib/auth` 139 tests pass; `tsc` clean; db/tests/auth.test.sql 265 assertions pass, and schema 46, append_only 12, rls 48 still pass
+on Supabase project mymeal-ai-platform after 0006 and 0007; the security advisor lists only the three intentionally policy-less tables (cook_credentials, auth_throttle, staff_invites).

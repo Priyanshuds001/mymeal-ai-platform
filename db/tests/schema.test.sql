@@ -35,8 +35,8 @@ BEGIN
     INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES (u1, 'admin', 'janitor', 'x');
     RAISE EXCEPTION 'FAIL AC-DB-02 bad admin_role accepted';
   EXCEPTION WHEN check_violation THEN n := n + 1; END;
-  INSERT INTO mymeal.users (id, role, full_name) VALUES (u1, 'customer', 'Cust');
-  INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES (u2, 'admin', 'operations', 'Ops');
+  INSERT INTO mymeal.users (id, role, full_name) VALUES (u1, 'customer', 'Cust') ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, admin_role = EXCLUDED.admin_role, full_name = EXCLUDED.full_name;
+  INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES (u2, 'admin', 'operations', 'Ops') ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, admin_role = EXCLUDED.admin_role, full_name = EXCLUDED.full_name;
   n := n + 1;
 
   -- AC-DB-03 one health profile per person, with consent record

@@ -14,7 +14,7 @@ DECLARE
   ok boolean;
 BEGIN
   INSERT INTO auth.users (id, email) VALUES (u1, u1 || '@t.test');
-  INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES (u1, 'admin', 'super_admin', 'Boss');
+  INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES (u1, 'admin', 'super_admin', 'Boss') ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, admin_role = EXCLUDED.admin_role, full_name = EXCLUDED.full_name;
   INSERT INTO mymeal.households (id, owner_id, name) VALUES (hh, u1, 'h');
   INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, engine_version, prompt_version)
     VALUES (pl, hh, current_date, current_date + 6, 'e1', 'p1');
