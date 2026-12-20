@@ -5,7 +5,7 @@ Each item is a feature spec under `specs/features/`. Status is in `TRACE.md`. Sc
 2. 002 Database: schema and row-level security for the SRS section 8 entities, seed of verified ingredients. **Built.** Runs in schema `mymeal` of the Supabase project mymeal-ai-platform (eu-west-1).
 3. 003 Auth and roles: mobile code and Google for customers (FR-CUS-01), name + 4-digit PIN for cooks (FR-COOK-29), admin roles (FR-ADM-22).
 4. 004 Onboarding and household: four steps, members, fasting days, consent (FR-CUS-02/03/14..19, FR-ADM-24/25).
-5. 005 AI engine interface and plan generation with validate-and-regenerate loop (FR-AI-02/03/10/13, SAF 6.1).
+5. 005 AI engine interface and plan generation with validate-and-regenerate loop (FR-AI-02/03/10/13/14/15, SAF 6.1). **Built.**
 6. 006 Plan review: calendar, swaps, skip and pause, confirm, dietitian gate (FR-CUS-04/05/10/19, FR-AI-05, FR-ADM-18).
 7. 007 Admin: cook verification, assign a cook, today board, customers, complaints queue, safety and audit logs, team and roles,
    schedule, home and cook management (FR-ADM-01/02/04/09/10/11/14/15/17/18/19/22/24..28, FR-COOK-02/03).

@@ -1,0 +1,111 @@
+import type { RecipeLine } from "../../domain/types";
+import type { MealSlot, OilLevel, Spice } from "../types";
+
+/**
+ * A development sample of dishes, written to exercise the planner. It needs review by a dietitian or
+ * a chef before launch. Quantities are grams for ONE reference serving. Allergens, diet and fasting
+ * suitability are never written here: they come from the ingredients, through the safety core.
+ */
+export interface Dish {
+  name: string;
+  slot: MealSlot;
+  cuisine: string;
+  method: string;
+  prepMinutes: number;
+  /** Eats well cold or after a few hours in a box. */
+  packable: boolean;
+  oilLevel: OilLevel;
+  spice: Spice;
+  lines: RecipeLine[];
+}
+
+const OILS = new Set(["sunflower_oil", "groundnut_oil", "ghee"]);
+const SPICY = new Set(["onion", "tomato", "green_chilli", "ginger", "cumin", "turmeric", "mustard_seeds"]);
+
+function dish(slot: MealSlot, name: string, cuisine: string, prepMinutes: number, packable: boolean, lines: string, method: string): Dish {
+  const parsed: RecipeLine[] = lines.split(",").map((pair) => {
+    const [ingredientId, grams] = pair.trim().split(":");
+    return { ingredientId, grams: Number(grams) };
+  });
+  const oilGrams = parsed.filter((l) => OILS.has(l.ingredientId)).reduce((s, l) => s + l.grams, 0);
+  return {
+    name,
+    slot,
+    cuisine,
+    method,
+    prepMinutes,
+    packable,
+    oilLevel: oilGrams >= 8 ? "regular" : "low",
+    spice: parsed.some((l) => SPICY.has(l.ingredientId)) ? "medium" : "mild",
+    lines: parsed,
+  };
+}
+
+type Args = [name: string, cuisine: string, prepMinutes: number, packable: boolean, lines: string, method: string];
+const b = (...a: Args) => dish("breakfast", ...a);
+const l = (...a: Args) => dish("lunch", ...a);
+const d = (...a: Args) => dish("dinner", ...a);
+const s = (...a: Args) => dish("snack", ...a);
+
+export const DISHES: Dish[] = [
+  // Breakfast
+  b("Poha with peanuts", "maharashtrian", 20, true, "poha:60,onion:30,green_peas:20,peanut:10,sunflower_oil:5,turmeric:1,salt:1", "Rinse the poha. Sauté onion and peas in oil, add turmeric and peanuts, fold in the poha and steam for two minutes."),
+  b("Vegetable upma", "maharashtrian", 20, true, "semolina:60,onion:30,carrot:25,green_peas:20,sunflower_oil:5,mustard_seeds:2,salt:1", "Roast the semolina. Temper mustard seeds, cook the vegetables, add hot water and semolina, and stir until thick."),
+  b("Besan chilla", "gujarati", 15, true, "besan:50,onion:30,tomato:30,coriander_leaves:5,sunflower_oil:5,salt:1", "Mix a batter of besan, water, chopped vegetables and salt. Pour on a hot pan and cook both sides."),
+  b("Ragi porridge", "south indian", 15, false, "ragi_flour:40,milk:150,jaggery:10", "Whisk ragi into cold water, cook until thick, stir in warm milk and jaggery."),
+  b("Masala oats", "north indian", 10, true, "oats:50,tomato:30,carrot:25,green_peas:20,sunflower_oil:4,turmeric:1,salt:1", "Sauté the vegetables, add oats, turmeric and water, and cook for five minutes."),
+  b("Egg bhurji", "north indian", 15, false, "egg:100,onion:30,tomato:30,sunflower_oil:5,turmeric:1,salt:1", "Sauté onion and tomato, add beaten eggs and scramble until set."),
+  b("Sabudana khichdi", "maharashtrian", 20, true, "sabudana:60,potato:50,peanut:15,groundnut_oil:6,cumin:2,rock_salt:1", "Soak the sabudana overnight. Fry cumin and diced potato, add peanuts and sabudana, and cook until translucent."),
+  b("Fruit and curd bowl", "pan indian", 5, true, "banana:100,apple:100,curd:150", "Slice the fruit and fold it into chilled curd."),
+  b("Rajgira paratha", "maharashtrian", 25, false, "rajgira_flour:50,potato:60,ghee:6,cumin:2,rock_salt:1", "Knead rajgira flour with boiled potato, cumin and rock salt. Roll and cook on a pan with ghee."),
+  b("Moong dal chilla", "north indian", 20, true, "moong_dal:50,onion:30,coriander_leaves:5,green_chilli:3,sunflower_oil:5,salt:1", "Soak and grind the dal to a batter, add onion and chilli, and cook thin on a hot pan."),
+  b("Banana milk shake", "pan indian", 5, false, "banana:120,milk:200", "Blend the banana with chilled milk."),
+
+  // Lunch
+  l("Dal rice", "pan indian", 35, true, "toor_dal:40,rice_white:70,ghee:5,tomato:30,turmeric:1,cumin:2,salt:1", "Pressure-cook dal with tomato and turmeric. Temper with cumin in ghee. Serve over cooked rice."),
+  l("Roti with cauliflower sabzi", "north indian", 35, true, "wheat_flour:70,cauliflower:150,sunflower_oil:8,turmeric:1,salt:1", "Knead and roll rotis. Cook cauliflower with turmeric and salt in oil until tender."),
+  l("Rajma rice", "north indian", 40, true, "rajma:50,rice_white:60,onion:40,tomato:50,sunflower_oil:8,salt:1", "Pressure-cook soaked rajma. Cook an onion and tomato masala, add rajma and simmer. Serve with rice."),
+  l("Chicken curry with rice", "maharashtrian", 45, true, "chicken:120,rice_white:60,onion:40,tomato:50,ginger:5,sunflower_oil:10,salt:1", "Brown onion, add ginger, tomato and chicken, cover and cook until done. Serve with rice."),
+  l("Paneer bhurji with roti", "north indian", 30, true, "paneer:80,wheat_flour:60,capsicum:60,tomato:30,sunflower_oil:8,salt:1", "Sauté capsicum and tomato, crumble in paneer and cook for three minutes. Serve with rotis."),
+  l("Jowar bhakri with brinjal bharit", "maharashtrian", 40, true, "jowar_flour:70,brinjal:150,sunflower_oil:8,turmeric:1,salt:1", "Roast the brinjal and mash it, cook with oil and turmeric. Pat out bhakri and cook on a griddle."),
+  l("Chole rice", "north indian", 45, false, "chickpeas:50,rice_white:60,tomato:50,onion:30,sunflower_oil:8,salt:1", "Pressure-cook soaked chickpeas. Cook an onion-tomato masala, add chickpeas and simmer. Serve with rice."),
+  l("Vegetable khichdi", "pan indian", 30, true, "rice_white:40,moong_dal:40,bottle_gourd:100,green_peas:30,ghee:6,cumin:2,salt:1", "Pressure-cook rice, dal and vegetables together with salt. Finish with cumin in ghee."),
+  l("Fish curry with rice", "goan", 40, false, "fish_rohu:130,rice_white:60,tomato:50,onion:30,coconut:15,sunflower_oil:8,salt:1", "Cook an onion-tomato-coconut base, add the fish and simmer gently for ten minutes. Serve with rice."),
+  l("Egg curry with roti", "north indian", 35, true, "egg:100,wheat_flour:60,onion:40,tomato:50,sunflower_oil:8,salt:1", "Boil the eggs. Cook an onion-tomato gravy, add eggs and simmer. Serve with rotis."),
+  l("Samak rice with potato sabzi", "maharashtrian", 30, true, "samak_rice:70,potato:100,curd:100,groundnut_oil:6,cumin:2,rock_salt:1", "Cook samak rice. Sauté diced potato with cumin and rock salt. Serve with curd."),
+  l("Sweet potato and curd bowl", "pan indian", 25, false, "sweet_potato:200,curd:150,cumin:2,rock_salt:1", "Boil and cube the sweet potato. Toss with curd, cumin and rock salt."),
+  l("Kuttu roti with bottle gourd sabzi", "north indian", 35, false, "kuttu_flour:70,bottle_gourd:150,ghee:8,cumin:2,rock_salt:1", "Make kuttu rotis. Cook grated bottle gourd in ghee with cumin and rock salt."),
+  l("Fruit and paneer plate", "pan indian", 10, true, "paneer:80,apple:100,guava:100", "Cube the paneer and slice the fruit. Serve together."),
+  l("Papaya milk bowl", "pan indian", 5, false, "papaya:150,milk:200", "Cube the papaya and pour over chilled milk."),
+
+  // Dinner
+  d("Moong dal khichdi with curd", "pan indian", 30, false, "rice_white:50,moong_dal:40,curd:100,ghee:5,cumin:2,salt:1", "Pressure-cook rice and dal with salt. Temper cumin in ghee, pour over, and serve with curd."),
+  d("Bajra roti with palak sabzi", "gujarati", 35, false, "bajra_flour:70,spinach:150,sunflower_oil:8,turmeric:1,salt:1", "Pat out bajra rotis and cook on a griddle. Wilt spinach in oil with turmeric and salt."),
+  d("Roti with dal tadka", "north indian", 35, false, "wheat_flour:60,masoor_dal:40,tomato:40,ghee:5,cumin:2,turmeric:1,salt:1", "Cook masoor dal with tomato and turmeric. Temper with cumin in ghee. Serve with rotis."),
+  d("Grilled chicken with vegetables", "pan indian", 30, false, "chicken:150,capsicum:60,cabbage:80,sunflower_oil:6,salt:1", "Season the chicken and grill or pan-sear until cooked through. Stir-fry the vegetables in oil."),
+  d("Paneer masala with roti", "north indian", 35, false, "paneer:80,wheat_flour:50,tomato:60,onion:30,sunflower_oil:8,salt:1", "Cook an onion-tomato masala, add paneer and simmer for five minutes. Serve with rotis."),
+  d("Soya pulao", "pan indian", 30, false, "soy_chunks:30,rice_white:60,green_peas:30,carrot:30,sunflower_oil:8,salt:1", "Soak the soya chunks. Sauté vegetables, add rice, soya and water, and cook covered."),
+  d("Tofu stir-fry with rice", "pan indian", 25, false, "tofu:120,rice_white:60,capsicum:50,cabbage:50,sunflower_oil:8,salt:1", "Sear cubed tofu, add the vegetables and toss on high heat. Serve with rice."),
+  d("Egg fried rice", "pan indian", 25, false, "egg:100,rice_white:60,cabbage:60,carrot:30,sunflower_oil:8,salt:1", "Scramble the eggs, add shredded vegetables and cooked rice, and toss on high heat."),
+  d("Mutton curry with roti", "north indian", 60, false, "mutton:120,wheat_flour:50,onion:40,tomato:40,sunflower_oil:10,salt:1", "Brown onion, add mutton and tomato, and pressure-cook until tender. Serve with rotis."),
+  d("Samak rice khichdi", "maharashtrian", 25, false, "samak_rice:70,potato:80,peanut:15,groundnut_oil:6,cumin:2,rock_salt:1", "Fry cumin, add diced potato and peanuts, then samak rice and water. Cook until soft."),
+  d("Sabudana vada", "maharashtrian", 30, false, "sabudana:50,potato:80,peanut:15,groundnut_oil:10,cumin:2,rock_salt:1", "Mix soaked sabudana, mashed potato, peanuts and cumin. Shape into patties and shallow-fry."),
+  d("Paneer and pumpkin sabzi with kuttu roti", "north indian", 35, false, "paneer:80,pumpkin:150,kuttu_flour:50,ghee:6,cumin:2,rock_salt:1", "Cook pumpkin with cumin until soft, add paneer. Make kuttu rotis on a griddle."),
+  d("Warm milk with banana and almonds", "pan indian", 5, false, "milk:250,banana:100,almond:15", "Warm the milk. Serve with sliced banana and almonds."),
+  d("Banana and milk supper", "pan indian", 5, false, "banana:150,milk:250", "Serve ripe banana with a glass of warm milk."),
+  d("Curd and pomegranate bowl", "pan indian", 5, false, "curd:200,pomegranate:100", "Fold pomegranate seeds into chilled curd."),
+
+  // Snacks
+  s("Roasted chana", "pan indian", 5, true, "chickpeas:40", "Dry-roast soaked, drained chickpeas until crisp."),
+  s("Seasonal fruit bowl", "pan indian", 5, true, "apple:100,papaya:100,pomegranate:50", "Cut the fruit and serve."),
+  s("Buttermilk with peanuts", "pan indian", 5, true, "buttermilk:200,peanut:20", "Serve chilled buttermilk with a handful of roasted peanuts."),
+  s("Moong sprouts salad", "pan indian", 10, true, "moong_dal:30,cucumber:50,tomato:30,salt:1", "Sprout the moong, then toss with chopped cucumber, tomato and salt."),
+  s("Boiled egg", "pan indian", 12, true, "egg:100,salt:1", "Boil the egg for ten minutes, peel and season with salt."),
+  s("Banana with almonds", "pan indian", 3, true, "banana:100,almond:20", "Serve a ripe banana with almonds."),
+  s("Curd with jaggery", "pan indian", 3, true, "curd:150,jaggery:10", "Stir jaggery into chilled curd."),
+  s("Paneer cubes with cucumber", "pan indian", 5, true, "paneer:60,cucumber:60,rock_salt:1", "Cube the paneer and cucumber, and sprinkle with rock salt."),
+  s("Ragi laddoo", "south indian", 20, true, "ragi_flour:30,jaggery:15,ghee:8", "Roast ragi flour in ghee, mix with melted jaggery and shape into laddoos."),
+  s("Turmeric milk", "pan indian", 5, false, "milk:200,turmeric:1", "Warm the milk and stir in turmeric."),
+  s("Coconut jaggery bites", "south indian", 10, true, "coconut:30,jaggery:10", "Mix grated coconut with melted jaggery and shape into bites."),
+  s("Guava with curd", "pan indian", 5, false, "guava:150,curd:100", "Slice the guava and serve with chilled curd."),
+];

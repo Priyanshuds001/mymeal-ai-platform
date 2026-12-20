@@ -1,0 +1,137 @@
+import type { Activity, Diet, FastingType, Goal, Nutrition, Person, RecipeLine, Sex } from "../domain/types";
+
+export type { FastingType, Nutrition, Person, RecipeLine };
+
+export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
+export type Spice = "mild" | "medium" | "hot";
+export type OilLevel = "low" | "regular";
+
+/** What the customer has told us so far. Required fields may still be missing (undefined). */
+export interface MemberDraft {
+  id: string;
+  name: string;
+  isAccountHolder: boolean;
+  sex?: Sex;
+  ageYears?: number;
+  heightCm?: number;
+  weightKg?: number;
+  targetWeightKg?: number;
+  goal?: Goal;
+  paceKgPerWeek?: number;
+  activity?: Activity;
+  diet?: Diet;
+  /** True once the customer has answered the allergy question, even with "none". */
+  allergiesDeclared?: boolean;
+  allergies?: { allergen: string; severity: "mild" | "moderate" | "severe" }[];
+  unmappedAllergies?: string[];
+  /** True once the customer has answered the conditions question, even with "none". */
+  conditionsDeclared?: boolean;
+  conditions?: string[];
+  unmappedConditions?: string[];
+  pregnant?: boolean;
+  breastfeeding?: boolean;
+}
+
+/** A fasting day for one member. `day` is 0..6 from the plan's start date. */
+export interface FastingDay {
+  memberId: string;
+  day: number;
+  type: FastingType;
+}
+
+export interface HouseholdDraft {
+  id: string;
+  members: MemberDraft[];
+  mealsWanted: MealSlot[];
+  cuisines: string[];
+  fasting?: FastingDay[];
+  /** Members whose lunch is eaten away from home (member_meals.packed_lunch). */
+  packedLunchMemberIds?: string[];
+  spice?: Spice;
+  oil?: OilLevel;
+  weeklyBudgetInr?: number | null;
+  equipment?: string[];
+}
+
+export interface Defaults {
+  spice: Spice;
+  oil: OilLevel;
+  weeklyBudgetInr: number | null;
+  equipment: string[];
+}
+
+export interface InputCheck {
+  /** Household-level or account-holder gaps. If non-empty, nothing is planned. */
+  missing: string[];
+  /** Other household members left out of the plan, with what each lacks. */
+  skipped: { memberId: string; name: string; missing: string[] }[];
+  planned: MemberDraft[];
+}
+
+/** One thing the orchestrator asks the engine to plan: one slot on one day for one group of eaters. */
+export interface SlotRequest {
+  day: number;
+  slot: MealSlot;
+  /** Everyone who would eat this dish. fastingToday is already set for that day. */
+  eaters: Person[];
+  packed: boolean;
+  /** Dish names the engine must not use (failed here before, or already used by these people). */
+  avoidDishNames: string[];
+  preferHighProtein: boolean;
+}
+
+export interface PlanRequest {
+  householdId: string;
+  startDate: string;
+  defaults: Defaults;
+  slots: SlotRequest[];
+}
+
+export type PlanStatus = "validated" | "pending_dietitian_review" | "rejected";
+
+export interface StoredMeal {
+  day: number;
+  slot: MealSlot;
+  personIds: string[];
+  name: string;
+  method: string;
+  oilLevel: OilLevel;
+  spice: Spice;
+  prepMinutes: number;
+  packed: boolean;
+  /** Ingredients for ONE reference serving, as the engine stated them. */
+  lines: RecipeLine[];
+  /** Portion multiplier per person, from that person's own calorie target. */
+  portions: Record<string, number>;
+  /** What the cook buys and cooks: lines scaled by the sum of portions. */
+  totalLines: RecipeLine[];
+  /** Always recomputed from ingredients (SAF-04); never the engine's own figures. */
+  nutritionPerPerson: Record<string, Nutrition>;
+  engineVersion: string;
+  promptVersion: string;
+}
+
+export interface StoredPlan {
+  id: string;
+  householdId: string;
+  startDate: string;
+  status: PlanStatus;
+  engineVersion: string;
+  promptVersion: string;
+  meals: StoredMeal[];
+  notes: string[];
+  reviewReasons: string[];
+  skipped: InputCheck["skipped"];
+  defaults: Defaults;
+}
+
+export interface ValidationLogEntry {
+  planId: string;
+  rule: string;
+  personId: string;
+  ingredientId?: string;
+  day: number;
+  slot: MealSlot;
+  detail: string;
+  outcome: "blocked";
+}
