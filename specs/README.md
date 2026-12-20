@@ -16,5 +16,7 @@ Status words: `Draft` · `Approved` · `Built` · `Changed`.
 - `00-product.md` scope, roles, decisions, phases
 - `01-architecture.md` stack and rules every feature follows
 - `features/001-safety-core` targets, nutrition totals, allergen/diet/fasting rule engine, dietitian gate
+- `features/002-database` schema, row-level security, seed (Draft)
+- `reference/srs.txt` SRS text; `reference/design-screens.md` text of all 106 design screens
 - `TRACE.md` acceptance criteria to tests
 - `roadmap.md` the rest of P1, in build order
