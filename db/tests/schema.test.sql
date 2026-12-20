@@ -115,15 +115,13 @@ BEGIN
   IF c <> 2 THEN RAISE EXCEPTION 'FAIL AC-DB-08 gateway_ref missing'; END IF;
   n := n + 1;
 
-  -- AC-DB-10 prototype tables in public are untouched
+  -- AC-DB-10 nothing from this spec lives in public
   SELECT count(*) INTO c FROM information_schema.tables
-    WHERE table_schema = 'public' AND table_name IN ('admins','cooks','homes','members','assignments','day_overrides','meal_logs','family_messages','audit_log');
-  IF c <> 9 THEN RAISE EXCEPTION 'FAIL AC-DB-10 public prototype tables changed (% of 9)', c; END IF;
-  IF (SELECT count(*) FROM public.admins) <> 2 OR (SELECT count(*) FROM public.cooks) <> 1 OR (SELECT count(*) FROM public.homes) <> 1
-     OR (SELECT count(*) FROM public.members) <> 3 OR (SELECT count(*) FROM public.assignments) <> 2 THEN
-    RAISE EXCEPTION 'FAIL AC-DB-10 prototype row counts changed'; END IF;
-  SELECT count(*) INTO c FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'users';
-  IF c <> 0 THEN RAISE EXCEPTION 'FAIL AC-DB-10 something was created in public'; END IF;
+    WHERE table_schema = 'public' AND table_name IN ('users','health_profiles','allergies','nutrition_targets','food_preferences',
+      'fasting_days','member_meals','households','household_addresses','ingredients','recipes','recipe_ingredients','meal_plans',
+      'meals','dietitian_reviews','validation_log','cook_profiles','availability','assignments','change_requests',
+      'meal_status_events','consumption_logs','subscriptions','payments','invoices','notifications','audit_log');
+  IF c <> 0 THEN RAISE EXCEPTION 'FAIL AC-DB-10 % of the spec tables were created in public', c; END IF;
   n := n + 1;
 
   RAISE EXCEPTION 'PASSED % assertions', n;

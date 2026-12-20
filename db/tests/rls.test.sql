@@ -221,9 +221,16 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
   RESET ROLE;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL AC-RLS-08 cook used the function'; END IF;
-  SELECT count(*) INTO c FROM mymeal.audit_log WHERE actor_id IN (support, ops, cook1);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', cust1, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  denied := false;
+  BEGIN PERFORM * FROM mymeal.read_health_profile(p1, 'curious');
+  EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
+  RESET ROLE;
+  IF NOT denied THEN RAISE EXCEPTION 'FAIL AC-RLS-08 customer used the staff function'; END IF;
+  SELECT count(*) INTO c FROM mymeal.audit_log WHERE actor_id IN (support, ops, cook1, cust1);
   IF c <> 0 THEN RAISE EXCEPTION 'FAIL AC-RLS-08 denied reads must not look like successful reads'; END IF;
-  n := n + 5;
+  n := n + 6;
 
   RAISE EXCEPTION 'PASSED % assertions', n;
 END

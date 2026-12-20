@@ -2,7 +2,7 @@
 Each item is a feature spec under `specs/features/`. Status is in `TRACE.md`. Screens are in `specs/reference/design-screens.md`.
 
 1. 001 Safety core: targets, nutrition, rule engine, dietitian gate. **Built.**
-2. 002 Database: schema and row-level security for the SRS section 8 entities, seed of verified ingredients. **Draft (awaiting review).** Runs in schema `mymeal` of the existing Supabase project MyMeal-AI.
+2. 002 Database: schema and row-level security for the SRS section 8 entities, seed of verified ingredients. **Built.** Runs in schema `mymeal` of the Supabase project mymeal-ai-platform (eu-west-1).
 3. 003 Auth and roles: mobile code and Google for customers (FR-CUS-01), name + 4-digit PIN for cooks (FR-COOK-29), admin roles (FR-ADM-22).
 4. 004 Onboarding and household: four steps, members, fasting days, consent (FR-CUS-02/03/14..19, FR-ADM-24/25).
 5. 005 AI engine interface and plan generation with validate-and-regenerate loop (FR-AI-02/03/10/13, SAF 6.1).

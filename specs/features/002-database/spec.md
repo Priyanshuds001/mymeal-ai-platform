@@ -1,5 +1,5 @@
 # 002 Database and row-level security
-Status: Approved (build it)
+Status: Built (migrations 0001-0005 applied; all tests pass)
 Covers: SRS section 8 entities, NFR-01/02/03, SAF-02, SAF-10, FR-ADM-04, FR-ADM-09, FR-AI-10, FR-COOK-13, FR-ADM-19.
 
 ## Approach
@@ -43,10 +43,11 @@ No ORM decision here; typed queries come with the feature that needs them.
 - AC-SEED-02 The seed is labelled a sample, not a licensed IFCT dataset (open question in `00-product.md`).
 
 ## Where it runs (decided)
-- Supabase project `MyMeal-AI` (ref `pyuojlsgasrrdavrwntn`, ap-south-1). A new project was not possible: the organization is at the free-plan limit of 2.
-- All tables live in a dedicated schema `mymeal`. Nothing in `public` is created, altered or dropped; the prototype tables there
-  (`admins`, `cooks`, `homes`, `members`, `assignments`, `day_overrides`, `meal_logs`, `family_messages`, `audit_log`) and their rows are left alone.
-- AC-DB-10 Every statement in every migration is schema-qualified with `mymeal.`, and a test confirms the `public` tables and row counts are unchanged after migrating.
+- Supabase project `mymeal-ai-platform` (ref `tjxggzqawexpbqcnafqp`, eu-west-1, organization Priyanshu Org), a new empty project.
+  It replaces the earlier plan to share the old `MyMeal-AI` prototype project, which is no longer in the connector. The region is
+  Ireland, not Mumbai; revisit for latency and data-residency before launch (NFR-10).
+- All tables still live in a dedicated schema `mymeal`, so the app's tables never mix with Supabase's own `public` objects.
+- AC-DB-10 Every statement in every migration is schema-qualified with `mymeal.`, and a test confirms none of the spec's tables exist in `public`.
 - Tests are plain SQL files in `db/tests/`. Each is one `DO` block that raises `FAIL <AC id>` on a broken assertion and ends by raising
   `PASSED n assertions`, so all fixture rows roll back and nothing persists. They run through the Supabase SQL tool (no database
   password is held here). This replaces the earlier "Vitest and a throwaway schema" idea. Role checks use `SET LOCAL ROLE authenticated`
