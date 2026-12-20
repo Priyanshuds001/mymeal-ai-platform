@@ -1,0 +1,128 @@
+import { sampleIngredients } from "../../domain/sample-ingredients";
+import { validateMeal } from "../../domain/safety";
+import type { Ingredient } from "../../domain/types";
+import type { AiEngine, RecipeRequest, SubstitutionRequest } from "../engine";
+import type { PlanRequest } from "../types";
+import { DISHES, type Dish } from "./dishes";
+
+/** Ingredients that can stand in for another, nearest first. The first one that is safe for everyone is offered. */
+const SUBSTITUTES: Record<string, string[]> = {
+  wheat_flour: ["jowar_flour", "bajra_flour", "ragi_flour", "rice_white"],
+  semolina: ["poha", "oats", "rice_white"],
+  oats: ["poha", "ragi_flour", "rice_white"],
+  paneer: ["tofu", "soy_chunks"],
+  chicken: ["paneer", "tofu", "soy_chunks", "egg"],
+  egg: ["paneer", "tofu", "besan"],
+  toor_dal: ["moong_dal", "masoor_dal", "chana_dal"],
+  moong_dal: ["toor_dal", "masoor_dal", "chana_dal"],
+  masoor_dal: ["moong_dal", "toor_dal", "chana_dal"],
+  chana_dal: ["moong_dal", "toor_dal", "masoor_dal"],
+  peanut: ["almond", "cashew", "coconut"],
+  sunflower_oil: ["groundnut_oil"],
+  groundnut_oil: ["sunflower_oil"],
+  milk: ["curd", "buttermilk"],
+};
+
+export interface RuleBasedOptions {
+  /** Changes which dish is picked first. The same seed always gives the same plan. */
+  seed?: number;
+  ingredients?: Record<string, Ingredient>;
+  dishes?: Dish[];
+}
+
+/**
+ * The deterministic engine: no model, no randomness. It is the test double, the offline fallback and the
+ * first real engine. It filters dishes through the safety core, but the plan generator never relies on that.
+ */
+export class RuleBasedEngine implements AiEngine {
+  readonly engineVersion = "rule-based-1.0.0";
+  readonly promptVersion = "rules-1";
+  private readonly seed: number;
+  private readonly db: Record<string, Ingredient>;
+  private readonly dishes: Dish[];
+
+  constructor(opts: RuleBasedOptions = {}) {
+    this.seed = opts.seed ?? 0;
+    this.db = opts.ingredients ?? sampleIngredients;
+    this.dishes = opts.dishes ?? DISHES;
+  }
+
+  private proteinDensity(d: Dish): number {
+    let protein = 0;
+    let kcal = 0;
+    for (const l of d.lines) {
+      protein += (this.db[l.ingredientId].proteinPer100g * l.grams) / 100;
+      kcal += (this.db[l.ingredientId].kcalPer100g * l.grams) / 100;
+    }
+    return kcal > 0 ? protein / kcal : 0;
+  }
+
+  async generatePlan(req: PlanRequest): Promise<unknown> {
+    const usedBy = new Map<string, Set<string>>();
+    const meals: unknown[] = [];
+
+    for (const s of req.slots) {
+      const avoid = new Set(s.avoidDishNames);
+      const anyFasting = s.eaters.some((e) => e.fastingToday);
+      const pool = this.dishes.filter(
+        (d) =>
+          d.slot === s.slot &&
+          (!s.packed || d.packable) &&
+          !avoid.has(d.name) &&
+          validateMeal({ lines: d.lines, eaters: s.eaters, ingredients: this.db }).ok,
+      );
+      const unused = pool.filter((d) => s.eaters.every((e) => !usedBy.get(e.id)?.has(d.name)));
+      // A fasting day has few allowed dishes, so a repeat is allowed there once the unused ones run out.
+      const candidates = unused.length > 0 ? unused : anyFasting ? pool : [];
+      if (candidates.length === 0) continue;
+
+      const pick = s.preferHighProtein
+        ? [...candidates].sort((a, b) => this.proteinDensity(b) - this.proteinDensity(a))[0]
+        : candidates[(this.seed + s.day * 2) % candidates.length];
+
+      for (const e of s.eaters) usedBy.set(e.id, (usedBy.get(e.id) ?? new Set()).add(pick.name));
+      meals.push({
+        day: s.day,
+        slot: s.slot,
+        personIds: s.eaters.map((e) => e.id),
+        name: pick.name,
+        method: pick.method,
+        oilLevel: pick.oilLevel,
+        spice: pick.spice,
+        prepMinutes: pick.prepMinutes,
+        packed: s.packed,
+        lines: pick.lines.map((l) => ({ ...l })),
+      });
+    }
+
+    return { engineVersion: this.engineVersion, promptVersion: this.promptVersion, meals, notes: [] };
+  }
+
+  async generateRecipe(req: RecipeRequest): Promise<unknown> {
+    const dish = this.dishes.find((d) => d.name === req.dishName);
+    if (!dish) throw new Error(`Unknown dish: ${req.dishName}`);
+    return {
+      engineVersion: this.engineVersion,
+      promptVersion: this.promptVersion,
+      name: dish.name,
+      servings: req.servings,
+      method: dish.method,
+      oilLevel: dish.oilLevel,
+      spice: dish.spice,
+      prepMinutes: dish.prepMinutes,
+      lines: dish.lines.map((l) => ({ ...l, grams: l.grams * req.servings })),
+    };
+  }
+
+  async suggestSubstitution(req: SubstitutionRequest): Promise<unknown> {
+    const safe = (SUBSTITUTES[req.ingredientId] ?? []).find(
+      (id) => this.db[id] && validateMeal({ lines: [{ ingredientId: id, grams: 50 }], eaters: req.eaters, ingredients: this.db }).ok,
+    );
+    return {
+      engineVersion: this.engineVersion,
+      promptVersion: this.promptVersion,
+      ingredientId: safe ?? null,
+      reason: safe ? `${this.db[safe].name} suits everyone eating this meal.` : "No safe substitute is known for everyone eating this meal.",
+    };
+  }
+}

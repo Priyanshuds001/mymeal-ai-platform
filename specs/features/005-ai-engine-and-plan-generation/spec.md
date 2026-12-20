@@ -1,5 +1,5 @@
 # 005 AI engine interface and plan generation
-Status: Draft (needs your review before tests and code)
+Status: Built (105 tests pass across the repo; see specs/TRACE.md). Amended: AC-AI-09, 25, 28 at build start; decisions below.
 Covers: FR-AI-02, FR-AI-03, FR-AI-04, FR-AI-10, FR-AI-13, FR-AI-14, FR-AI-15, FR-ADM-03, FR-ADM-04, SAF-01, 04, 05, 07, 12, 13, 14,
 SAF section 6.1 (rule engine behaviour), NFR-04, NFR-05. Builds on 001 (rule engine) and 002 (tables).
 
@@ -33,7 +33,7 @@ nutrition from ingredients, regenerates on failure, and decides whether the plan
 - AC-AI-08 Text from an engine that names a diagnosis or a treatment (a denylist of terms such as "diagnose", "cure", "prescribe", "treatment for") is rejected (SAF-07). The check is a heuristic and is listed as a known limit.
 
 ### Generation and validation (FR-AI-02, FR-AI-03, SAF 6.1)
-- AC-AI-09 A 7-day plan has breakfast, lunch, dinner and snack for every planned person and day, and no dish repeats within the week (FR-AI-02).
+- AC-AI-09 A 7-day plan has breakfast, lunch, dinner and snack for every planned person and day, and no dish repeats for the same person within the week (FR-AI-02). On a fasting day a repeat is allowed only when every unused fasting-allowed dish for that slot is already used.
 - AC-AI-10 Every meal is checked with `validateMeal` against every person who eats it. A meal with any violation is never stored as part of a valid plan (SAF-01, 02, 12, 14).
 - AC-AI-11 When a meal fails, the orchestrator asks the engine again, passing the violations as constraints, up to `maxAttempts` (default 3, configurable). The first valid result is used.
 - AC-AI-12 When all attempts fail, the plan is marked `rejected`, placed on the admin review queue, and the customer is told it is being prepared. No partial plan reaches the customer or a cook.
@@ -57,9 +57,27 @@ nutrition from ingredients, regenerates on failure, and decides whether the plan
 - AC-AI-24 A request that is already in flight for the same household and dates is not started twice.
 
 ## The deterministic engine (`rule-based/`)
-- AC-AI-25 It plans from a library of at least 20 dishes built only from ingredients in the 002 seed, covering breakfast, lunch, dinner and snack, vegetarian and non-vegetarian, and at least 4 upvas dishes.
+- AC-AI-25 It plans from a library of at least 9 dishes for each of breakfast, lunch, dinner and snack (at least 36), built only from ingredients in the 002 seed, with vegetarian and non-vegetarian dishes and at least 3 fasting-allowed (upvas or fruit and milk) dishes per slot.
 - AC-AI-26 Given the same input it returns the same plan (no randomness without a seed).
 - AC-AI-27 It never uses an ingredient with no allergen declaration for a household that declares any allergy (SAF-02).
+
+- AC-AI-28 `lib/domain/sample-ingredients.ts` (the TypeScript copy used by the engine and tests) has exactly the ingredient ids of `db/migrations/0003_seed_ingredients.sql`.
+
+## Amendments (made at build start, with the reason)
+- AC-AI-09 and AC-AI-25: the first draft asked for 20 dishes and no repeats in a week. Four meals a day for seven days is 28 slots per person,
+  so 20 dishes could never satisfy it. The repeat rule is now per person, and the library needs 9 or more dishes per slot.
+- AC-AI-28 is new: the engine needs the ingredient data in TypeScript, and the SQL seed is the source of truth, so a test guards against drift.
+- Known limit: vegan and Jain households and households allergic to milk will often have too few safe dishes in this small library. They are
+  rejected and escalated to an admin (AC-AI-12), never given an unsafe plan. A larger library is a later task.
+
+### Decisions made while building
+- AC-AI-09: "every slot" means every slot the customer wants (`mealsWanted`). The daily calorie target in AC-AI-15 is the person's target times the share of those slots (breakfast 25%, lunch 30%, dinner 30%, snack 15%).
+- AC-AI-14: a portion is the person's slot target divided by the dish's calories, held between 0.5 and 2 times. A portion at either limit is "clamped". A day that misses by more than 15% is regenerated only for its clamped meals; if it still cannot be met, the plan says so (AC-AI-15).
+- AC-AI-11: after a failed shared dish, the people it passed for keep it, and each person it failed for is asked again on their own. Dishes already used by those people are passed to the engine to avoid.
+- AC-AI-20: "nearby days are adjusted" means one extra engine call for the day before and after, asking for higher-protein dishes. A replacement is kept only if it is safe, not a repeat, and no worse on portion limits. This call is best effort and does not count against `maxAttempts`.
+- AC-AI-24: the lock is held by the caller-supplied `RequestLock` port. The in-memory one only covers one process; spec 006 supplies a database-backed lock.
+- AC-AI-08 is a word list (cure, diagnose, prescribe, "treatment for", and a few more). It is a known limit, not a guarantee.
+- Not built here, as planned: a language-model adapter (005b), calendar swaps (006), and the Supabase implementations of the ports (006).
 
 ## Out of scope here
 - A language-model adapter (Claude or another). It is a later step behind the same interface; see the open questions.
