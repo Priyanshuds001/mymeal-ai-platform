@@ -23,7 +23,7 @@ BEGIN
   INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES
     (cust1,'customer',NULL,'Cust1'),(cust2,'customer',NULL,'Cust2'),(cook1,'cook',NULL,'Cook1'),(cook2,'cook',NULL,'Cook2'),
     (ops,'admin','operations','Ops'),(support,'admin','support','Support'),(ai,'admin','ai_quality','AI'),
-    (boss,'admin','super_admin','Boss'),(diet,'dietitian',NULL,'Diet');
+    (boss,'admin','super_admin','Boss'),(diet,'dietitian',NULL,'Diet') ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, admin_role = EXCLUDED.admin_role, full_name = EXCLUDED.full_name;
   INSERT INTO mymeal.households (id, owner_id, name, area) VALUES (h1,cust1,'Kulkarni','Baner'),(h2,cust2,'Sharma','Aundh');
   INSERT INTO mymeal.household_addresses (household_id, address_line) VALUES (h1,'12 Secret Road'),(h2,'9 Other Road');
   INSERT INTO mymeal.health_profiles (id, household_id, name, is_account_holder, conditions) VALUES (p1,h1,'Asha',true,ARRAY['diabetes']),(p2,h2,'Meera',true,'{}');

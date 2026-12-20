@@ -1,5 +1,5 @@
 # 003 Auth and roles
-Status: Draft (needs your review before tests and code)
+Status: Built (rules, database and server logic). Hardened after ECC security, database, TypeScript and healthcare reviews; see 'Amendments made at build start' and 'Review follow-ups'.
 Covers: FR-CUS-01, FR-COOK-12 (sign-in half), FR-COOK-29, FR-ADM-22, FR-ADM-27 (PIN and turn-off half), NFR-02, NFR-03 (sign-in events),
 SAF-10 (who may read health data). Builds on 002 (`mymeal.users`, row-level security helpers, `audit_log`).
 
@@ -66,6 +66,25 @@ database and server pieces they call.
 - AC-AUTH-30 `customer` may enter only the customer area, `cook` only the cook area, `admin` and `dietitian` only the admin area. Entering another area redirects to the person's own with no data shown.
 - AC-AUTH-31 A signed-out visitor to any area except its sign-in page is sent to that area's sign-in page. The family page (011) stays public by design and is not covered here.
 
+## Amendments made at build start
+These come from the approved design meeting the existing database, and from an ECC security review (`ecc:security-reviewer`) run on this spec
+before any code. None of them weakens an acceptance criterion.
+- AC-AUTH-11 is checked after the code is verified, not when it is requested. Otherwise it would contradict AC-AUTH-02 (a request must never reveal who is registered).
+- AC-AUTH-03: a code's length, single use and 10-minute life are Supabase settings, not our code. Our service rejects anything that is not 6 digits and gives one answer for every failure. The Supabase side can only be checked live once an SMS provider exists.
+- AC-AUTH-08 is a Supabase setting (no automatic linking of accounts by an unverified email). It is a live check, not a unit test.
+- AC-AUTH-04, 05: the counters live in Postgres (`mymeal.auth_throttle`, `mymeal.throttle_hit()`), updated atomically, so they hold across serverless instances. They are keyed by the mobile number and, separately, by the caller's IP (against SMS pumping). In-memory counters are used in unit tests only.
+- AC-AUTH-09: done with column grants (a customer may update only `full_name`, `phone`, `language`) plus a trigger that refuses any change to `role`, `admin_role` or `active` unless it comes from the service role. A plain "update own row" policy would have let a customer make themselves super admin.
+- AC-AUTH-27: `mymeal.is_active()` is added to `my_role()`, `my_admin_role()`, `is_admin()`, `can_review_health()`, `read_health_profile()`, and a RESTRICTIVE policy `active_only` is added to every table in `mymeal`, so policies that use `auth.uid()` directly also refuse an inactive user. The test deactivates one user of each role and checks them.
+- AC-AUTH-25: `audit_log` gains `subject_user_id`, `details jsonb` (never a PIN) and `actor_kind` so a service-side action can be recorded.
+- AC-AUTH-22, 23: invites live in a new table `mymeal.staff_invites` (email, admin_role, invited_by, expires_at, used_at). An invite is used only when the new account's email is confirmed, and emails are compared in lower case.
+- AC-AUTH-24: enforced by a trigger that locks the active super admin rows, so two simultaneous demotions cannot both succeed.
+- AC-AUTH-13, 14: `verify_cook_pin`, `set_cook_pin`, `throttle_hit` and the invite functions can be executed by the service role only (explicit revoke from `public`, `anon`, `authenticated`), except where the spec says an admin may call them, and then the function checks the caller itself. `cook_credentials`, `auth_throttle` and `staff_invites` have RLS on and no grants.
+- AC-AUTH-16: the PIN check always runs a hash comparison, against a fixed dummy hash when the name is unknown, so a wrong name costs the same as a wrong PIN. A name that is locked answers "locked", which shows the name exists once it has been locked; that is a known limit.
+- AC-AUTH-17: attempts made while a name is locked are not counted, so an attacker cannot extend the lock.
+- AC-AUTH-19: signing out every session deletes that user's rows in `auth.sessions` and `auth.refresh_tokens`. An access token already issued lives until it expires, but `is_active()` and the PIN reset time cut it off sooner.
+- AC-AUTH-30, 31 are routing help, not a security boundary. Data is protected by row-level security. The service-role key is only ever imported by server code.
+- Built now: the rules, the database objects and their tests, and the pure TypeScript. Not built now: the Supabase adapters and the route guards, because they need your keys and an SMS provider to be exercised (see "Needs from you").
+
 ## Permissions (admin sub-roles)
 `Y` allowed, `-` not allowed. Dietitian is a separate role (not an admin sub-role) and has only the health-review row.
 
@@ -100,6 +119,9 @@ reading of FR-ADM-22; please correct any row before you approve.
 4. **New dependencies:** `@supabase/supabase-js` and `@supabase/ssr`.
 
 ## Open questions (defaults used)
+- PIN sessions: the review suggests a PIN-only session should be shorter than 30 days, because a 4-digit PIN is a weak factor. The default stays at 30 days as approved; say if you want it shortened (for example 7 days).
+- A CAPTCHA on the "send code" request, and a per-IP limit, are recommended against SMS fraud. The per-IP limit is built; the CAPTCHA is a screen-level choice for 004 and 008.
+- Staff invites: revoke and resend are not specified. Default: a new invite replaces the old one.
 - Cook sign-in name: default is a unique name an admin sets (typed on the sign-in screen). The design says "pick your name"; a
   public list of cook names would reveal who works for you, so I type it instead. Say if you want a list.
 - Lockout: 5 wrong PINs then 15 minutes, 3 lockouts in a day then admin reset. A 4-digit PIN has only 10,000 values, so these limits are
@@ -107,3 +129,23 @@ reading of FR-ADM-22; please correct any row before you approve.
 - Admin two-step verification: not included. Staff can read health data, so I recommend adding it before launch.
 - Session lengths in AC-AUTH-29 are my defaults.
 - Roles that you still have to confirm: the permission table above.
+
+## Review follow-ups (ECC reviews run after the build)
+Fixed in `0007_auth_hardening.sql` and `lib/auth`:
+- Sign-up triggers never block a sign-up (fall back to a customer row, log a warning).
+- A locked cook name says "locked" only to someone holding the right PIN, so locking cannot be used to find names.
+- Switching someone off also bans them at Supabase sign-in; the server (service role) may do it.
+- Code guesses are reserved in the throttle before the provider is asked, so parallel guesses cannot beat the five-try limit; a locked number gets no new codes; a missing caller address shares one limit bucket.
+- Smaller: deadlock-free last-super-admin lock, index-friendly session cleanup, once-per-query active check, old throttle rows purged, friendly "name taken" message, odd-input guards in phone and session code.
+- A test now fails if any table lacks the `active_only` policy.
+
+Settings you must keep on, and decisions still open:
+- **Supabase "Confirm email" must be ON.** A staff invite is accepted for a confirmed email; with confirmation off, anyone could sign up first as an invited address. Google sign-in is safe (Google proves the address).
+- **Per-name and per-IP limit on the cook sign-in call** belongs in the server adapter built with 004/008 (the database function alone lets anyone lock a known cook name for 15 minutes; three lockouts in a day need an admin).
+- **Gaps in spec 002 policies found by the healthcare review, not fixed here because they change who may do what (your call):**
+  1. A household owner or operations can clear `medical_flag` on a plan, or edit meals after a dietitian approved it, which bypasses the dietitian gate. Proposed: only the server writes `medical_flag`; an approval is tied to a plan version and voided when meals change.
+  2. Super admin and AI quality can currently insert dietitian reviews; only dietitians should (new action `approve_medical_plan`).
+  3. A cook cannot see allergens for the household. Proposed: an allergen-only view for accepted or active assignments; conditions stay hidden.
+  4. Staff read some health-related data without an audited reason (`validation_log`, `medical_flag`, review notes). Proposed: an audited bundle read for plans awaiting review.
+  5. Deleting a person, a customer-facing "who accessed my data" view and consent records are not built (DPDP). They belong with the customer data features.
+  6. Admin two-step verification is still recommended before launch.
