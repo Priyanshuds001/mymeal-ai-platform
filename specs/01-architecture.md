@@ -1,0 +1,18 @@
+# Architecture and stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| Web app | Next.js (App Router) + TypeScript + Tailwind | SRS 3.2: one web codebase, one front end per role (`/app/customer`, `/app/cook`, `/app/admin`) |
+| Database | Postgres (Supabase) with row-level security | SRS NFR-02: roles enforced in the database |
+| Domain rules | Pure TypeScript in `lib/domain` | SAF-04/06.1: rules run in backend code, not the model; unit-testable with no I/O |
+| AI engine | `lib/ai` interface with versioned, schema-validated calls; managed LLM behind it | NFR-04, FR-AI-10 |
+| Tests | Vitest (domain, unit), Playwright later (flows) | ECC tdd-workflow: RED, GREEN, refactor |
+| Payments | Indian gateway, references only | NFR-09 |
+
+## Rules every feature follows
+1. Read the spec first; change the spec in the same commit as behaviour.
+2. Model output is untrusted until `validateMeal` passes. Nutrition totals come from ingredients, never from AI text.
+3. Unknown allergen data blocks use. Nothing is assumed safe.
+4. Health data reads are audit-logged. Audit and validation logs are append-only.
+5. Every nutrition figure carries `source: verified | estimated`.
+6. The apps never call a model directly.

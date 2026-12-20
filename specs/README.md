@@ -1,0 +1,20 @@
+# Specs-driven development
+
+Specs come first. Tests and code follow them, never the other way round. The source of truth for requirements is the
+MyMeal AI SRS (FR-* and SAF-* IDs). Screen designs live in the App Designs prototype.
+
+## Flow for every feature
+1. **Spec** (`specs/features/NNN-name/spec.md`): requirement IDs covered, then numbered acceptance criteria (AC).
+2. **Review**: product owner approves it. Open questions are answered or deferred in writing.
+3. **Tests first**: one automated test per AC, named with the SRS ID. Watch them fail (RED).
+4. **Build** the smallest change that passes (GREEN), then refactor. 80%+ coverage on `lib/domain`.
+5. **Trace**: `specs/TRACE.md` maps every AC to its test and status. No AC is done without a passing test.
+
+Status words: `Draft` · `Approved` · `Built` · `Changed`.
+
+## Index
+- `00-product.md` scope, roles, decisions, phases
+- `01-architecture.md` stack and rules every feature follows
+- `features/001-safety-core` targets, nutrition totals, allergen/diet/fasting rule engine, dietitian gate
+- `TRACE.md` acceptance criteria to tests
+- `roadmap.md` the rest of P1, in build order

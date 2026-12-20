@@ -1,0 +1,95 @@
+import { isMedicallyFlagged } from "./targets";
+import type { Diet, Ingredient, Person, RecipeLine } from "./types";
+
+export type RuleId = "SAF-01" | "SAF-02" | "SAF-12" | "DIET" | "FAST";
+
+export interface Violation {
+  rule: RuleId;
+  personId: string;
+  ingredientId?: string;
+  detail: string;
+}
+
+export interface ValidationResult {
+  ok: boolean;
+  violations: Violation[];
+}
+
+const DIET_BLOCKS: Record<Diet, string[]> = {
+  non_vegetarian: [],
+  eggetarian: ["meat"],
+  vegetarian: ["meat", "egg"],
+  vegan: ["meat", "egg", "dairy"],
+  jain: ["meat", "egg", "root_vegetable", "onion_garlic"],
+};
+
+/** Allergen tags that also count as the dairy food group for vegans. */
+const DAIRY_ALLERGEN = "milk";
+
+export function validateMeal(input: {
+  lines: RecipeLine[];
+  eaters: Person[];
+  ingredients: Record<string, Ingredient>;
+}): ValidationResult {
+  const violations: Violation[] = [];
+
+  for (const person of input.eaters) {
+    const allergic = person.allergies.length > 0;
+    for (const alg of person.unmappedAllergies) {
+      violations.push({ rule: "SAF-12", personId: person.id, detail: `Unmapped allergy "${alg}" needs confirmation` });
+    }
+
+    for (const line of input.lines) {
+      const ing = input.ingredients[line.ingredientId];
+
+      if (!ing) {
+        if (allergic) {
+          violations.push({ rule: "SAF-02", personId: person.id, ingredientId: line.ingredientId, detail: "Ingredient unknown" });
+        }
+        continue;
+      }
+
+      if (allergic) {
+        if (ing.allergens === null) {
+          violations.push({ rule: "SAF-02", personId: person.id, ingredientId: ing.id, detail: "No allergen declaration" });
+        } else {
+          for (const a of person.allergies) {
+            if (ing.allergens.includes(a.allergen)) {
+              violations.push({ rule: "SAF-01", personId: person.id, ingredientId: ing.id, detail: `Contains ${a.allergen}` });
+            }
+          }
+        }
+      }
+
+      const groups = new Set(ing.groups);
+      if (ing.allergens?.includes(DAIRY_ALLERGEN)) groups.add("dairy");
+      for (const g of DIET_BLOCKS[person.diet]) {
+        if (groups.has(g)) {
+          violations.push({ rule: "DIET", personId: person.id, ingredientId: ing.id, detail: `${person.diet} excludes ${g}` });
+        }
+      }
+
+      if (person.fastingToday === "upvas_food" && !ing.upvasAllowed) {
+        violations.push({ rule: "FAST", personId: person.id, ingredientId: ing.id, detail: "Not allowed on an upvas day" });
+      }
+      if (person.fastingToday === "fruits_milk" && !(ing.fruit || ing.allergens?.includes(DAIRY_ALLERGEN))) {
+        violations.push({ rule: "FAST", personId: person.id, ingredientId: ing.id, detail: "Only fruit and milk on this fast" });
+      }
+    }
+  }
+
+  return { ok: violations.length === 0, violations };
+}
+
+export function requiresDietitianReview(people: Person[]): { required: boolean; reasons: string[] } {
+  const reasons = new Set<string>();
+  for (const p of people) {
+    if (p.conditions.length || p.unmappedConditions.length) reasons.add("medical condition");
+    if (p.pregnant) reasons.add("pregnancy");
+    if (p.breastfeeding) reasons.add("breastfeeding");
+    if (p.ageYears < 18) reasons.add("child");
+    if (isMedicallyFlagged(p) && !reasons.size) reasons.add("fast weight change");
+    if (p.fastingToday && isMedicallyFlagged(p)) reasons.add("fasting with a medical flag");
+  }
+  return { required: reasons.size > 0, reasons: [...reasons] };
+}
