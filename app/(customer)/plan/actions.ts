@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireCustomer } from "@/lib/auth/current-user";
-import { planContext } from "@/lib/plan-review/dev-context";
+import { liveContext } from "@/lib/plan-review/live-context";
 import type { PortionSize } from "@/lib/plan-review/swap";
 
 /**
@@ -24,6 +23,8 @@ const WORDS: Record<string, string> = {
   no_such_option: "That choice is no longer available. Please look again.",
   option_mismatch: "That choice is no longer available. Please look again.",
   unsafe_option: "That choice is not safe for everyone eating it, so it was not used.",
+  not_an_eater: "That person is not eating this meal.",
+  health_changed: "Someone's health details changed, so this plan needs a fresh check before it can be confirmed.",
   save_failed: "We could not save that. Nothing was changed. Please try again.",
   bad_date: "Please give both dates.",
   end_before_start: "The last day cannot be before the first day.",
@@ -44,55 +45,55 @@ const back = (path: string, kind: "notice" | "error", message: string): never =>
   redirect(`${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(message)}`);
 };
 
+const NO_PLAN = "You do not have a plan yet.";
+
 export async function confirmWeek(): Promise<void> {
-  await requireCustomer();
-  const { service, planId, actorId } = await planContext();
-  const r = await service.confirm(planId, actorId);
+  const ctx = await liveContext();
+  if (!ctx.planId) back("/plan", "error", NO_PLAN);
+  const r = await ctx.actions.confirm(ctx.planId!);
   if (!r.ok) back("/plan", "error", r.reasons?.length ? `Not yet: ${r.reasons.join("; ")}.` : words(r.error));
   back("/plan", "notice", "Your week is confirmed.");
 }
 
 export async function skipMeal(form: FormData): Promise<void> {
-  await requireCustomer();
-  const { service, planId } = await planContext();
-  const r = await service.skip(planId, text(form, "key"));
+  const ctx = await liveContext();
+  if (!ctx.planId) back("/plan", "error", NO_PLAN);
+  const r = await ctx.actions.skip(ctx.planId!, text(form, "key"));
   if (!r.ok) back("/plan", "error", words(r.error));
   back("/plan", "notice", "Meal skipped. Your cook has been told.");
 }
 
 export async function chooseSwap(form: FormData): Promise<void> {
-  await requireCustomer();
-  const { service, planId, actorId } = await planContext();
+  const ctx = await liveContext();
   const key = text(form, "key");
-  const r = await service.chooseSwap(planId, key, Number(text(form, "index")), actorId);
+  const r = await ctx.actions.chooseSwap(text(form, "offerId"));
   if (!r.ok) back(`/plan/meal/${encodeURIComponent(key)}`, "error", words(r.error));
   back("/plan", "notice", "Meal swapped.");
 }
 
 export async function setPortion(form: FormData): Promise<void> {
-  await requireCustomer();
-  const { service, planId, actorId } = await planContext();
+  const ctx = await liveContext();
   const key = text(form, "key");
   const size = text(form, "size");
   if (size !== "smaller" && size !== "normal" && size !== "larger") back(`/plan/meal/${encodeURIComponent(key)}`, "error", words("no_such_option"));
-  const r = await service.setPortion(planId, key, text(form, "personId"), size as PortionSize, actorId);
+  if (!ctx.planId) back("/plan", "error", NO_PLAN);
+  const r = await ctx.actions.setPortion(ctx.planId!, key, text(form, "personId"), size as PortionSize);
   if (!r.ok) back(`/plan/meal/${encodeURIComponent(key)}`, "error", words(r.error));
   back(`/plan/meal/${encodeURIComponent(key)}`, "notice", "Portion changed.");
 }
 
 export async function pauseService(form: FormData): Promise<void> {
-  await requireCustomer();
-  const { service, planId } = await planContext();
-  const r = await service.pause(planId, { start: text(form, "start"), end: text(form, "end") });
+  const ctx = await liveContext();
+  if (!ctx.planId) back("/plan/pause", "error", NO_PLAN);
+  const r = await ctx.actions.pause(ctx.planId!, { start: text(form, "start"), end: text(form, "end") });
   if (!r.ok) back("/plan/pause", "error", words(r.error));
   back("/plan/pause", "notice", "Service paused.");
 }
 
 export async function endPause(form: FormData): Promise<void> {
-  await requireCustomer();
-  const { service, planId } = await planContext();
+  const ctx = await liveContext();
   const end = text(form, "newEnd");
-  const r = await service.endPause(planId, text(form, "pauseId"), end === "" ? null : end);
+  const r = await ctx.actions.endPause(text(form, "pauseId"), end === "" ? null : end);
   if (!r.ok) back("/plan/pause", "error", words(r.error));
   back("/plan/pause", "notice", "Pause updated.");
 }
