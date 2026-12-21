@@ -93,7 +93,7 @@ export function Chip({ label, on, onPress, accessibilityLabel, disabled }: { lab
 
 export function Notice({ kind, text }: { kind: "notice" | "error"; text: string }) {
   return (
-    <View accessibilityRole="alert" style={[ui.error, kind === "notice" && { backgroundColor: colors.limeTint }]}>
+    <View accessibilityRole="alert" accessibilityLiveRegion={kind === "error" ? "assertive" : "polite"} style={[ui.error, kind === "notice" && { backgroundColor: colors.limeTint }]}>
       <Text style={[ui.errorText, kind === "notice" && { color: colors.limeDark }]}>{text}</Text>
     </View>
   );

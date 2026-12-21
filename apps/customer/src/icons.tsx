@@ -23,6 +23,7 @@ const SHAPES = {
   card: [{ r: [1, 4, 22, 16, 2] }, { p: "M1 10h22" }],
   shield: [{ p: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" }],
   check: [{ p: "M20 6L9 17l-5-5" }],
+  phone: [{ r: [7, 2, 10, 20, 2] }, { p: "M12 18h.01" }],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof SHAPES;
