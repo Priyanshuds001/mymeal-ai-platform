@@ -351,6 +351,14 @@ BEGIN
   SELECT count(*) INTO c FROM mymeal.grocery_items WHERE household_id = h1 AND ingredient_id = 'sunflower_oil' AND from_pantry;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL 0032 adding twice did not add once (%)', c; END IF;  n := n + 1;
 
+  -- 0033: the family page's name and switches, same link rules, service role only
+  t := pg_temp.as_user(cust1, format('select * from mymeal.family_info(%L)', tok));
+  IF t <> '42501' THEN RAISE EXCEPTION 'FAIL 0033 a customer called family_info (%)', t; END IF;  n := n + 1;
+  t := pg_temp.as_svc(format('select * from mymeal.family_info(%L)', 'wrong-token'));
+  IF t <> 'P0002' THEN RAISE EXCEPTION 'FAIL 0033 a wrong token worked (%)', t; END IF;  n := n + 1;
+  r := pg_temp.val_svc(format('select family_name || can_choose::text from mymeal.family_info(%L)', tok));
+  IF r <> 'Kulkarnitrue' THEN RAISE EXCEPTION 'FAIL 0033 wrong name or switches (%)', r; END IF;  n := n + 1;
+
   RAISE EXCEPTION 'PASSED % assertions', n;
 END
 $t$;

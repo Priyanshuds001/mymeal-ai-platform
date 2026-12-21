@@ -1,7 +1,7 @@
 import type { Limiter } from "./rate-limit";
 
 /**
- * The family page's server side (spec 011 AC-FAM-02, 03, 04, 06). The family has no sign-in: the link's token is the only credential, so
+ * The family page's server side (spec 011 AC-FAM-02, 03, 04, 06, 07). The family has no sign-in: the link's token is the only credential, so
  * everything here is about being careful with it. A wrong, malformed, switched-off or expired link all give the same plain answer, the
  * body is cut down to the fields the page may show, and the database functions (which hash the token and check the home, the switches
  * and the expiry) stay the final authority. The database call is passed in so this can be tested without one.
@@ -51,7 +51,7 @@ function meals(data: unknown): Record<string, unknown>[] {
 export async function handleFamily(deps: FamilyDeps, req: { ip: string; body: unknown }): Promise<FamilyReply> {
   const b = typeof req.body === "object" && req.body !== null ? (req.body as Record<string, unknown>) : null;
   const action = b?.action;
-  if (!b || (action !== "meals" && action !== "choose" && action !== "report")) return BAD;
+  if (!b || (action !== "info" && action !== "meals" && action !== "choose" && action !== "report")) return BAD;
 
   if (!deps.limiter.allow(`ip:${req.ip}`, PER_ADDRESS, MINUTE)) return { status: 429, body: { status: "slow_down" } };
   const token = b.token;
@@ -59,6 +59,18 @@ export async function handleFamily(deps: FamilyDeps, req: { ip: string; body: un
   if (!deps.limiter.allow(`link:${token}`, PER_LINK, MINUTE)) return { status: 429, body: { status: "slow_down" } };
 
   try {
+    if (action === "info") {
+      const { data, error } = await deps.rpc("family_info", { p_token: token });
+      if (error) return error.code === "P0002" ? NOT_WORKING : TRY_AGAIN;
+      const r = Array.isArray(data) ? (data as Record<string, unknown>[])[0] : undefined;
+      if (!r) return NOT_WORKING;
+      // only the family's name and the five switches; the page hides what is switched off
+      return {
+        status: 200,
+        body: { status: "ok", info: { name: typeof r.family_name === "string" ? r.family_name : "", canView: r.can_view === true, canChoose: r.can_choose === true, canRate: r.can_rate === true, canReport: r.can_report === true, canMessage: r.can_message === true } },
+      };
+    }
+
     if (action === "meals") {
       const { data, error } = await deps.rpc("family_meals", { p_token: token });
       if (error) return error.code === "P0002" ? NOT_WORKING : TRY_AGAIN;

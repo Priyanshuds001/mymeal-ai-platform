@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { handleFamily, type FamilyDeps } from "./api";
 import { createLimiter } from "./rate-limit";
+import { familyHome, familyWords, menuViews, reportMeals, REPORT_CATEGORIES, type FamilyInfo, type FamilyMeal } from "./view";
 
 describe("rate limiter", () => {
   it("allows up to the limit inside a window, then refuses, then frees", () => {
@@ -120,5 +121,99 @@ describe("AC-FAM-06 reporting a problem", () => {
     const statuses: number[] = [];
     for (let i = 0; i < 7; i++) statuses.push((await call(d, body, `7.7.7.${i}`)).status);
     expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429]);
+  });
+});
+
+describe("AC-FAM-03, 07 the info action: the family name and which abilities are on", () => {
+  const deps = (rpc: FamilyDeps["rpc"]): FamilyDeps => ({ rpc, limiter: createLimiter(() => 0) });
+  it("returns only the name and the five switches", async () => {
+    const rpc = okRpc([{ family_name: "Kulkarni", can_view: true, can_choose: false, can_rate: true, can_report: true, can_message: false, household_id: "secret", owner_id: "secret" }]);
+    const r = await handleFamily(deps(rpc), { ip: "1.1.1.1", body: { action: "info", token: TOKEN } });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ status: "ok", info: { name: "Kulkarni", canView: true, canChoose: false, canRate: true, canReport: true, canMessage: false } });
+    expect(rpc).toHaveBeenCalledWith("family_info", { p_token: TOKEN });
+  });
+  it("gives the same answer as every other bad link, with no database call for a malformed token", async () => {
+    const rpc = okRpc();
+    const r = await handleFamily(deps(rpc), { ip: "1.1.1.1", body: { action: "info", token: "short" } });
+    expect(r).toEqual({ status: 404, body: { status: "link_not_working" } });
+    expect(rpc).not.toHaveBeenCalled();
+    const gone = vi.fn(async () => ({ data: null, error: { code: "P0002" } }));
+    expect((await handleFamily(deps(gone), { ip: "1.1.1.1", body: { action: "info", token: TOKEN } })).status).toBe(404);
+  });
+  it("treats an empty answer as a link that is not working", async () => {
+    const r = await handleFamily(deps(okRpc([])), { ip: "1.1.1.1", body: { action: "info", token: TOKEN } });
+    expect(r.status).toBe(404);
+  });
+});
+
+describe("AC-FAM-03, 04, 06, 07 the family page's view", () => {
+  const info: FamilyInfo = { name: "Kulkarni", canView: true, canChoose: true, canRate: true, canReport: true, canMessage: true };
+  const today = "2026-12-17";
+  const meal = (o: Partial<FamilyMeal>): FamilyMeal => ({ mealId: "m", date: today, slot: "lunch", dish: "Paneer bhurji", status: "Served", cook: "Sunita", options: null, chosen: null, ...o });
+  const meals: FamilyMeal[] = [
+    meal({ mealId: "y1", date: "2026-12-16", slot: "dinner", dish: "Khichdi" }),
+    meal({ mealId: "b", slot: "breakfast", dish: "Moong chilla" }),
+    meal({ mealId: "l", slot: "lunch", dish: "Paneer bhurji" }),
+    meal({ mealId: "d", slot: "dinner", dish: null, status: "Upcoming", options: ["Dal palak and jeera rice", "Chana masala and roti"] }),
+    meal({ mealId: "t1", date: "2026-12-18", slot: "lunch", dish: "Rajma", status: "Upcoming" }),
+  ];
+  const v = familyHome(info, meals, today);
+
+  it("shows the date and the family name", () => {
+    expect(v.dateLine).toBe("Thursday 17 December");
+    expect(v.title).toBe("Kulkarni family");
+  });
+  it("lists today's meals as slot and cook's first name, dish and status, and offers a choice when options were sent", () => {
+    expect(v.today.map((c) => [c.label, c.title, c.status, c.action])).toEqual([
+      ["Breakfast · Sunita", "Moong chilla", "Served", null],
+      ["Lunch · Sunita", "Paneer bhurji", "Served", null],
+      ["Dinner · Sunita", "Choose your dinner", "Choose", "choose"],
+    ]);
+    expect(v.today[2].note).toBe("2 options from the kitchen");
+  });
+  it("shows the week from today on, grouped by day, without yesterday", () => {
+    expect(v.week.map((d) => d.heading)).toEqual(["Thursday 17 December", "Friday 18 December"]);
+    expect(v.week[1].cards[0]).toMatchObject({ title: "Rajma", status: "Upcoming" });
+  });
+  it("shows what was chosen, and no option list, once the family has chosen", () => {
+    const c = familyHome(info, [meal({ mealId: "d", slot: "dinner", dish: null, status: "Upcoming", options: ["A dish", "B dish"], chosen: "B dish" })], today).today[0];
+    expect(c).toMatchObject({ title: "B dish", status: "Chosen", action: null, note: "You chose this" });
+  });
+  it("does not offer a choice for a meal that is served or skipped", () => {
+    const c = familyHome(info, [meal({ status: "Skipped", options: ["A dish", "B dish"] })], today).today[0];
+    expect(c.action).toBeNull();
+    expect(c.status).toBe("Skipped");
+  });
+  it("says when a meal has no dish yet, and has no cook name when none is assigned", () => {
+    const c = familyHome(info, [meal({ dish: null, cook: null, status: "Upcoming" })], today).today[0];
+    expect(c.title).toBe("Menu to be confirmed");
+    expect(c.label).toBe("Lunch");
+  });
+  it("hides every ability a staff member switched off", () => {
+    const off = familyHome({ ...info, canView: false, canChoose: false, canReport: false, canMessage: false }, meals, today);
+    expect(off.tabs).toEqual([]);
+    expect(off.today).toEqual([]);
+    expect(familyHome({ ...info, canChoose: false }, meals, today).today[2].action).toBeNull();
+    expect(familyHome({ ...info, canChoose: false }, meals, today).tabs).toEqual(["meals", "message"]);
+    expect(v.tabs).toEqual(["meals", "menu", "message"]);
+    // only the report route exists, so the Message tab follows the report switch
+    expect(familyHome({ ...info, canReport: false, canMessage: true }, meals, today).tabs).not.toContain("message");
+  });
+  it("builds the Choose a menu page from meals that have options", () => {
+    const m = menuViews(info, meals, today);
+    expect(m).toEqual([{ mealId: "d", heading: "Today · Dinner", title: "Choose your dinner", options: ["Dal palak and jeera rice", "Chana masala and roti"], chosen: null, canChange: true }]);
+    expect(menuViews({ ...info, canChoose: false }, meals, today)).toEqual([]);
+  });
+  it("offers the meals already served or due today for 'Which meal?', in the board's words", () => {
+    expect(reportMeals(meals, today)).toEqual(["Breakfast today", "Lunch today", "Dinner today", "Dinner yesterday"]);
+  });
+  it("has the board's four report choices, matching the server's categories", () => {
+    expect(REPORT_CATEGORIES).toEqual([{ id: "late", label: "Food was late" }, { id: "quality", label: "Quality" }, { id: "missing", label: "Something missing" }, { id: "other", label: "Other" }]);
+  });
+  it("says every failure in plain words, and the dead-link sentence exactly as the spec words it", () => {
+    expect(familyWords("link_not_working")).toBe("This link is not working. Ask your family for a new one.");
+    for (const s of ["slow_down", "try_again", "cook_started", "not_offered", "too_many_open", "bad_request", "anything_else"]) expect(familyWords(s).length).toBeGreaterThan(10);
+    expect(familyWords("anything_else")).toBe(familyWords("try_again"));
   });
 });
