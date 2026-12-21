@@ -1,14 +1,13 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { requireCustomer } from "@/lib/auth/current-user";
 import { AboutStep } from "@/components/onboarding/about-step";
 import { DayStep } from "@/components/onboarding/day-step";
 import { FoodStep } from "@/components/onboarding/food-step";
 import { TastesStep } from "@/components/onboarding/tastes-step";
 import type { FormState } from "@/components/onboarding/form-state";
 import { flagsOffered } from "@/lib/onboarding/conditions";
-import { customerContext } from "@/lib/onboarding/dev-context";
+import { onboardingContext } from "@/lib/onboarding/live-context";
 import { ageOf } from "@/lib/onboarding/member";
 import { aboutValues, dayValues, foodValues, tastesValues } from "@/lib/onboarding/values";
 import { saveStep } from "../../actions";
@@ -23,11 +22,10 @@ export default function Page({ params }: { params: Promise<{ step: string }> }) 
 
 async function Step({ params }: { params: Promise<{ step: string }> }) {
   await connection();
-  await requireCustomer();
   const step = Number((await params).step);
   if (!Number.isInteger(step) || step < 1 || step > 4) notFound();
 
-  const { submit, householdId, holderId, today } = customerContext();
+  const { submit, householdId, holderId, today } = await onboardingContext();
   const h = await submit.answers(householdId);
   const holder = h?.members.find((m) => m.id === holderId && m.isAccountHolder);
   if (!h || !holder) notFound();

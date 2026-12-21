@@ -1,25 +1,31 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { requireCustomer } from "@/lib/auth/current-user";
 import { HouseholdScreen } from "@/components/onboarding/household-screen";
-import { customerContext } from "@/lib/onboarding/dev-context";
+import { onboardingContext } from "@/lib/onboarding/live-context";
 import { buildHouseholdView } from "@/lib/onboarding/household-view";
 import { removePerson, setConsent } from "../actions";
 
-export default function Page() {
+type Search = Promise<{ error?: string }>;
+
+export default function Page({ searchParams }: { searchParams: Search }) {
   return (
     <Suspense fallback={<p className="p-6 text-neutral-600">Loading…</p>}>
-      <Household />
+      <Household searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Household() {
+async function Household({ searchParams }: { searchParams: Search }) {
   await connection();
-  await requireCustomer();
-  const { submit, householdId, today } = customerContext();
+  const { submit, householdId, today } = await onboardingContext();
+  const { error } = await searchParams;
   const h = await submit.answers(householdId);
   if (!h) notFound();
-  return <HouseholdScreen view={buildHouseholdView(h, today())} removeAction={removePerson} consentAction={setConsent} />;
+  return (
+    <>
+      {error ? <p role="alert" className="mx-auto max-w-2xl px-4 pt-4 text-base text-red-800">{error}</p> : null}
+      <HouseholdScreen view={buildHouseholdView(h, today())} removeAction={removePerson} consentAction={setConsent} />
+    </>
+  );
 }

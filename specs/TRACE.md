@@ -100,4 +100,26 @@ Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active(
 | AC-ADM-31..33 (safety log, audit log: who reads, nobody edits) | `lib/admin/logs.test.ts`; `admin_oversight.test.sql` (policies, append-only) |
 
 Last run: `lib/admin` and `lib/auth` suites pass. `admin_oversight.test.sql` passed 59 assertions on the project after migration 0015.
-Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is a screen check. Screens and the Supabase adapter wait for your keys. `auth.test.sql`, `rls.test.sql` and the security advisor were not re-run after 0013 to 0015.
+Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is a screen check. Screens and the Supabase adapter wait for your keys. Since then `auth`, `rls`, `plan_review`, `append_only`, `schema`, `seed` and `plan_adapter` SQL tests were re-run and pass (three fixtures updated: only an approved cook holds a home), and the security advisor shows no new findings.
+
+### Spec 007 (admin operations), part C: team, roles, homes (rules and database)
+| AC | Test or check |
+|---|---|
+| AC-ADM-34 (invite, change role, switch off; last super admin stays) | `lib/admin/team.test.ts` (12); `db/tests/auth.test.sql` (invite, role change, last super admin) |
+| AC-ADM-35 (what each role can do, read only) | `team.test.ts` (matrix comes from the permission table); `permissions.test.ts` |
+| AC-ADM-36 (Home page, health hidden until revealed) | `lib/admin/homes.test.ts` |
+| AC-ADM-37 (no admin consent; "Consent needed" and not planned) | `homes.test.ts`; `db/tests/admin_homes.test.sql` (consent insert refused for every admin role). Add and edit use 004's audited functions, tested in `onboarding.test.sql` |
+| AC-ADM-38 (delete home; erase not available yet) | `homes.test.ts`; `admin_homes.test.sql` (`delete_home`: service stopped, visits cancelled, future meals skipped, past and served meals kept, audit without health values) |
+
+Last run: `lib/admin` and `lib/auth` suites pass. `admin_homes.test.sql` passed 18 assertions on the project after migration 0018 (applied to the project as `admin_homes`).
+Not covered in part C: the screens and the Supabase adapter (wait for your keys); erase (waits for the privacy spec); `onboarding.test.sql` was not re-run after 0013 to 0018.
+
+### Spec 004 / 006 part 2b: onboarding adapter (AC-ONB-35, 36)
+| AC | Test or check |
+|---|---|
+| AC-ONB-35 (whole household saved together; an older copy refused) | `db/tests/onboarding_adapter.test.sql` (start once, whole save, stale version refused and nothing changed, another customer refused, version bumped); `lib/onboarding/from-rows.test.ts` (9); `lib/onboarding/supabase-port.test.ts` (load, version, refusals mapped to plain codes) |
+| AC-ONB-36 (consent and change records in the same transaction) | `onboarding_adapter.test.sql` (consent and change rows written by the save; a refused save leaves no person, no consent, no version bump; removal withdraws consent and keeps the records); `supabase-port.test.ts` (nothing written until `flush`, then one call; consent alone writes the current answers; no second write) |
+| AC-ONB-08, 13 (still hold on the new path) | `onboarding_adapter.test.sql` (health details refused without consent; an admin's allergy mapping is not duplicated or undone by the next save) |
+
+Last run: `onboarding_adapter.test.sql` passed 26 assertions on the project after migration 0017 (applied as `onboarding_adapter`). Full suite 781 tests, `tsc` clean. Signed out, `/household`, `/onboarding/*` and `/plan` redirect to `/sign-in`.
+Not covered: the signed-in flow end to end (needs a test user and the service-role key), the older SQL tests after 0016 and 0017, and the 375 px and screen-reader checks. Household-level answers sit on the account holder's `food_preferences` row (a design choice, no new table). Two tabs creating a household at the same moment could in theory make two (no unique rule on `owner_id`); worth a constraint later.
