@@ -46,7 +46,7 @@ const TOUCHED_BY: Record<string, string[]> = {
 };
 
 /** Today in India (IST), YYYY-MM-DD. UTC would give yesterday between midnight and 5:30 am. */
-function indiaToday(): string {
+export function indiaToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 

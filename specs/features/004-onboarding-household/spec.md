@@ -1,5 +1,5 @@
 # 004 Onboarding and household
-Status: Built (part 1: rules and database). Part 2 (screens, Supabase adapter) waits for the project keys.
+Status: Built (part 1: rules and database; part 2a: screens on an in-memory port). Part 2b (Supabase adapter, sign-in guard) waits for the project keys.
 Covers: FR-CUS-02, FR-CUS-03, FR-CUS-14, FR-CUS-15, FR-CUS-16, FR-CUS-17, FR-CUS-18, FR-ADM-24, FR-ADM-25, NFR-01 (consent half),
 NFR-03 (changes to health data), SAF-12 (typed allergies and conditions). Builds on 001 (`calculateTargets`, `requiresDietitianReview`),
 002 (tables and row-level security), 003 (who is signed in) and 005 (`HouseholdDraft`, `checkInputs`).
@@ -98,6 +98,20 @@ screens and Supabase calls come in a second part, because they need your keys (s
 - Children and "healthy growth" goal: 001 treats under 18 as a medical flag; the calorie formula for children is not tuned. A dietitian reviews every child plan, so this is safe, but the numbers may need your dietitian's input before launch.
 - Where the cook-visit window is stored: `food_preferences.visit_windows` (already in the schema).
 
+
+## Part 2a notes (screens)
+Built in `components/onboarding/` and `app/(customer)/`, on `lib/onboarding/dev-context.ts` (in-memory, refuses to run in production, to be replaced by the Supabase adapter and the signed-in household in 2b). The rules for what a form means live in `lib/onboarding/form.ts` and `submit.ts`, not in the screens.
+
+Where the screens differ from the design, and why:
+- **Consent is asked on step 1**, not only on step 3. Step 1 already stores height and weight, and AC-ONB-08 forbids saving health data before consent. Step 3 shows the same tick.
+- **Add a person is one page**, not two steps. Saving half a person would leave them in the list as "Needs details".
+- **"Your work" and "When do you exercise" are not asked.** AC-ONB-03 makes them optional and there is nowhere to store them yet.
+- **Sex is two choices** (the open question above). The activity list has five levels, the design shows four.
+- **A child's targets are not shown** ("A dietitian will set this"), following the follow-up about adult formulas for children.
+- **A person with a typed allergy shows "Allergy check pending"**, since the planner holds their plan (AC-ONB-13).
+- "Create my plan" links to `/plan`, which spec 006 builds.
+
+Not yet checked: the screens on a real phone, with a screen reader and without scripts. Styling works in both webpack and Turbopack modes through `postcss.config.mjs` and `@tailwindcss/postcss`.
 
 ## Review follow-ups
 Three ECC reviews (TypeScript, database, healthcare) ran on part 1.

@@ -44,6 +44,8 @@ on Supabase project mymeal-ai-platform after 0006 and 0007; the security advisor
 |---|---|---|
 | AC-ONB-01..07, 11..24, 26, 28 | lib/onboarding/member.test.ts, lists.test.ts, steps.test.ts, fasting.test.ts, changes.test.ts, to-household-draft.test.ts, service.test.ts | Built |
 | AC-ONB-08..10, 13, 17, 25, 27, 29..32 | db/tests/onboarding.test.sql (needs migrations 0001..0009) | Built |
-| AC-ONB-33, 34 (screens), Supabase adapter, plan re-validation | part 2 | Open |
+| AC-ONB-06, 07, 16, 19 (as screens: form parsing, saving a step, add/edit/remove a person, Household view, resume at the first incomplete step) | lib/onboarding/form.test.ts, submit.test.ts, values.test.ts, household-view.test.ts | Built, on the in-memory port |
+| AC-ONB-33, 34 (screens) | components/onboarding/screens.test.tsx (markup: labels, errors with role=alert, progress, Back, prefill, no clickable divs) | Built and styled (checked in the browser); not yet checked on a phone or with a screen reader |
+| Supabase adapter, sign-in guard, plan re-validation | part 2b | Open |
 
 Last run: `npx vitest run` 21 files, 325 tests pass; `tsc` clean. Onboarding SQL test passed in parts (20 + 62 + 6 assertions) against 0009; rls subset (20) still passes; the security advisor lists only the three intentionally policy-less tables. Full schema, append_only, seed and auth files were not re-run after 0009.
