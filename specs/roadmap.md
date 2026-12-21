@@ -13,7 +13,7 @@ Each item is a feature spec under `specs/features/`. Status is in `TRACE.md`. Sc
 8. 008 Cook app: apply and status, jobs, today, visit, four-step meal log with offline save, finish visit (FR-COOK-01/04..06/11..14/16/20..29).
 9. 009 Consumption confirmation, ratings and nutrition totals (FR-NUT-01/02/05, FR-CUS-06, SAF-08/09; part C P2: nutrition views, score, history). **Approved.**
 10. 010 Subscriptions, trial and payments (FR-PAY-01/02/03/07). **Approved.**
-11. 011 Unavailable items and family page: safe swap, WhatsApp YES/NO, no-sign-in family link (FR-ADM-23/26, FR-COOK-27 pantry).
+11. 011 Unavailable items and family page: safe swap, WhatsApp YES/NO, no-sign-in family link (FR-ADM-23/26, FR-COOK-27 pantry), with the grocery list and Pantry (FR-GRO-01..04). **Approved.**
 12. 012 Native apps: Customer and Cook as Expo apps (iOS and Android) over the same backend; Admin stays web. **Approved** (parts A foundation and sign-in, B customer screens, C cook app, D notifications and store builds).
 13. 013 Customer account: Profile, My plan and cook change request, Notifications, Fasting day (P1); Help, complaints, Privacy, export and delete (P2) (FR-CUS-08/09/11/12/13/16). **Approved.**
 
