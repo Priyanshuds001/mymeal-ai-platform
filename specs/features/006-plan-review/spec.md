@@ -1,0 +1,104 @@
+# 006 Plan review
+Status: Built (part 1: rules in `lib/plan-review/`, migrations 0010-0011, SQL test). Part 2 (screens, Supabase adapter, server code that writes swap offers) waits for the keys in "Needs from you".
+Covers: FR-CUS-04, FR-CUS-05, FR-CUS-10 (Accept and Change on the next meal), FR-CUS-19, FR-AI-05, FR-ADM-18, SAF 6.1 (dietitian gate),
+NFR-03 (changes to a confirmed plan are logged). Builds on 001 (`validateMeal`, `requiresDietitianReview`), 002 (`meal_plans`, `meals`,
+`dietitian_reviews`, RLS), 003 (who is signed in), 004 (consent, `profile_changes`) and 005 (`StoredPlan`, `suggestSubstitution`, `PlanStore`).
+
+## What this delivers
+What happens after a plan exists and before a cook sees it. The customer opens the weekly plan, looks at one person or at the
+Together view, swaps dishes, skips meals, pauses days, and presses **Confirm week**. A flagged plan (medical, under 18, unmapped
+allergy) waits for review by the AI quality admin before the customer can confirm it. A cook sees a plan only after it is confirmed.
+
+Every swap is checked again against every hard constraint of every person who eats the dish. An unsafe swap is never offered.
+
+Same split as 003 and 004: the rules and the database are built first and tested now; the screens and Supabase calls are part 2
+and need your keys. Spec 005 left its storage ports for this spec, so part 2 also supplies the Supabase `PlanStore`,
+`ValidationLog` and `ReviewQueue`.
+
+## Shape
+- `lib/plan-review/` (pure TypeScript, no I/O):
+  - `swap.ts`: `swapOptions(meal, plan, household, engine, ingredients)` and `applySwap(...)`. Every candidate goes through `validateMeal` for all eaters, nutrition is recomputed from ingredients, and portions are recomputed from each person's own target.
+  - `skip-pause.ts`: skip a meal, pause a date range, the cut-off, and what a pause does to the plan.
+  - `together.ts`: the Together view (shared dishes, each person's portions, person-specific add-ons and fasting meals).
+  - `confirm.ts`: `canConfirm(plan, reviews)`, the state machine for plan status, and who may move it.
+  - `day-totals.ts`: planned kcal and macros per person per day against target (from 001).
+  - `ports.ts`: `PlanReviewPort` (load plan, save swap, save skip, save pause, confirm) and a fake for tests.
+- `db/migrations/0010_plan_review.sql`: `meal_swaps` (append-only evidence), `service_pauses`, `meals.skipped_reason`, a `confirm_plan` function, a trigger that locks a confirmed plan against edits except through the audited functions, and RLS.
+- Part 2, after your keys exist: the Weekly plan, Today's meals, Skip and Pause screens, the Home "next meal" card, the AI monitoring review screen (FR-ADM-18), and the Supabase ports. (At build time I read `node_modules/next/dist/docs/` first.)
+
+## Acceptance criteria
+### Viewing (FR-CUS-04, FR-CUS-19)
+- AC-PLN-01 A customer sees day, week and month calendars of their own household's meals only. Each meal shows its slot, time, dish, kcal and protein.
+- AC-PLN-02 The week view has one tab per person and a Together tab. A person's tab shows only that person's portion. Together shows each shared dish once with every eater's portion, and lists add-ons and fasting meals under the person they belong to.
+- AC-PLN-03 Each day shows planned kcal and macros against the person's target, and the words "Target met" only when within 5% of the kcal target. The figures are labelled as planned, not eaten (eaten comes in spec 009).
+- AC-PLN-04 The plan shows "Safety checks passed" and the allergens avoided only when every meal has a passing record in the validation log. A plan with any meal lacking one cannot be confirmed (AC-PLN-20).
+- AC-PLN-05 A member left out of the plan by 005 ("Needs details") is shown with what is missing and a link to complete it. Their meals do not appear.
+- AC-PLN-06 Fasting meals and days from the member's fasting rules are marked, and a meal that breaks the fasting rule is never shown (001 rule FAST still applies after a swap).
+
+### Swapping a dish (FR-AI-05, FR-CUS-10)
+- AC-PLN-07 Pressing Swap on a meal offers at most three alternatives. Each was produced by the engine, parsed by the 005 schemas, and passed `validateMeal` for every person who eats that meal. A candidate that fails any rule is dropped silently and logged to the validation log; it is never shown.
+- AC-PLN-08 Each option shows kcal and protein recomputed from ingredients and the verified nutrition table (not the engine's own numbers). An option that moves a person more than 20% from that slot's calorie share is not offered.
+- AC-PLN-09 If no safe alternative exists, the screen says so and keeps the current dish. It never offers an unchecked dish and never lowers a rule to find one.
+- AC-PLN-10 Choosing an option replaces the meal, recomputes portions per person from their own targets, and records a `meal_swaps` row (who, old dish, new dish, time, engine and prompt version). The swap and the record are written together or not at all.
+- AC-PLN-11 A swap after the plan was confirmed is allowed until the meal's cut-off (AC-PLN-14) and sends the meal back to the cook as changed. A swap on a flagged plan re-runs the dietitian gate (AC-PLN-23).
+- AC-PLN-12 Accept on the Home "next meal" card keeps the planned meal and changes nothing. Change opens the same swap options.
+- AC-PLN-13 A customer can change portions (smaller, normal, larger) within the 005 portion limits. The change is a swap of the same dish and is logged the same way. Portions never change ingredients, so they cannot break an allergen or diet rule.
+
+### Skip and pause (FR-CUS-05)
+- AC-PLN-14 The cut-off for skipping, pausing or swapping a meal is 6 pm the evening before its date (India time). After it the controls are disabled and the screen says why. (The SRS leaves the time open; same default as the fasting cut-off in 004.)
+- AC-PLN-15 Skipping a meal before the cut-off marks it `skipped` with a reason, tells the cook, and removes it from that day's planned totals. A skipped meal is not charged (spec 010 reads this).
+- AC-PLN-16 Pausing service takes a start and end date (end not before start, start not in the past, at most 30 days). Every meal in the range before the cut-off is skipped with reason "paused"; the assigned cook is told once, not once per meal.
+- AC-PLN-17 A pause can be shortened or cancelled before its end; meals already past the cut-off stay skipped. Meals inside the range that are still before the cut-off return to `scheduled` only if the plan is still valid for the person (no consent withdrawn, no allergy change since).
+- AC-PLN-18 Two pauses cannot overlap. A pause outside the current plan's dates is saved and applied when that plan exists.
+- AC-PLN-19 Skip and pause are the customer's own decisions: an admin can see them but cannot create or remove them (support asks the customer).
+
+### Confirming the week (SAF 6.1)
+- AC-PLN-20 **Confirm week** is available only when: the plan status is `validated` (or `pending_dietitian_review` with an approving review newer than the last change), every meal has a passing validation record, every person in the plan has consent on record (004), and no meal has an open unsafe flag.
+- AC-PLN-21 Confirming sets `confirmed`, records who and when, and from that moment cooks assigned to the household can read the meals (migration 0010 changed the 002 plan policy so that cooks read only `confirmed`, `in_progress` and `completed` plans; before 0010 it let cooks read any status). A plan that is not confirmed is never visible to a cook.
+- AC-PLN-22 A flagged plan (`medical_flag`) shows "Waiting for a check by our team" and Confirm week is disabled until the latest `dietitian_reviews` row for it is `approved`. A `rejected` or `changes_requested` review keeps it disabled and shows the reviewer's note to the customer in plain words. The database also refuses to confirm (002 trigger); the screen follows it, not the other way round.
+- AC-PLN-23 Any change to a flagged plan after approval (swap, portion change) makes the approval stale; the plan returns to `pending_dietitian_review`. Skip and pause do not, because they remove meals and add none.
+- AC-PLN-24 Withdrawing consent for a person (004) blocks Confirm week for any plan that includes them and shows "Needs details" for them. An already confirmed plan keeps running for the other people; that person's meals are held until consent returns. (This closes the follow-up from 004's healthcare review for plans; cook views are in 008.)
+- AC-PLN-25 Confirming twice does nothing the second time (safe to retry on a slow network) and writes one record.
+
+### AI monitoring review (FR-ADM-18)
+- AC-PLN-26 AI quality admins and super admins see a list of plans flagged for extra checks with the reason (medical, under 18, unmapped allergy, rejected by rules after regeneration). Other admin roles do not see it.
+- AC-PLN-27 Opening a plan shows each rule check per meal (rule id, person, ingredient, outcome) from the validation log and the person's flags. Health details are read through the audited function `read_health_profile` with a typed reason, so the read is in the audit log.
+- AC-PLN-28 The reviewer can mark the plan **reviewed** (approved), **changes requested** with a note, or **rejected** with a note. Each writes one `dietitian_reviews` row. There is no separate dietitian screen; the dietitian role uses the same list.
+- AC-PLN-29 A reviewer cannot review a plan for their own household, and a customer cannot write a review (002 RLS already denies it; tested again here).
+
+### Database
+- AC-PLN-30 `meal_swaps` cannot be updated, deleted or truncated by anyone, and a customer cannot insert rows at all: swap evidence and swap offers are written only by the database functions and the server (built stricter than first drafted).
+- AC-PLN-31 A confirmed plan's meals cannot be edited by direct table writes from a customer or an admin. Changes go only through the audited swap, skip and pause functions, which write the change log.
+- AC-PLN-32 A paused or skipped meal cannot move to `preparing` or later (cook side), and a meal after the cut-off cannot be skipped by a customer (checked in the database with the India date, not the phone's clock).
+- AC-PLN-33 Row-level security: a customer reads only their own household's plans, meals, swaps and pauses; a cook only confirmed plans of homes they are assigned to; support reads no plan content.
+
+### Screens (part 2)
+- AC-PLN-34 The Weekly plan, Today's meals, Skip, Pause and Home next-meal screens match the design file (screen 04 and the Skip and Pause screens) and work at 375 px wide with keyboard and screen reader labels.
+- AC-PLN-35 Slow or failed swap requests show a clear message and leave the plan unchanged. A double tap changes it once.
+
+## Out of scope (other specs)
+- Generating the plan (005), subscriptions and charging for skipped meals (010), eaten confirmation and nutrition scores (009), the cook's view and meal log (008), unavailable-item swaps from the grocery list (011), plan changes proposed by AI from intake (FR-AI-07, P2), the chat assistant (P3), the 28-day plan (FR-AI-06, P2).
+- Notification delivery (WhatsApp or push). This spec writes the notification rows; sending is later.
+
+## Needs from you
+1. **Supabase keys** in `.env.local` and `mymeal` exposed, before part 2 (same as 003 and 004).
+2. **Who reviews flagged plans.** The SRS says the AI quality admin does it with no dietitian screen. Do you have a real dietitian who will review plans before launch? If not, medical and child plans stay waiting until you have one.
+3. **Cut-off time** for skip, pause and swap (default 6 pm the day before).
+
+## Open questions (defaults used)
+- Pause length limit: at most 30 days at a time (the SRS is silent). Longer is a subscription pause, spec 010.
+- Swap count per meal: unlimited before the cut-off, at most three options shown each time.
+- "Target met" band: within 5% of the kcal target (the design shows only the words).
+- Whether a customer can swap a dish on a plan still waiting for review: no. They wait for the review, then swap, which sends it back for review again (AC-PLN-23).
+- Month view in part 2 shows days and meal counts only, not full meals, to keep it fast.
+
+## Review follow-ups (ECC database and healthcare reviews, fixed in migration 0012 and `lib/plan-review/`)
+Both reviews returned "needs fixes"; every finding below is fixed and tested (`db/tests/plan_review.test.sql` 101 assertions, `lib/plan-review/*.test.ts`).
+- **Resuming a pause, choosing a swap and confirming now check that health data did not change after the meal was checked.** The database keeps `health_profiles.health_changed_at` (set by the server on any profile or allergy change) and refuses to resume, swap or confirm a meal checked before it (AC-PLN-17, 10, 20). A meal that cannot come back stays skipped. TypeScript mirrors this with `mealIsStale`.
+- **A swap is checked again at the moment of choosing**, against the plan as it is then (skipped, paused, late, waiting for review, consent, safety core), not only when the options were offered.
+- **Nobody signed in writes `meal_plans`.** Operations and super admin can no longer update plans directly (an admin could clear `medical_flag` and confirm). Plans change only through the audited functions and the server.
+- **A review's time is set by the server**, and an approval must name the plan version (`reviewed_change_at` = the plan's `last_change_at`) the reviewer saw (AC-PLN-23, 28).
+- **Confirm also refuses** a meal with nobody assigned, an open safety flag (`meal_plans.open_unsafe_flags`, set by the server), and a status other than validated or waiting for review. Swaps and portion changes need consent from everyone eating the meal (AC-PLN-24).
+- **Ending a pause** skips closed plans, tells the cook about meals that come back, and leaves a meal skipped if its check is stale.
+- **Changed rule (AC-PLN-23):** a customer cannot swap or resize a meal on a medical plan that has already started (`in_progress`); they contact support. Before, the swap sent the whole running plan back to review and hid it from the cook.
+- Still true: a swap on a *confirmed* medical plan sends the whole plan back to `pending_dietitian_review` until re-approved. Raise with the product owner if that is too harsh.

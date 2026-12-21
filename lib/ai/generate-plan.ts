@@ -12,8 +12,8 @@ export const SLOT_ORDER: MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
 /** Share of a person's daily calories each meal should carry. */
 export const SLOT_SHARE: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.3, dinner: 0.3, snack: 0.15 };
 
-const PORTION_MIN = 0.5;
-const PORTION_MAX = 2;
+export const PORTION_MIN = 0.5;
+export const PORTION_MAX = 2;
 const KCAL_TOLERANCE = 0.15;
 const PROTEIN_SHORT = 0.8;
 const DEFAULT_MAX_ATTEMPTS = 3;

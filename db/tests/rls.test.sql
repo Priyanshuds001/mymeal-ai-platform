@@ -32,10 +32,10 @@ BEGIN
   INSERT INTO mymeal.food_preferences (profile_id, cuisines) VALUES (p1, ARRAY['maharashtrian']);
   INSERT INTO mymeal.recipes (id, name, special_prep, engine_version, prompt_version) VALUES (r1,'Paneer bhurji','Separate utensils, no shared oil','e1','p1'),(r2,'Dal palak',NULL,'e1','p1');
   INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, status, medical_flag, engine_version, prompt_version) VALUES
-    (pl1,h1,current_date,current_date+6,'draft',false,'e1','p1'),
+    (pl1,h1,current_date,current_date+6,'confirmed',false,'e1','p1'),
     (pl2,h1,current_date+7,current_date+13,'validated',true,'e1','p1'),
     (pl3,h1,current_date+14,current_date+20,'validated',true,'e1','p1'),
-    (plh2,h2,current_date,current_date+6,'draft',false,'e1','p1');
+    (plh2,h2,current_date,current_date+6,'confirmed',false,'e1','p1');
   INSERT INTO mymeal.meals (id, plan_id, recipe_id, slot_date, slot, servings, engine_version, prompt_version) VALUES
     (m1,pl1,r1,current_date,'lunch',3,'e1','p1'),(m2,plh2,r2,current_date,'dinner',2,'e1','p1');
   INSERT INTO mymeal.assignments (id, household_id, cook_id, plan_id, status) VALUES (a1,h1,cook1,pl1,'requested'),(a2,h2,cook2,plh2,'active');
@@ -135,7 +135,7 @@ BEGIN
   BEGIN INSERT INTO mymeal.assignments (household_id, cook_id, plan_id, status) VALUES (h1, cook2, pl3, 'requested');
   EXCEPTION WHEN check_violation THEN denied := true; END;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL AC-RLS-09 assignment created from unreviewed medical plan'; END IF;
-  INSERT INTO mymeal.dietitian_reviews (plan_id, reviewer_id, decision) VALUES (pl2, diet, 'rejected');
+  INSERT INTO mymeal.dietitian_reviews (plan_id, reviewer_id, decision, notes) VALUES (pl2, diet, 'rejected', 'Not suitable');
   denied := false;
   BEGIN UPDATE mymeal.meal_plans SET status = 'confirmed' WHERE id = pl2;
   EXCEPTION WHEN check_violation THEN denied := true; END;

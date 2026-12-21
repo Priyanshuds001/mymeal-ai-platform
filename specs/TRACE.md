@@ -44,6 +44,22 @@ on Supabase project mymeal-ai-platform after 0006 and 0007; the security advisor
 |---|---|---|
 | AC-ONB-01..07, 11..24, 26, 28 | lib/onboarding/member.test.ts, lists.test.ts, steps.test.ts, fasting.test.ts, changes.test.ts, to-household-draft.test.ts, service.test.ts | Built |
 | AC-ONB-08..10, 13, 17, 25, 27, 29..32 | db/tests/onboarding.test.sql (needs migrations 0001..0009) | Built |
-| AC-ONB-33, 34 (screens), Supabase adapter, plan re-validation | part 2 | Open |
+| AC-ONB-06, 07, 16, 19 (as screens: form parsing, saving a step, add/edit/remove a person, Household view, resume at the first incomplete step) | lib/onboarding/form.test.ts, submit.test.ts, values.test.ts, household-view.test.ts | Built, on the in-memory port |
+| AC-ONB-33, 34 (screens) | components/onboarding/screens.test.tsx (markup: labels, errors with role=alert, progress, Back, prefill, no clickable divs) | Built and styled (checked in the browser); not yet checked on a phone or with a screen reader |
+| Supabase adapter, sign-in guard, plan re-validation | part 2b | Open |
 
 Last run: `npx vitest run` 21 files, 325 tests pass; `tsc` clean. Onboarding SQL test passed in parts (20 + 62 + 6 assertions) against 0009; rls subset (20) still passes; the security advisor lists only the three intentionally policy-less tables. Full schema, append_only, seed and auth files were not re-run after 0009.
+
+## Spec 006 (plan review), part 1
+| AC | Test | Status |
+|---|---|---|
+| AC-PLN-01..06, 08, 09, 12, 27, 34, 35 (rules, views, cut-off, targets) | lib/plan-review/views.test.ts, confirm.test.ts, skip-pause.test.ts, service.test.ts | Built |
+| AC-PLN-07, 10, 11, 13..17 (swap, portion, skip, pause) | lib/plan-review/swap.test.ts, skip-pause.test.ts, service.test.ts; db/tests/plan_review.test.sql | Built |
+| AC-PLN-18..26, 28..33 (confirm, gate, review, RLS, evidence) | lib/plan-review/confirm.test.ts, service.test.ts; db/tests/plan_review.test.sql (needs 0001..0011) | Built |
+| Screens, Supabase adapter, server code that writes swap offers and eaters, route guards | part 2 | Open |
+
+Spec 002 Changed by migration 0010: cooks read a plan only once it is confirmed, customers can no longer write meals or plans directly (only the audited functions), and a review that is not an approval needs a note. `rls.test.sql` fixtures were updated to match.
+
+Last run: `npx vitest run` 31 files, 460 tests pass; `tsc` clean. `plan_review.test.sql` passed (83 assertions) after 0011; `rls.test.sql` passed (48). The security advisor lists only the three intentionally policy-less tables. `schema`, `append_only`, `seed` and `auth` SQL files were not re-run (they touch none of the changed tables or policies; checked by search).
+
+Review follow-up (migration 0012): `plan_review.test.sql` now 101 assertions pass (health-change staleness for resume, swap and confirm; no direct plan writes; server-set review time; approval bound to plan version; no-eater, unsafe-flag, consent and running-medical-plan refusals). `npx vitest run` 31 files, 474 tests pass; `tsc` clean. `rls.test.sql` last passed (48) before 0012 and was not re-run after it.
