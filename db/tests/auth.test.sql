@@ -70,7 +70,8 @@ BEGIN
   -- fixtures for the switch-off tests
   INSERT INTO mymeal.households (id, owner_id, name, area) VALUES (h1, c1, 'Kulkarni', 'Baner');
   INSERT INTO mymeal.health_profiles (id, household_id, name, is_account_holder) VALUES (p1, h1, 'Asha', true);
-  INSERT INTO mymeal.cook_profiles (user_id, area) VALUES (cookU, 'Baner');
+  -- since spec 007 (migration 0013) only an approved cook can hold a home
+  INSERT INTO mymeal.cook_profiles (user_id, area, verification_status, background_recorded) VALUES (cookU, 'Baner', 'approved', true);
   INSERT INTO mymeal.assignments (household_id, cook_id, status) VALUES (h1, cookU, 'active');
 
   -- ===== AC-AUTH-09 / 21 a customer edits only their own name and language =====

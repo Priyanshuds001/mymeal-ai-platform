@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireCustomer } from "@/lib/auth/current-user";
 import { planContext } from "@/lib/plan-review/dev-context";
 import type { PortionSize } from "@/lib/plan-review/swap";
 
@@ -44,6 +45,7 @@ const back = (path: string, kind: "notice" | "error", message: string): never =>
 };
 
 export async function confirmWeek(): Promise<void> {
+  await requireCustomer();
   const { service, planId, actorId } = await planContext();
   const r = await service.confirm(planId, actorId);
   if (!r.ok) back("/plan", "error", r.reasons?.length ? `Not yet: ${r.reasons.join("; ")}.` : words(r.error));
@@ -51,6 +53,7 @@ export async function confirmWeek(): Promise<void> {
 }
 
 export async function skipMeal(form: FormData): Promise<void> {
+  await requireCustomer();
   const { service, planId } = await planContext();
   const r = await service.skip(planId, text(form, "key"));
   if (!r.ok) back("/plan", "error", words(r.error));
@@ -58,6 +61,7 @@ export async function skipMeal(form: FormData): Promise<void> {
 }
 
 export async function chooseSwap(form: FormData): Promise<void> {
+  await requireCustomer();
   const { service, planId, actorId } = await planContext();
   const key = text(form, "key");
   const r = await service.chooseSwap(planId, key, Number(text(form, "index")), actorId);
@@ -66,6 +70,7 @@ export async function chooseSwap(form: FormData): Promise<void> {
 }
 
 export async function setPortion(form: FormData): Promise<void> {
+  await requireCustomer();
   const { service, planId, actorId } = await planContext();
   const key = text(form, "key");
   const size = text(form, "size");
@@ -76,6 +81,7 @@ export async function setPortion(form: FormData): Promise<void> {
 }
 
 export async function pauseService(form: FormData): Promise<void> {
+  await requireCustomer();
   const { service, planId } = await planContext();
   const r = await service.pause(planId, { start: text(form, "start"), end: text(form, "end") });
   if (!r.ok) back("/plan/pause", "error", words(r.error));
@@ -83,6 +89,7 @@ export async function pauseService(form: FormData): Promise<void> {
 }
 
 export async function endPause(form: FormData): Promise<void> {
+  await requireCustomer();
   const { service, planId } = await planContext();
   const end = text(form, "newEnd");
   const r = await service.endPause(planId, text(form, "pauseId"), end === "" ? null : end);

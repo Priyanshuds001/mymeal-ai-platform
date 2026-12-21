@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { requireCustomer } from "@/lib/auth/current-user";
 import { PersonForm } from "@/components/onboarding/person-form";
 import { customerContext } from "@/lib/onboarding/dev-context";
 import { personValues } from "@/lib/onboarding/values";
@@ -16,6 +17,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
 
 async function Edit({ params }: { params: Promise<{ id: string }> }) {
   await connection();
+  await requireCustomer();
   const { id } = await params;
   const { submit, householdId, today } = customerContext();
   const h = await submit.answers(householdId);

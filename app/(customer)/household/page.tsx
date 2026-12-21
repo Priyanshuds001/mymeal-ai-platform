@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { requireCustomer } from "@/lib/auth/current-user";
 import { HouseholdScreen } from "@/components/onboarding/household-screen";
 import { customerContext } from "@/lib/onboarding/dev-context";
 import { buildHouseholdView } from "@/lib/onboarding/household-view";
@@ -16,6 +17,7 @@ export default function Page() {
 
 async function Household() {
   await connection();
+  await requireCustomer();
   const { submit, householdId, today } = customerContext();
   const h = await submit.answers(householdId);
   if (!h) notFound();

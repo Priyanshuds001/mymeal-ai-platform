@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { requireCustomer } from "@/lib/auth/current-user";
 import { MealScreen, type OptionView } from "@/components/plan/meal-screen";
 import { planContext } from "@/lib/plan-review/dev-context";
 import { buildWeekView } from "@/lib/plan-review/screen-view";
@@ -27,6 +28,7 @@ export default function Page({ params, searchParams }: { params: Promise<{ key: 
 
 async function Meal({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Search }) {
   await connection();
+  await requireCustomer();
   const { key: raw } = await params;
   const key = decodeURIComponent(raw);
   const { notice, error } = await searchParams;

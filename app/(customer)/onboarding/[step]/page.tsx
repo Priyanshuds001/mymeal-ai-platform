@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { requireCustomer } from "@/lib/auth/current-user";
 import { AboutStep } from "@/components/onboarding/about-step";
 import { DayStep } from "@/components/onboarding/day-step";
 import { FoodStep } from "@/components/onboarding/food-step";
@@ -22,6 +23,7 @@ export default function Page({ params }: { params: Promise<{ step: string }> }) 
 
 async function Step({ params }: { params: Promise<{ step: string }> }) {
   await connection();
+  await requireCustomer();
   const step = Number((await params).step);
   if (!Number.isInteger(step) || step < 1 || step > 4) notFound();
 
