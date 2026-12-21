@@ -14,7 +14,7 @@ import { Text, TextInput } from "./ui";
  *  - "bar" (Notifications): back button, the title centred, and an action on the right (`right`).
  * `back` says where the arrow goes; the default is Home.
  */
-export function Screen({ title, subtitle, back, progress, header, right, children }: { title: string; subtitle?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; children: ReactNode }) {
+export function Screen({ title, subtitle, kicker, back, progress, header, right, children }: { title: string; subtitle?: string; kicker?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; children: ReactNode }) {
   const b = back ?? { href: "/", label: "Home" };
   const backButton = (
     <Link href={b.href as never} asChild>
@@ -32,7 +32,10 @@ export function Screen({ title, subtitle, back, progress, header, right, childre
               <Icon name="user" size={20} />
             </Pressable>
           </Link>
-          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 24, fontWeight: "800", color: colors.text, letterSpacing: -0.5 }}>{title}</Text>
+          <View style={{ flex: 1 }}>
+            {kicker ? <Text style={{ fontSize: 12, color: colors.muted }}>{kicker}</Text> : null}
+            <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "800", color: colors.text, letterSpacing: -0.5 }}>{title}</Text>
+          </View>
           <Link href={"/notifications" as never} asChild>
             <Pressable accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
               <Icon name="bell" size={20} />

@@ -70,6 +70,7 @@ export default function Home() {
       <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
         <Shortcut title="Grocery list" note="What to buy this week" onPress={() => router.push("/groceries" as never)} />
         <Shortcut title="Pantry" note="What is at home" onPress={() => router.push("/pantry" as never)} />
+        <Shortcut title="Meal history" note="Past days and weeks" onPress={() => router.push("/meal-history" as never)} />
       </View>
       <Button label="Sign out" secondary onPress={() => void signOut()} />
     </ScrollView>
