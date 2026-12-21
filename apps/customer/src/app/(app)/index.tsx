@@ -1,73 +1,202 @@
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { useRouter } from "expo-router";
-import { todaysMeals } from "@core/plan-review/screen-view";
-import { Button, Chip, card } from "../../components";
+import Svg, { Circle, Path } from "react-native-svg";
+import { useFocusEffect, useRouter } from "expo-router";
+import { homeHeadline, ringFraction, slotTime } from "@core/consumption/home";
+import { remainingLine } from "@core/consumption/intake";
+import { Button, Chip, Loading, Notice, card } from "../../components";
 import { Icon } from "../../icons";
-import { loadPlan } from "../../plan-data";
-import { useSession } from "../../session";
+import { loadHome } from "../../home-data";
 import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
 
-const SLOT: Record<string, string> = { breakfast: "BREAKFAST", lunch: "LUNCH", snack: "SNACK", dinner: "DINNER" };
+const AMBER = "#F5A623";
+const RED = "#E0382F";
+const SOFT = "#9399AE";
+const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 
-function Shortcut({ title, note, dark, onPress }: { title: string; note: string; dark?: boolean; onPress: () => void }) {
+/** The big open ring: 270 degrees, from the bottom left round to the bottom right, filled as far as `fraction`. */
+function Arc({ fraction }: { fraction: number }) {
+  const cx = 95, cy = 95, r = 78;
+  const at = (deg: number) => `${cx + r * Math.cos((deg * Math.PI) / 180)} ${cy + r * Math.sin((deg * Math.PI) / 180)}`;
+  const sweep = 270 * Math.min(0.999, fraction);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${note}`} onPress={onPress}
-      style={{ flex: 1, minHeight: 64, borderRadius: 20, padding: 12, justifyContent: "center", backgroundColor: dark ? colors.ink : colors.card, borderWidth: 1, borderColor: dark ? colors.ink : colors.border }}>
-      <Text style={{ fontSize: 14, fontWeight: "800", color: dark ? "#fff" : colors.text }}>{title}</Text>
-      <Text style={{ fontSize: 11, color: dark ? "#C9CCDA" : colors.muted }}>{note}</Text>
-    </Pressable>
+    <Svg width={190} height={160} viewBox="0 0 190 160" style={{ position: "absolute" }}>
+      <Path d={`M ${at(135)} A ${r} ${r} 0 1 1 ${at(405)}`} stroke={colors.track} strokeWidth={18} fill="none" strokeLinecap="round" />
+      {fraction > 0 ? <Path d={`M ${at(135)} A ${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${at(135 + sweep)}`} stroke={colors.lime} strokeWidth={18} fill="none" strokeLinecap="round" /> : null}
+    </Svg>
   );
 }
 
-/** The design's Home board: a greeting, one big line about today, the next meal with a Change button, and shortcuts. */
-export default function Home() {
-  const { signOut } = useSession();
-  const router = useRouter();
-  const { data } = useLoad(loadPlan);
-  const loaded = data?.ctx.loaded ?? null;
-  const today = loaded ? todaysMeals(loaded.plan, { now: data!.ctx.now(), hasConsent: loaded.hasConsent }) : null;
-  const cooking = today?.meals.filter((m) => !m.skipped) ?? [];
-  const next = cooking[0];
+/** One of the three small rings: grams confirmed so far, drawn from the top, clockwise. */
+function Macro({ label, grams, goal, color, text }: { label: string; grams: number; goal: number; color: string; text: string }) {
+  const r = 26, a = ringFraction(grams, goal) * 2 * Math.PI;
+  const d = `M 30 ${30 - r} A ${r} ${r} 0 ${a > Math.PI ? 1 : 0} 1 ${30 + r * Math.sin(Math.min(a, 6.283))} ${30 - r * Math.cos(Math.min(a, 6.283))}`;
   return (
-    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 48, flexGrow: 1 }}>
+    <View style={{ alignItems: "center", gap: 4 }} accessible accessibilityLabel={`${label} ${Math.round(grams)} grams of ${goal}`}>
+      <View style={{ width: 60, height: 60, alignItems: "center", justifyContent: "center" }}>
+        <Svg width={60} height={60} viewBox="0 0 60 60" style={{ position: "absolute" }}>
+          <Circle cx={30} cy={30} r={r} stroke={colors.track} strokeWidth={6} fill="none" />
+          {a > 0 ? <Path d={d} stroke={color} strokeWidth={6} fill="none" strokeLinecap="round" /> : null}
+        </Svg>
+        <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text, lineHeight: 17 }}>{Math.round(grams)}</Text>
+        <Text style={{ fontSize: 10, color: colors.muted, lineHeight: 11 }}>g</Text>
+      </View>
+      <Text style={{ fontSize: 12, fontWeight: "600", color: text }}>{label}</Text>
+    </View>
+  );
+}
+
+/** "6:30 pm" from "11:00 am and 6:30 pm": the next visit still to come today, else the first. */
+function nextVisit(visits: string | null, now: Date): string | null {
+  const times = visits?.match(/\d{1,2}:\d{2} [ap]m/gi) ?? [];
+  if (!times.length) return null;
+  const mins = (t: string) => { const [h, m] = t.split(" ")[0].split(":").map(Number); return ((h % 12) + (/pm/i.test(t) ? 12 : 0)) * 60 + m; };
+  const ist = new Date(now.getTime() + 330 * 60000);
+  const nowMin = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return times.find((t) => mins(t) >= nowMin) ?? times[0] ?? null;
+}
+
+/** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Grocery chips, and the Fasting strip. */
+export default function Home() {
+  const router = useRouter();
+  const { data, error, loading, reload } = useLoad(loadHome);
+  const [accepted, setAccepted] = useState<string | null>(null);
+  const [who, setWho] = useState<string | null>(null);
+  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+
+  const day = data?.day;
+  const person = day?.people.find((p) => p.personId === who) ?? day?.people[0] ?? null;
+  const loaded = day?.base.ctx.loaded ?? null;
+  const next = day?.meals.find((m) => !m.card.skipped && m.status !== "served" && m.status !== "confirmed_eaten" && m.status !== "partially_eaten" && m.status !== "unconfirmed") ?? null;
+  const head = homeHeadline(person?.intake.eaten ?? 0);
+  const left = person ? remainingLine(person.goalKcal, person.intake.kcal) : null;
+  const nextEater = next?.eaters.find((e) => e.personId === person?.personId) ?? next?.eaters[0];
+  const firstName = data?.cook?.name.split(" ")[0] ?? null;
+  const visit = data?.cook && day ? nextVisit(data.cook.visits, day.base.ctx.now()) : null;
+
+  return (
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 110, flexGrow: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.border, alignItems: "center", justifyContent: "center" }}>
           <Icon name="user" size={20} />
         </Pressable>
         <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>Hey there</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => router.push("/notifications")}
-          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
           <Icon name="bell" size={20} />
         </Pressable>
       </View>
-      <Text accessibilityRole="header" style={[ui.title, { fontSize: 32, marginTop: 14 }]}>{today ? (cooking.length ? "Today's plan" : "Nothing to cook today") : "Welcome"}</Text>
-      <Text style={{ fontSize: 22, fontWeight: "700", color: colors.muted, letterSpacing: -0.4, marginTop: 2 }}>
-        {today ? `${cooking.length} ${cooking.length === 1 ? "meal" : "meals"} planned today` : "Your household and your meal plan."}
+
+      {loading && !data ? <Loading /> : null}
+      {error ? <Notice kind="error" text={error} /> : null}
+
+      <Text accessibilityRole="header" style={[ui.title, { fontSize: 36, lineHeight: 40, marginTop: 14 }]}>{head.lead}</Text>
+      <Text style={{ fontSize: 26, lineHeight: 33, fontWeight: "700", color: SOFT, letterSpacing: -0.5, marginTop: 2 }}>
+        {head.before}
+        {head.count ? <Text style={{ color: colors.text, textDecorationLine: "underline", textDecorationColor: AMBER }}> {head.count} </Text> : " "}
+        {head.after}
       </Text>
-      {next ? (
-        <View style={[card, { padding: 14, marginTop: 18 }]}>
-          <Text style={{ fontSize: 11, fontWeight: "800", color: colors.limeDark, letterSpacing: 0.4 }}>NEXT MEAL · {SLOT[next.slot] ?? next.slot}</Text>
-          <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text, marginTop: 2 }}>{next.name}</Text>
-          <Text style={{ fontSize: 12, color: colors.muted }}>{next.eaters.map((e) => e.name).join(" · ")}</Text>
-          {next.canChange ? (
-            <View style={{ flexDirection: "row", marginTop: 10 }}>
-              <Chip label="Change" accessibilityLabel={`Change ${next.name}`} onPress={() => router.push({ pathname: "/meal/[key]", params: { key: next.key } })} />
-            </View>
-          ) : null}
+
+      {data && !loaded ? (
+        <View style={[card, { marginTop: 20 }]}>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>Your plan is not ready yet</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>Make your plan and confirm the week, then today's meals appear here.</Text>
+          <Button label="Open your week" onPress={() => router.push("/plan")} />
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
-        <Shortcut title="Today's meals" note="What is planned" dark onPress={() => router.push("/today")} />
-        <Shortcut title="Your week" note="Review and confirm" onPress={() => router.push("/plan")} />
-      </View>
-      <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-        <Shortcut title="Household" note="People and details" onPress={() => router.push("/household")} />
-        <Shortcut title="Pause service" note="Pick days away" onPress={() => router.push("/pause")} />
-      </View>
-      <Button label="Sign out" secondary onPress={() => void signOut()} />
+
+      {day && day.people.length > 1 ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel="Show figures for" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
+          {day.people.map((p) => <Chip key={p.personId} radio label={p.name} on={p.personId === person?.personId} onPress={() => setWho(p.personId)} />)}
+        </View>
+      ) : null}
+
+      {person ? (
+        <View style={[card, { marginTop: 20, borderRadius: 28, paddingVertical: 18, alignItems: "center" }]}>
+          <View style={{ width: 190, height: 150, alignItems: "center", justifyContent: "center" }}
+            accessible accessibilityLabel={person.intake.nothingConfirmed ? `Nothing confirmed yet. Goal ${KCAL.format(person.goalKcal)} calories` : `${KCAL.format(person.intake.kcal)} calories confirmed, ${left?.over ? left.text : `${KCAL.format(left?.remaining ?? 0)} calories left`}`}>
+            <Arc fraction={ringFraction(person.intake.kcal, person.goalKcal)} />
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 3, marginTop: -4 }}>
+              <Text style={{ fontSize: 42, fontWeight: "800", color: colors.text, letterSpacing: -1 }}>{person.intake.nothingConfirmed ? "0" : KCAL.format(person.intake.kcal)}</Text>
+              <Text style={{ fontSize: 14, fontWeight: "600", color: colors.muted }}>cal</Text>
+            </View>
+            <Text style={{ fontSize: 13, color: colors.muted }}>{left?.over ? left.text : `${KCAL.format(left?.remaining ?? person.goalKcal)} cal left`}</Text>
+          </View>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignSelf: "stretch", paddingHorizontal: 24, marginTop: -8 }}>
+            <Macro label="Carbs" grams={person.intake.carbsG} goal={person.goals.carbsG} color={colors.lime} text={colors.limeDark} />
+            <Macro label="Fat" grams={person.intake.fatG} goal={person.goals.fatG} color={AMBER} text="#B7791F" />
+            <Macro label="Protein" grams={person.intake.proteinG} goal={person.goals.proteinG} color={RED} text="#B4231B" />
+          </View>
+        </View>
+      ) : null}
+
+      {next ? (
+        <View style={[card, { marginTop: 12, borderRadius: 24, padding: 14 }]}>
+          <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+            <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.page, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="leaf" size={24} color={colors.lime} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 11, fontWeight: "800", color: colors.limeDark, letterSpacing: 0.4 }}>NEXT MEAL · {(SLOT[next.card.slot] ?? next.card.slot).toUpperCase()}, {slotTime(next.card.slot).toUpperCase()}</Text>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginTop: 2 }}>{next.card.name}</Text>
+              {nextEater?.planned ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 1 }}>{KCAL.format(nextEater.planned.kcal)} kcal · {Math.round(nextEater.planned.proteinG)} g protein</Text> : null}
+            </View>
+          </View>
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={accepted === next.card.key ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: accepted === next.card.key }}
+              onPress={() => setAccepted(next.card.key)}
+              style={{ flex: 1.1, height: 44, borderRadius: 22, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
+              {accepted === next.card.key ? <Icon name="check" size={16} color="#fff" /> : null}
+              <Text style={{ fontSize: 14, fontWeight: "800", color: "#fff" }}>{accepted === next.card.key ? "Kept" : "Accept"}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Change ${next.card.name}`} accessibilityState={{ disabled: !next.card.canChange }} disabled={!next.card.canChange}
+              onPress={() => router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } })}
+              style={{ flex: 1, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", opacity: next.card.canChange ? 1 : 0.4 }}>
+              <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Change</Text>
+            </Pressable>
+          </View>
+          {!next.card.canChange && next.card.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{next.card.lockedReason}</Text> : null}
+        </View>
+      ) : null}
+
+      {data ? (
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={data.cook ? `${firstName}${visit ? `, ${visit}` : ""}. Assigned by our team` : "Your cook. We are choosing one"} onPress={() => router.push("/my-plan")}
+            style={{ flex: 1.05, minHeight: 62, borderRadius: 22, backgroundColor: colors.ink, padding: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: "#fff" }}>{data.cook ? data.cook.name.slice(0, 1).toUpperCase() : "?"}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: "800", color: "#fff" }}>{data.cook ? `${firstName}${visit ? `, ${visit}` : ""}` : "Your cook"}</Text>
+              <Text style={{ fontSize: 11, color: "#C9CCDA" }}>{data.cook ? "Assigned by our team" : data.cookUnknown ? "Open to see" : "We are choosing one"}</Text>
+            </View>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Grocery list. ${data.groceryLine ?? "Open the list"}`} onPress={() => router.push("/groceries" as never)}
+            style={{ flex: 1, minHeight: 62, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="bag" size={18} color={colors.limeDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: "800", color: colors.text }}>Grocery list</Text>
+              <Text style={{ fontSize: 11, color: colors.muted }}>{data.groceryLine ?? "Open the list"}</Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {data?.fasting ? (
+        <View style={{ marginTop: 12, minHeight: 48, borderRadius: 18, backgroundColor: "#FFF1D6", paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Icon name="moon" size={18} color="#A35E00" />
+          <Text style={{ flex: 1, fontSize: 13, color: "#A35E00" }}><Text style={{ fontWeight: "800", color: "#A35E00" }}>Fasting: </Text>{data.fasting}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit fasting days" hitSlop={8} onPress={() => router.push("/fasting")} style={{ minHeight: 44, justifyContent: "center" }}>
+            <Text style={{ fontSize: 13, fontWeight: "800", color: "#A35E00" }}>Edit</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }

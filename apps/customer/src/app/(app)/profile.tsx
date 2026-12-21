@@ -30,7 +30,7 @@ async function loadProfile() {
 /** Rows that open a screen. A row appears here once its screen is built, so every row on the Profile goes somewhere (AC-ACC-21). */
 const MENU: { group: string; rows: { label: string; href: string }[] }[] = [
   { group: "PLAN AND MEALS", rows: [{ label: "Pause service", href: "/pause" }, { label: "Skip meals", href: "/plan" }, { label: "Fasting days", href: "/fasting" }] },
-  { group: "ACCOUNT", rows: [{ label: "Subscription and payment", href: "/subscription" }, { label: "Choose a plan", href: "/choose-plan" }, { label: "Notifications", href: "/notifications" }] },
+  { group: "ACCOUNT", rows: [{ label: "Subscription and payment", href: "/subscription" }, { label: "Choose a plan", href: "/choose-plan" }, { label: "Notifications", href: "/notifications" }, { label: "Help and support", href: "/help" }, { label: "Privacy and data", href: "/privacy" }] },
 ];
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (

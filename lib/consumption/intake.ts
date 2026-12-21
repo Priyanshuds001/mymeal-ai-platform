@@ -23,6 +23,8 @@ export interface DayIntake {
   estimatedKcal: number;
   hasEstimates: boolean;
   confirmed: number;
+  /** Meals answered Ate it or Partly (a skipped answer is confirmed but was not eaten). */
+  eaten: number;
   mealCount: number;
   nothingConfirmed: boolean;
 }
@@ -39,11 +41,12 @@ export function dayIntake(logs: LogRow[], profileId: string, mealIds: string[]):
     const seen = newest.get(l.mealId);
     if (!seen || Date.parse(l.loggedAt) > Date.parse(seen.loggedAt)) newest.set(l.mealId, l);
   }
-  const out: DayIntake = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, estimatedKcal: 0, hasEstimates: false, confirmed: 0, mealCount: mealIds.length, nothingConfirmed: true };
+  const out: DayIntake = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, estimatedKcal: 0, hasEstimates: false, confirmed: 0, eaten: 0, mealCount: mealIds.length, nothingConfirmed: true };
   for (const l of newest.values()) {
     if (l.outcome === "unconfirmed") continue;
     out.confirmed += 1;
     if (l.outcome === "skipped") continue;
+    out.eaten += 1;
     if (l.source === "estimated") {
       out.estimatedKcal += l.kcal ?? 0;
       out.hasEstimates = true;

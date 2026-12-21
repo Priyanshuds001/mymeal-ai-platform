@@ -28,6 +28,12 @@ async function loadNotices() {
 }
 
 /** The design's Notifications board: grouped Today / Earlier, a round icon, the notice, its time and a green dot while unread. */
+/** A notice is stored as one message. The board shows a bold first sentence over a muted second line, so split at the first full stop. */
+function split(message: string): { title: string; detail: string } {
+  const m = /^(.+?[.!?])\s+(.+)$/s.exec(message.trim());
+  return m ? { title: (m[1] ?? message).replace(/[.]$/, ""), detail: (m[2] ?? "").replace(/[.]$/, "") } : { title: message.replace(/[.]$/, ""), detail: "" };
+}
+
 export default function Notifications() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadNotices);
@@ -80,13 +86,17 @@ export default function Notifications() {
           <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>{g.title.toUpperCase()}</Text>
           {g.rows.map((n, i) => {
             const k = n.kind ? KIND[n.kind] : OTHER;
+            const text = split(n.message);
             return (
               <Pressable key={n.id} accessibilityRole="button" accessibilityLabel={`${n.message}. ${timeLabel(n.created_at, now)}${n.read_at === null ? ". Unread" : ""}`} onPress={() => void open(n)}
                 style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: i === g.rows.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: k.bg, alignItems: "center", justifyContent: "center" }}>
                   <Icon name={k.icon} size={18} color={k.fg} />
                 </View>
-                <Text style={{ flex: 1, fontSize: 14, fontWeight: n.read_at === null ? "800" : "600", color: colors.text }}>{n.message}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{text.title}</Text>
+                  {text.detail ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 1 }}>{text.detail}</Text> : null}
+                </View>
                 <View style={{ alignItems: "flex-end", gap: 6 }}>
                   <Text style={{ fontSize: 11, color: colors.muted }}>{timeLabel(n.created_at, now)}</Text>
                   {n.read_at === null ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.limeDark }} /> : null}

@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { COOK_TAGS, MAX_COMMENT, QUANTITIES, validateRating, type CookTag, type Quantity } from "@core/consumption/rating";
 import { Button, Chip, Loading, Notice, Screen } from "../../../components";
+import { Icon } from "../../../icons";
 import { loadDay } from "../../../consumption-data";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
@@ -16,9 +17,11 @@ const TAG_LABEL: Record<CookTag, string> = { on_time: "On time", clean_kitchen: 
 async function loadRating(mealId: string) {
   const day = await loadDay();
   const meal = day.meals.find((m) => m.mealId === mealId) ?? null;
+  const cookR = await supabase.rpc("my_cook");
+  const cookName = ((cookR.data as { cook_name: string | null }[] | null) ?? [])[0]?.cook_name ?? null;
   const mine = await supabase.from("meal_ratings").select("taste,quantity,tags,comment").eq("meal_id", mealId).limit(1).maybeSingle();
   if (mine.error) throw new Error("rating_unavailable");
-  return { meal, existing: mine.data as { taste: number; quantity: Quantity; tags: CookTag[]; comment: string | null } | null };
+  return { meal, cookName, existing: mine.data as { taste: number; quantity: Quantity; tags: CookTag[]; comment: string | null } | null };
 }
 
 /** The design's "Rate your meal" board (AC-EAT-09 to 12): taste stars, quantity, the cook's tags, a comment. Rating does not need a confirmation. */
@@ -70,10 +73,13 @@ export default function Rate() {
 
   const name = data?.meal?.card.name;
   const slot = data?.meal ? SLOT[data.meal.card.slot] ?? data.meal.card.slot : "";
-  const label = (t: string) => <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5, marginTop: 20, marginBottom: 8 }}>{t}</Text>;
+  const box = { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 10 } as const;
+  const title = (t: string) => <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginBottom: 10 }}>{t}</Text>;
+  const cookFirst = data?.cookName?.split(" ")[0] ?? null;
 
   return (
-    <Screen title="Rate your meal" subtitle={name ? `${slot} · today. ${name}` : undefined} back={{ href: "/today", label: "Today's meals" }}>
+    <Screen title="Rate your meal" header="bar" close back={{ href: "/today", label: "Today's meals" }}
+      footer={data?.meal && !done ? <Button label={busy ? "Sending…" : "Send rating"} disabled={busy} onPress={() => void send()} /> : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {data && !data.meal ? <Notice kind="error" text="We could not find that meal." /> : null}
@@ -86,32 +92,52 @@ export default function Rate() {
         </>
       ) : data?.meal ? (
         <>
-          {label("TASTE")}
-          <View accessibilityRole="radiogroup" accessibilityLabel="Taste, 1 to 5 stars" style={{ flexDirection: "row", gap: 8 }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${n} ${n === 1 ? "star" : "stars"}`} accessibilityState={{ checked: taste === n }} hitSlop={4} onPress={() => setTaste(n)}
-                style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: n <= taste ? "#FFC21A" : colors.card, borderWidth: 1.5, borderColor: n <= taste ? "#FFC21A" : colors.borderStrong }}>
-                <Text style={{ fontSize: 20, color: n <= taste ? colors.text : colors.muted }}>★</Text>
-              </Pressable>
-            ))}
+          <View style={[box, { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14 }]}>
+            <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.page, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="leaf" size={24} color={colors.lime} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 12, color: colors.muted }}>{slot} · today</Text>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{name}</Text>
+            </View>
           </View>
 
-          {label("QUANTITY")}
-          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-            {QUANTITIES.map((q) => <Chip key={q} label={QUANTITY_LABEL[q]} on={quantity === q} onPress={() => setQuantity(q)} />)}
+          <View style={box}>
+            {title("Taste")}
+            <View accessibilityRole="radiogroup" accessibilityLabel="Taste, 1 to 5 stars" style={{ flexDirection: "row", gap: 6 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${n} ${n === 1 ? "star" : "stars"}`} accessibilityState={{ checked: taste === n }} hitSlop={4} onPress={() => setTaste(n)}
+                  style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
+                  <Icon name="star" size={30} color={n <= taste ? "#F5A623" : "#B9BDD1"} fill={n <= taste ? "#F5A623" : "none"} />
+                </Pressable>
+              ))}
+            </View>
           </View>
 
-          {label("YOUR COOK")}
-          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-            {COOK_TAGS.map((t) => <Chip key={t} label={TAG_LABEL[t]} on={tags.includes(t)} onPress={() => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} />)}
+          <View style={box}>
+            {title("Quantity")}
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              {QUANTITIES.map((q) => <Chip key={q} label={QUANTITY_LABEL[q]} on={quantity === q} onPress={() => setQuantity(q)} />)}
+            </View>
           </View>
 
-          {label("COMMENT (OPTIONAL)")}
-          <TextInput accessibilityLabel="Comment" value={comment} onChangeText={setComment} multiline maxLength={MAX_COMMENT} placeholder="Anything we should know?"
-            style={{ minHeight: 88, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: 20, padding: 14, fontSize: 14, color: colors.text, backgroundColor: colors.card, textAlignVertical: "top" }} />
-          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 6 }}>Your cook does not see your comment. If it describes a reaction, our team is told straight away.</Text>
+          <View style={box}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: colors.lime }}>{cookFirst ? cookFirst.slice(0, 1).toUpperCase() : "?"}</Text>
+              </View>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{cookFirst ? `Your cook, ${cookFirst}` : "Your cook"}</Text>
+            </View>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              {COOK_TAGS.map((t) => <Chip key={t} label={TAG_LABEL[t]} on={tags.includes(t)} onPress={() => setTags((v) => (v.includes(t) ? v.filter((y) => y !== t) : [...v, t]))} />)}
+            </View>
+          </View>
 
-          <View style={{ marginTop: 20 }}><Button label={busy ? "Sending…" : "Send rating"} disabled={busy} onPress={() => void send()} /></View>
+          <View style={[box, { paddingVertical: 8 }]}>
+            <TextInput accessibilityLabel="Comment, optional" value={comment} onChangeText={setComment} multiline maxLength={MAX_COMMENT} placeholder="Anything else you want us to know?"
+              style={{ minHeight: 64, fontSize: 14, color: colors.text, textAlignVertical: "top" }} />
+          </View>
+          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8, paddingHorizontal: 6 }}>Your cook does not see your comment. If it describes a reaction, our team is told straight away.</Text>
         </>
       ) : null}
     </Screen>

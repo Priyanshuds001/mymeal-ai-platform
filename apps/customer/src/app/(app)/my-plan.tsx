@@ -17,7 +17,7 @@ type Request = { id: string; status: "open" | "approved" | "declined"; reason: s
 async function loadMyPlan() {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("signed_out");
-  const plan = await loadPlan();
+  const plan = await loadPlan("current");
   const holderId = (await onboardingFrom(supabase)).holderId;
   const cook = await supabase.rpc("my_cook");
   if (cook.error) throw new Error("cook_unavailable");
@@ -153,9 +153,9 @@ export default function MyPlan() {
               </View>
             </View>
             {latest ? <Text style={{ fontSize: 12, color: colors.muted }}>{`Your request: ${decisionLine(latest.status)}`}</Text> : null}
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ flex: 1 }}><Button label="View weekly plan" onPress={() => router.push("/plan")} /></View>
-              <View style={{ flex: 1 }}><Button label="Request a change" secondary disabled={latest?.status === "open"} onPress={() => { setAsking((a) => !a); setMessage(null); }} /></View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10 }}>
+              <View style={{ flexGrow: 1, flexBasis: 140 }}><Button label="View weekly plan" onPress={() => router.push("/plan")} /></View>
+              <View style={{ flexGrow: 1, flexBasis: 140 }}><Button label="Request a change" secondary disabled={latest?.status === "open"} onPress={() => { setAsking((a) => !a); setMessage(null); }} /></View>
             </View>
             {asking ? (
               <View style={{ gap: 8 }}>

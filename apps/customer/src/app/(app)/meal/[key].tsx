@@ -13,10 +13,10 @@ const SIZES: PortionSize[] = ["smaller", "normal", "larger"];
 const cap = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
 
 /** The plan, the meal asked for, and (unless it is skipped) the server's checked alternatives for it. */
-async function loadMeal(key: string) {
-  const { ctx, view } = await loadPlan();
+async function loadMeal(key: string, planId?: string) {
+  const { ctx, view } = await loadPlan("latest", planId);
   const meal = view?.days.flatMap((d) => d.meals).find((m) => m.key === key) ?? null;
-  const offers: SwapOffersResult | null = meal && !meal.skipped ? await swapOffersOnServer(key) : null;
+  const offers: SwapOffersResult | null = meal && !meal.skipped ? await swapOffersOnServer(key, ctx.planId ?? undefined) : null;
   return { ctx, meal, offers };
 }
 
@@ -29,8 +29,8 @@ function offersWords(o: SwapOffersResult): string | null {
 
 /** AC-NAT-07: swap a dish for a checked alternative, or change one person's portion. The database re-checks every choice (AC-NAT-09). */
 export default function Meal() {
-  const { key } = useLocalSearchParams<{ key: string }>();
-  const { data, error, loading, reload } = useLoad(() => loadMeal(String(key)));
+  const { key, plan } = useLocalSearchParams<{ key: string; plan?: string }>();
+  const { data, error, loading, reload } = useLoad(() => loadMeal(String(key), plan ? String(plan) : undefined));
   const { message, busy, run } = useRunner(reload);
 
   const swap = (offerId: string) =>
