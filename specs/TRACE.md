@@ -63,3 +63,11 @@ Spec 002 Changed by migration 0010: cooks read a plan only once it is confirmed,
 Last run: `npx vitest run` 31 files, 460 tests pass; `tsc` clean. `plan_review.test.sql` passed (83 assertions) after 0011; `rls.test.sql` passed (48). The security advisor lists only the three intentionally policy-less tables. `schema`, `append_only`, `seed` and `auth` SQL files were not re-run (they touch none of the changed tables or policies; checked by search).
 
 Review follow-up (migration 0012): `plan_review.test.sql` now 101 assertions pass (health-change staleness for resume, swap and confirm; no direct plan writes; server-set review time; approval bound to plan version; no-eater, unsafe-flag, consent and running-medical-plan refusals). `npx vitest run` 31 files, 474 tests pass; `tsc` clean. `rls.test.sql` last passed (48) before 0012 and was not re-run after it.
+
+### Spec 006 (plan review), part 2 started: screens on sample data
+| AC | Test or check |
+|---|---|
+| AC-PLN-02, 14, 20, 22 (what the screens show) | `lib/plan-review/screen-view.test.ts` (13 tests) |
+| AC-PLN-34 (Weekly plan, Today, Skip, Pause, Change screens) | Checked by hand in the preview: confirm, skip, swap and pause work. Not yet checked at 375 px or with a screen reader. |
+
+Still open for part 2: the Supabase adapter (needs your keys), Home next-meal card, AI monitoring review screen (FR-ADM-18), route guards. The screens run on `lib/plan-review/dev-context.ts` (in memory, refuses to run in production).

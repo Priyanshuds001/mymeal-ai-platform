@@ -14,6 +14,12 @@ const TABLE = {
   payments: ["super_admin", "operations", "support"],
   ai_config: ["super_admin"],
   ai_monitoring: ["super_admin", "ai_quality"],
+  // added by spec 007: cook verification, complaints, the two logs, and revealing a household's health details with a reason
+  review_cooks: ["super_admin", "operations"],
+  manage_complaints: ["super_admin", "operations", "support"],
+  view_safety_log: ["super_admin", "ai_quality"],
+  view_audit_log: ["super_admin"],
+  reveal_health: ["super_admin", "operations"],
 } as const;
 
 export type Action = keyof typeof TABLE;

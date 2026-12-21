@@ -8,7 +8,8 @@ Each item is a feature spec under `specs/features/`. Status is in `TRACE.md`. Sc
 5. 005 AI engine interface and plan generation with validate-and-regenerate loop (FR-AI-02/03/10/13/14/15, SAF 6.1). **Built.**
 6. 006 Plan review: calendar, swaps, skip and pause, confirm, dietitian gate (FR-CUS-04/05/10/19, FR-AI-05, FR-ADM-18). **Built (part 1); screens and adapter in part 2.**
 7. 007 Admin: cook verification, assign a cook, today board, customers, complaints queue, safety and audit logs, team and roles,
-   schedule, home and cook management (FR-ADM-01/02/04/09/10/11/14/15/17/18/19/22/24..28, FR-COOK-02/03).
+   schedule, home and cook management (FR-ADM-01/02/04/09/10/11/14/15/17/18/19/22/24..28, FR-COOK-02/03). **Approved** (three parts: A cooks and
+   assignments, B oversight, C team and homes).
 8. 008 Cook app: apply and status, jobs, today, visit, four-step meal log with offline save, finish visit (FR-COOK-01/04..06/11..14/16/20..29).
 9. 009 Consumption confirmation and nutrition totals (FR-NUT-01/02/05, FR-CUS-06, SAF-08/09).
 10. 010 Subscriptions, trial and payments (FR-PAY-01/02/03/07).
