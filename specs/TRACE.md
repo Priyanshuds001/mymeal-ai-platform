@@ -100,4 +100,16 @@ Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active(
 | AC-ADM-31..33 (safety log, audit log: who reads, nobody edits) | `lib/admin/logs.test.ts`; `admin_oversight.test.sql` (policies, append-only) |
 
 Last run: `lib/admin` and `lib/auth` suites pass. `admin_oversight.test.sql` passed 59 assertions on the project after migration 0015.
-Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is a screen check. Screens and the Supabase adapter wait for your keys. `auth.test.sql`, `rls.test.sql` and the security advisor were not re-run after 0013 to 0015.
+Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is a screen check. Screens and the Supabase adapter wait for your keys. Since then `auth`, `rls`, `plan_review`, `append_only`, `schema`, `seed` and `plan_adapter` SQL tests were re-run and pass (three fixtures updated: only an approved cook holds a home), and the security advisor shows no new findings.
+
+### Spec 007 (admin operations), part C: team, roles, homes (rules and database)
+| AC | Test or check |
+|---|---|
+| AC-ADM-34 (invite, change role, switch off; last super admin stays) | `lib/admin/team.test.ts` (12); `db/tests/auth.test.sql` (invite, role change, last super admin) |
+| AC-ADM-35 (what each role can do, read only) | `team.test.ts` (matrix comes from the permission table); `permissions.test.ts` |
+| AC-ADM-36 (Home page, health hidden until revealed) | `lib/admin/homes.test.ts` |
+| AC-ADM-37 (no admin consent; "Consent needed" and not planned) | `homes.test.ts`; `db/tests/admin_homes.test.sql` (consent insert refused for every admin role). Add and edit use 004's audited functions, tested in `onboarding.test.sql` |
+| AC-ADM-38 (delete home; erase not available yet) | `homes.test.ts`; `admin_homes.test.sql` (`delete_home`: service stopped, visits cancelled, future meals skipped, past and served meals kept, audit without health values) |
+
+Last run: `lib/admin` and `lib/auth` suites pass. `admin_homes.test.sql` passed 18 assertions on the project after migration 0018 (applied to the project as `admin_homes`).
+Not covered in part C: the screens and the Supabase adapter (wait for your keys); erase (waits for the privacy spec); `onboarding.test.sql` was not re-run after 0013 to 0018.
