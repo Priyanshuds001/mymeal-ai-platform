@@ -32,17 +32,18 @@ const tables: Record<string, Row[]> = {
   ],
 };
 
-function fake(opts: { rpcError?: string; insertError?: string; throws?: boolean } = {}) {
+function fake(opts: { rpcError?: string; insertError?: string; throws?: boolean; selectError?: boolean; rpcData?: unknown } = {}) {
   const calls: Call[] = [];
   let n = 0;
   const db: PlanDb = {
     async rpc(fn, args) {
       calls.push({ kind: "rpc", name: fn, args });
       if (opts.throws) throw new Error("network down");
-      return opts.rpcError ? { data: null, error: { message: opts.rpcError } } : { data: true, error: null };
+      return opts.rpcError ? { data: null, error: { message: opts.rpcError } } : { data: opts.rpcData ?? true, error: null };
     },
     async select(table, where = {}) {
       calls.push({ kind: "select", name: table, where });
+      if (opts.selectError) return { data: null, error: { message: "permission denied for table secret_thing" } };
       const rows = (tables[table] ?? []).filter((r) =>
         Object.entries(where).every(([k, v]) => (Array.isArray(v) ? v.includes(r[k] as string) : r[k] === v)),
       );
@@ -155,6 +156,14 @@ describe("loading a plan (AC-PLN-39)", () => {
   });
 });
 
+describe("a database failure is not a missing plan", () => {
+  it("load throws when the database cannot be read, and the message names no table", async () => {
+    const { db } = fake({ selectError: true });
+    await expect(store(db).load("p1")).rejects.toThrow(/plan_unavailable/);
+    await expect(store(db).load("p1")).rejects.not.toThrow(/secret_thing/);
+  });
+});
+
 describe("offering swaps (AC-PLN-38)", () => {
   const option = {
     meal: {
@@ -164,25 +173,51 @@ describe("offering swaps (AC-PLN-38)", () => {
     },
   };
 
-  it("writes the recipe, its lines and one offer, and returns the offer id", async () => {
-    const { db, calls } = fake();
-    const r = await store(db).offerSwaps("m1", [option]);
-    expect(r).toEqual({ ok: true, offers: [{ index: 0, offerId: "swap_offers-3" }] });
-    expect(calls.map((c) => `${c.kind}:${c.name}`)).toEqual(["insert:recipes", "insert:recipe_ingredients", "insert:swap_offers"]);
-    expect((calls[0].args as Row[])[0]).toMatchObject({ name: "Upma", oil_level: "low", spice: "mild", packed: false, engine_version: "e2", prompt_version: "p2" });
-    expect((calls[1].args as Row[])).toEqual([{ recipe_id: "recipes-1", ingredient_id: "semolina", grams: 50 }]);
-    expect((calls[2].args as Row[])[0]).toMatchObject({ meal_id: "m1", recipe_id: "recipes-1", portions: { [ASHA]: 1.2 } });
-  });
-
-  it("stops at the first failed write", async () => {
-    const { db, calls } = fake({ insertError: "boom" });
-    expect(await store(db).offerSwaps("m1", [option])).toEqual({ ok: false, error: "save_failed" });
+  it("is ONE database call that carries every option, and returns the offer ids in order", async () => {
+    const { db, calls } = fake({ rpcData: ["offer-a", "offer-b"] });
+    const r = await store(db).offerSwaps("m1", [option, option]);
+    expect(r).toEqual({ ok: true, offers: [{ index: 0, offerId: "offer-a" }, { index: 1, offerId: "offer-b" }] });
     expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ kind: "rpc", name: "offer_swaps" });
+    const args = calls[0].args as { p_meal: string; p_options: Row[] };
+    expect(args.p_meal).toBe("m1");
+    expect(args.p_options[0]).toEqual({
+      portions: { [ASHA]: 1.2 },
+      recipe: {
+        name: "Upma", method: "Roast", prep_minutes: 15, oil_level: "low", spice: "mild", packed: false, engine_version: "e2", prompt_version: "p2",
+        lines: [{ ingredient_id: "semolina", grams: 50 }],
+      },
+    });
   });
 
-  it("offers nothing when there is nothing to offer", async () => {
+  it("a refusal or crash gives an error code", async () => {
+    expect(await store(fake({ rpcError: "meal not found" }).db).offerSwaps("m1", [option])).toEqual({ ok: false, error: "no_such_meal" });
+    expect(await store(fake({ throws: true }).db).offerSwaps("m1", [option])).toEqual({ ok: false, error: "save_failed" });
+  });
+
+  it("a reply that is not a list of ids is a failure, not an empty success", async () => {
+    expect(await store(fake({ rpcData: "oops" }).db).offerSwaps("m1", [option])).toEqual({ ok: false, error: "save_failed" });
+    expect(await store(fake({ rpcData: ["only-one"] }).db).offerSwaps("m1", [option, option])).toEqual({ ok: false, error: "save_failed" });
+  });
+
+  it("offers nothing without calling the database when there is nothing to offer", async () => {
     const { db, calls } = fake();
     expect(await store(db).offerSwaps("m1", [])).toEqual({ ok: true, offers: [] });
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("saving a generated plan (AC-PLN-40)", () => {
+  it("is ONE call to save_generated_plan and returns the new plan id", async () => {
+    const { db, calls } = fake({ rpcData: "new-plan-id" });
+    const r = await store(db).savePlan({ household_id: "h1", meals: [] });
+    expect(r).toEqual({ ok: true, planId: "new-plan-id" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ kind: "rpc", name: "save_generated_plan", args: { p: { household_id: "h1", meals: [] } } });
+  });
+
+  it("a refusal gives an error code and a reply without an id is a failure", async () => {
+    expect(await store(fake({ rpcError: "a person in this plan is not in the household" }).db).savePlan({})).toEqual({ ok: false, error: "save_failed" });
+    expect(await store(fake({ rpcData: true }).db).savePlan({})).toEqual({ ok: false, error: "save_failed" });
   });
 });

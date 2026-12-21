@@ -113,3 +113,84 @@ Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is 
 
 Last run: `lib/admin` and `lib/auth` suites pass. `admin_homes.test.sql` passed 18 assertions on the project after migration 0018 (applied to the project as `admin_homes`).
 Not covered in part C: the screens and the Supabase adapter (wait for your keys); erase (waits for the privacy spec); `onboarding.test.sql` was not re-run after 0013 to 0018.
+
+### Spec 004 / 006 part 2b: onboarding adapter (AC-ONB-35, 36)
+| AC | Test or check |
+|---|---|
+| AC-ONB-35 (whole household saved together; an older copy refused) | `db/tests/onboarding_adapter.test.sql` (start once, whole save, stale version refused and nothing changed, another customer refused, version bumped); `lib/onboarding/from-rows.test.ts` (9); `lib/onboarding/supabase-port.test.ts` (load, version, refusals mapped to plain codes) |
+| AC-ONB-36 (consent and change records in the same transaction) | `onboarding_adapter.test.sql` (consent and change rows written by the save; a refused save leaves no person, no consent, no version bump; removal withdraws consent and keeps the records); `supabase-port.test.ts` (nothing written until `flush`, then one call; consent alone writes the current answers; no second write) |
+| AC-ONB-08, 13 (still hold on the new path) | `onboarding_adapter.test.sql` (health details refused without consent; an admin's allergy mapping is not duplicated or undone by the next save) |
+
+Last run: `onboarding_adapter.test.sql` passed 26 assertions on the project after migration 0017 (applied as `onboarding_adapter`). Full suite 781 tests, `tsc` clean. Signed out, `/household`, `/onboarding/*` and `/plan` redirect to `/sign-in`.
+Not covered: the signed-in flow end to end (needs a test user and the service-role key), the older SQL tests after 0016 and 0017, and the 375 px and screen-reader checks. Household-level answers sit on the account holder's `food_preferences` row (a design choice, no new table). Two tabs creating a household at the same moment could in theory make two (no unique rule on `owner_id`); worth a constraint later.
+
+### Spec 005 / 006 part 2b: plan generation on the real database
+| AC | Test or check |
+|---|---|
+| AC-PLN-40 (a passed plan is saved in one call; a rejected plan leaves nothing) | `lib/plan-review/generation.test.ts` (10): one `save_generated_plan` call; rejected plan not saved and escalated to the validation log with no plan id; save failure reported and no log rows written; `db/tests/plan_adapter.test.sql` (all-or-nothing, service role only) |
+| AC-AI-24 (one generation per household and start date at a time) | `generation.test.ts` (second request while the first runs gets `already_running`; a plan already starting that day is returned, not remade) |
+| AC-PLN-14 (the first meals can still be changed) | `generation.test.ts` (start date is the day after tomorrow, India time) |
+
+Last run: full suite 791 tests, `tsc` clean. The "Make my plan" button on `/plan` calls `generateMyPlan` (`lib/plan-review/generate-live.ts`), which is wiring and has no unit test of its own; it needs the service-role key and a signed-in user to run for real.
+Not covered: the engine is still the rule-based one (005b adds the language-model adapter); a rejected plan reaches staff only as a `validation_log` row (no review-queue table or screen yet: FR-ADM-18); the start date rule and in-process lock are single-server (the `findPlan` check is the cross-server guard, not a database constraint).
+
+### Spec 012-A: native apps foundation (AC-NAT-01 to 06)
+| AC | Test or check |
+|---|---|
+| AC-NAT-01 (shared rules import no React, Next.js or server Supabase code) | `lib/shared-core.test.ts` (scans every non-test file in `lib/` except a listed set of web-only files: no react, next, `@supabase/ssr`, server or admin client, or `current-user`; `@supabase/supabase-js` only as a type; no service-role name). The full suite (817) passes unchanged |
+| AC-NAT-02 (session in secure storage, survives closing) | `lib/auth/secure-session-storage.test.ts` (8): long sessions split under the 2 KB limit and rebuilt, multi-byte text, stale pieces dropped, odd key characters. The app wires it as Supabase's `storage` in `apps/customer/src/supabase.ts`. Not yet run on a real phone |
+| AC-NAT-04 (no service-role key in the app) | `lib/shared-core.test.ts` (scans `apps/customer`: no service-role text in any source, config or env file; `.env` files are git-ignored); `lib/supabase/native-env.test.ts` (6): only the address and publishable key, refuses a service-role-looking `EXPO_PUBLIC_` setting without echoing it. The Android bundle had no `SUPABASE_SERVICE_ROLE_KEY` text |
+| AC-NAT-05, 06 (signed-out and wrong-role people are kept out) | `lib/auth/native-guard.test.ts` (5) on top of `decideAccess`; `apps/customer/src/app/(app)/_layout.tsx` applies it to every screen in the group. Not yet run on a real phone |
+| AC-NAT-03 (cook PIN sign-in) | Not built here: it belongs to the cook app (012-C) |
+
+Last run: full suite 817 tests, root `tsc` clean, `apps/customer` `tsc` clean, and `expo export --platform android` bundled 1,192 modules, so Metro resolves the shared rules through `@core/*`.
+Changes from the spec as written: (1) the shared rules stay in `lib/` instead of moving to `packages/core` (moving about 50 imports gained nothing; the boundary is enforced by the test instead); (2) the Customer app has the same development email and password sign-in as the web app until the SMS provider exists (AC-PLN-42 still gates it: development builds with `EXPO_PUBLIC_DEV_SIGN_IN=1` only); (3) `apps/web` was not created: the Next.js app stays at the repository root.
+Not covered: sign-in on a real phone or emulator (needs Expo Go and your test user), phone-code and Google sign-in (need the SMS provider and OAuth client IDs), and the `npm audit` notes in the Expo build tooling (three moderate findings; the suggested fix would downgrade Expo).
+
+### Spec 012-B (part 1): shared data layer, plan API route, first native screens (AC-NAT-07 to 09)
+| AC | Test or check |
+|---|---|
+| AC-NAT-07 (screens use the existing builders, not copies) | `lib/onboarding/context-from-client.test.ts` (4) and `lib/plan-review/context-from-client.test.ts` (4): the web and the phone now build their household and plan from the same two functions (`onboardingFrom`, `planContextFrom`); the web `live-context.ts` files are thin wrappers. The native Household and Plan screens call `buildHouseholdView` and `buildWeekView` directly. Not yet seen on a real phone |
+| AC-NAT-08 (Make my plan asks the server; sign-in lost loses nothing) | `lib/auth/bearer.test.ts` (3); `app/api/plan/generate/route.ts` checked by hand: no token or a bad token gives 401 `sign_in`, the OPTIONS answer carries the CORS headers, and the household comes from the token only. The service-role key stays on the server (`generate-live.ts`) |
+| AC-NAT-09 (same rules as the web) | `lib/plan-review/error-words.test.ts` (4): one set of plain sentences for the web and the app (moved out of the web actions, unknown codes get a safe sentence). The cut-off, consent and stale-version rules are untouched and still run in the shared code the app imports |
+| AC-NAT-01, 04 (still hold) | `lib/shared-core.test.ts` now also lists `bearer-client.ts` as web-only; the new shared files pass the same checks |
+
+Last run: full suite 833 tests, root `tsc` and `apps/customer` `tsc` clean; the app bundles for web (1,060 modules).
+Not covered yet: the Household and Plan screens signed in end to end on a phone, the onboarding forms (steps 1 to 4), the Today, Meal (swap and portion) and Pause screens (swaps need a server route, like Make my plan), and the 375 px and large-text checks (AC-NAT-10). `npm run lint` has 21 errors that were there before this work (mostly `any` in older tests).
+Note: the shared plan code imports `zod`, so the app installs the same version (4.6.7) and `metro.config.js` points at it. The shared database client type is now `PlanClient` (a shape), because the web app and the app each install their own copy of the Supabase library and their types do not match.
+
+### Spec 012-B (part 2): native onboarding forms, steps 1 to 4 (AC-NAT-07, 09, 10)
+| AC | Test or check |
+|---|---|
+| AC-NAT-07 (same questions, same rules as 004) | `lib/onboarding/form-spec.test.ts` (8): the four steps' fields live in one shared spec, and every option offered (sex, goal, pace, activity, meals, visit windows, fasting, diet, allergies, conditions, cuisines, spice, oil, kitchen) is one the existing parsers in `form.ts` accept; pregnancy and breastfeeding appear only when `offerFlags` is true; consent is asked on steps 1 and 3 only. `lib/onboarding/form-like.test.ts` (8): the app's field values become a `FormLike`, and the existing prefill functions (`aboutValues`, `dayValues`, `foodValues`, `tastesValues`) round-trip through the existing parsers. The phone calls the same `submit.step` the web calls |
+| AC-NAT-09 (save and refusal behave as on the web) | `lib/onboarding/step-flow.test.ts` (10): a step opens filled from what is saved, with consent read from the consent records; the save always runs even when the rules refused (a ticked box is a decision); a failed or stale save shows a plain sentence and wins over field errors; an unknown step never reaches the rules |
+| AC-NAT-10 (labels, roles, 48 pt rows) | `apps/customer/src/fields.tsx`: every field has a visible label, radios and checkboxes carry roles and checked state, refusals sit under the field with the alert role, rows are at least 48 points tall. Checked by reading the code only; not yet run with a screen reader or large text |
+| AC-NAT-05 (guard) | Seen in the preview: opening `/onboarding/1` signed out goes to the sign-in screen |
+
+Last run: full suite 859 tests, root `tsc` and `apps/customer` `tsc` clean.
+Not covered yet: the four steps run signed in end to end in the preview or on a phone (needs the test user's sign-in), add and edit a person (the household screen still does not offer it), and the other screens: Today, Meal swap and portion, Pause. The web screens still hold their own copy of each question and option list; `form-spec.ts` says so, and a change to a question must be made in both places.
+
+### Spec 012-B (part 3): native Today, Meal (swap and portion) and Pause screens (AC-NAT-07, 08, 09, 10)
+| AC | Test or check |
+|---|---|
+| AC-NAT-07 (same builders, not copies) | `lib/plan-review/swap-offers.test.ts` (8): the checked alternatives for a meal are drawn by one function, `swapOffers`, which the web Meal page and the phone's server route both call (offer id, name and calories per person; no safe option stays "this dish stays"; every refusal in the shared plain words; an unknown code never shows a database code). Today uses `todaysMeals` and the Week and Today screens share one `MealRow`, so the Change and Skip buttons appear only when the rules' `canChange` and `canSkip` allow |
+| AC-NAT-08 (server route; sign-in lost loses nothing) | `app/api/plan/swaps/route.ts` and `lib/auth/token-customer.ts` (the token check now shared by both routes). Checked by hand against the running web server: no token and a bad token both give 401 `sign_in`, OPTIONS gives 204 with the CORS headers. The meal asked about is the only thing taken from the request; the plan comes from the token. The server key stays on the server (`serverOfferSwaps`) |
+| AC-NAT-09 (same rules as the web) | The phone chooses a swap, changes a portion, pauses and ends a pause through the same `ctx.actions` the web uses, so the 6 pm India cut-off, consent and "changed somewhere else" checks run in the database exactly as before. `lib/plan-review/month-grid.test.ts` (11, added in part 4): the Pause screen's calendar picks a first and last day, and the existing `validatePause` still decides the rest |
+| AC-NAT-10 (labels, roles, 48 pt rows) | Every button and text box on the three screens has a label (`Use <dish>`, `Smaller portion for <name>`, `First day`, `Last day`, `New last day`); headings carry the header role; messages carry the alert role. Checked by reading the code only; not yet run with a screen reader or large text |
+| AC-NAT-01, 04 (still hold) | `lib/shared-core.test.ts` lists `token-customer.ts` as web-only; the Android bundle (4.1 MB) holds no `SERVICE_ROLE` text. Opening `/today` signed out in the preview goes to sign-in |
+
+Last run: full suite 872 tests, root `tsc` and `apps/customer` `tsc` clean; `expo export --platform android` bundles.
+Not covered yet: the three screens signed in end to end (needs the test user's sign-in), and the swap route with a real token (only the refusals were run). The web Meal page now uses `swapOffers` too, so its refusal sentence for `save_failed` is the shared one ("We could not save that. Nothing was changed. Please try again.") instead of its own swap wording. Add and edit a person is still not offered on the phone.
+
+### Spec 012-B (part 4): restyle to the design file, calendar Pause, Add a person (AC-NAT-07, 09, 10)
+Target: every screen follows the attached design file ("MyMeal AI App Designs (Customer, Cook, Admin)"), not our own styling. Tokens read from it: page `#F0F1F5`, text `#12142A`, dark `#0E1020`, lime `#5FA21A`, lime tint `#EAF4D9`, card radius 20, navy pill buttons 52 high, Plus Jakarta Sans.
+| AC | Test or check |
+|---|---|
+| AC-NAT-07 (same rules) | `lib/onboarding/form-spec.test.ts` (14, 6 new): the two-part person form (`personSpec`) offers only values the existing parsers accept; household-wide questions stay out. `lib/onboarding/person-flow.test.ts` (9): load and save a person through the shared `submit.person`, the holder cannot be edited this way, a refusal returns to the right part. `lib/plan-review/month-grid.test.ts` (11): Monday-first month grid, range picking and summary |
+| AC-NAT-10 | Fields keep labels, roles and checked state in the new style; calendar days carry spoken labels. Code reading only |
+
+Last run: full suite 893 tests (day-input's 5 removed, 26 added), root and app `tsc` clean, Android export bundles with no `SERVICE_ROLE` text.
+Seen in the preview against the design: Home, Household, Add a person (step 1). Not yet compared: Week, Today, Meal, Pause, onboarding, step 2.
+Known gaps against the design: no food photos, ring charts, icons or bottom tab bar; sex offers only female and male; cuisines, spice and meals at home are household-level so they are not on Add a person; sign-in uses email and password until an SMS provider exists. Cook and Admin boards not started.
+
+Part 4 follow-up (signed in, real data): Make my plan ran end to end through `/api/plan/generate` with a phone token and saved a plan. The phone could not read it back because `lib/plan-review/from-rows.ts` insisted on a birth date while onboarding (and the phone) store an age in years. `from-rows.test.ts` (+2): an age with no birth date is complete, neither is still refused. Week now shows the design's person tabs, dark calorie card (planned against the target, with carbs, fat and protein), the green safety strip and the Skip or pause and Fasting day pills, all from the shared `personTab`, `dayTotals` and `calculateTargets`. Full suite 895 tests. Still not seen against their boards: Today, Meal swap, onboarding, Add a person step 2.

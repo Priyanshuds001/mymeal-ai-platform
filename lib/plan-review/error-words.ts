@@ -1,0 +1,38 @@
+/**
+ * Plain sentences for a refused plan change or a failed plan, shared by the web and the native apps (spec 006, spec 012).
+ * The customer never sees a database code or message; an unknown code gets a safe sentence that says nothing was changed.
+ */
+const WORDS: Record<string, string> = {
+  after_cutoff: "It is too late to change this meal. Changes close at 6 pm the evening before.",
+  already_skipped: "This meal is already skipped.",
+  plan_closed: "This plan was closed by our team.",
+  waiting_for_review: "Our team is still checking this plan, so meals cannot be swapped yet.",
+  plan_started: "This plan has started. Please contact support to change it.",
+  no_such_meal: "We could not find that meal.",
+  no_such_plan: "We could not find that plan.",
+  no_consent: "Consent to use health data is needed before this meal can change.",
+  meal_skipped: "This meal is skipped.",
+  no_such_option: "That choice is no longer available. Please look again.",
+  option_mismatch: "That choice is no longer available. Please look again.",
+  unsafe_option: "That choice is not safe for everyone eating it, so it was not used.",
+  not_an_eater: "That person is not eating this meal.",
+  health_changed: "Someone's health details changed, so this plan needs a fresh check before it can be confirmed.",
+  save_failed: "We could not save that. Nothing was changed. Please try again.",
+  bad_date: "Please give both dates.",
+  end_before_start: "The last day cannot be before the first day.",
+  start_in_past: "A pause cannot start in the past.",
+  too_long: "A pause can last at most 30 days.",
+  overlaps: "This overlaps a pause you already have.",
+  no_such_pause: "We could not find that pause.",
+  cannot_confirm: "This plan cannot be confirmed yet.",
+};
+
+const MAKE: Record<string, string> = {
+  needs_input: "We need a few more details about your household first. Please finish your household steps.",
+  already_running: "Your plan is already being made. Please check again in a minute.",
+  engine_unavailable: "We could not make your plan just now. Please try again in a few minutes.",
+  save_failed: "We could not save your plan. Nothing was changed. Please try again.",
+};
+
+export const planWords = (code: string): string => (Object.hasOwn(WORDS, code) ? WORDS[code] : "Something went wrong. Nothing was changed.");
+export const makePlanWords = (status: string): string => (Object.hasOwn(MAKE, status) ? MAKE[status] : MAKE.save_failed);

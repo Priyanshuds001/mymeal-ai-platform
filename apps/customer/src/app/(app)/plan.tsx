@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+import { useRouter } from "expo-router";
+import { makePlanWords, planWords } from "@core/plan-review/error-words";
+import { calculateTargets } from "@core/domain/targets";
+import { dayTotals, personTab } from "@core/plan-review/views";
+import { Button, Chip, Loading, Notice, Screen } from "../../components";
+import { makePlanOnServer } from "../../api";
+import { MealRow } from "../../meal-row";
+import { dayLabel, loadPlan, NO_PLAN, useRunner } from "../../plan-data";
+import { useLoad } from "../../useLoad";
+import { colors, ui } from "../../theme";
+import { Text } from "../../ui";
+
+const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" });
+const WEEKDAY_LONG = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "long" });
+const spoken = (date: string) => dayLabel(date);
+
+/** The design's "Weekly plan review": a row of day chips (the picked day solid green), that day's meals, then Confirm week. */
+export default function Plan() {
+  const { data, error, loading, reload } = useLoad(loadPlan);
+  const { message, busy, run } = useRunner(reload);
+  const router = useRouter();
+  const [picked, setPicked] = useState(0);
+  const [tab, setTab] = useState<string | null>(null);
+
+  const makePlan = () =>
+    run(async () => {
+      const r = await makePlanOnServer();
+      if (r.status === "saved") return { kind: "notice", text: "Your plan is ready. Please look it over and confirm." };
+      if (r.status === "exists") return { kind: "notice", text: "Your plan is ready." };
+      if (r.status === "rejected") return { kind: "notice", text: r.message ?? makePlanWords("save_failed") };
+      if (r.status === "sign_in" || r.status === "forbidden") return { kind: "error", text: "Please sign in again." };
+      return { kind: "error", text: makePlanWords(r.status) };
+    });
+
+  const confirm = () =>
+    run(async () => {
+      if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
+      const r = await data.ctx.actions.confirm(data.ctx.planId);
+      if (!r.ok) return { kind: "error", text: r.reasons?.length ? `Not yet: ${r.reasons.join("; ")}.` : planWords(r.error) };
+      return { kind: "notice", text: "Your week is confirmed." };
+    });
+
+  const skip = (key: string) =>
+    run(async () => {
+      if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
+      const r = await data.ctx.actions.skip(data.ctx.planId, key);
+      if (!r.ok) return { kind: "error", text: planWords(r.error) };
+      return { kind: "notice", text: "Meal skipped. Your cook has been told." };
+    });
+
+  const view = data?.view ?? null;
+  const day = view?.days[Math.min(picked, (view?.days.length ?? 1) - 1)];
+  // The design's person tabs: each person sees their own portions and figures; "Together" shows every dish once.
+  const plan = data?.ctx.loaded?.plan;
+  const people = plan?.people ?? [];
+  const who = tab ?? (people.length === 1 ? people[0].id : "together");
+  const person = people.find((p) => p.id === who);
+  const entries = plan && person ? personTab(plan, person.id) : [];
+  const totals = plan && person && day ? dayTotals(plan, person.id, day.day, calculateTargets(person)) : null;
+  const figures = (slot: string) => {
+    const e = day ? entries.find((x) => x.day === day.day && x.slot === slot) : undefined;
+    return e ? `${Math.round(e.kcal)} kcal · ${Math.round(e.proteinG)} g protein` : undefined;
+  };
+  const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
+  const safe = !!plan && plan.unsafeFlags.length === 0;
+  const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: "center" as const, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong });
+  return (
+    <Screen title="Your week" subtitle={view?.status}>
+      {loading && !data ? <Loading /> : null}
+      {error ? <Notice kind="error" text={error} /> : null}
+      {message ? <Notice kind={message.kind} text={message.text} /> : null}
+      {data && !view ? (
+        <>
+          <Text style={ui.body}>Your meal plan is not ready. Once your household details are complete and your plan is made, it will show here.</Text>
+          <Button label={busy ? "Making your plan…" : "Make my plan"} disabled={busy} onPress={() => void makePlan()} />
+        </>
+      ) : null}
+      {view && people.length > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+          {people.map((p) => (
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Show ${p.name}'s meals`} accessibilityState={{ selected: who === p.id }} onPress={() => setTab(p.id)} style={pill(who === p.id)}>
+              <Text style={{ fontSize: 13, fontWeight: "700", color: who === p.id ? "#fff" : colors.text }}>{p.name}</Text>
+            </Pressable>
+          ))}
+          {people.length > 1 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Show every meal together" accessibilityState={{ selected: who === "together" }} onPress={() => setTab("together")} style={pill(who === "together")}>
+              <Text style={{ fontSize: 13, fontWeight: "700", color: who === "together" ? "#fff" : colors.text }}>Together</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {view ? (
+        <View style={{ flexDirection: "row", gap: 6, marginTop: 14 }}>
+          {view.days.map((d, i) => {
+            const on = i === picked;
+            return (
+              <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={spoken(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
+                style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.lime : colors.card, borderWidth: 1, borderColor: on ? colors.lime : colors.border }}>
+                <Text style={{ fontSize: 11, fontWeight: "600", color: on ? "#fff" : colors.muted }}>{WEEKDAY.format(new Date(`${d.date}T00:00:00Z`))}</Text>
+                <Text style={{ fontSize: 17, fontWeight: "800", color: on ? "#fff" : colors.text }}>{Number(d.date.slice(8))}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {day && !totals ? <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginTop: 16 }}>{spoken(day.date)}</Text> : null}
+      {day && totals ? (
+        <View style={{ backgroundColor: colors.ink, borderRadius: 20, padding: 16, marginTop: 14 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: "800", color: "#fff" }}>{`${WEEKDAY_LONG.format(new Date(`${day.date}T00:00:00Z`))} · ${Math.round(totals.plannedKcal).toLocaleString("en-IN")} / ${Math.round(totals.targetKcal).toLocaleString("en-IN")} kcal`}</Text>
+            {totals.targetMet ? <Text style={{ fontSize: 12, fontWeight: "600", color: "#C9CCDB" }}>Target met</Text> : null}
+          </View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: "#2A2D45", marginTop: 10 }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.lime, width: `${Math.min(100, Math.round((totals.plannedKcal / Math.max(1, totals.targetKcal)) * 100))}%` }} />
+          </View>
+          <View style={{ flexDirection: "row", gap: 14, marginTop: 10 }}>
+            {[["#7CC22A", "Carbs", totals.plannedCarbsG], ["#E8A317", "Fat", totals.plannedFatG], ["#E5484D", "Protein", totals.plannedProteinG]].map(([c, label, g]) => (
+              <View key={String(label)} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: String(c) }} />
+                <Text style={{ fontSize: 11, color: "#C9CCDB" }}>{`${label} ${Math.round(Number(g))} g`}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+      {view && safe ? (
+        <View style={{ backgroundColor: colors.limeTint, borderRadius: 16, padding: 12, marginTop: 12 }}>
+          <Text style={{ fontSize: 12, color: colors.text }}>
+            <Text style={{ fontWeight: "800" }}>Safety checks passed. </Text>
+            {allergens.length ? `No ${allergens.join(" or ")} in any dish.` : "Every dish was checked against your health details."}
+          </Text>
+        </View>
+      ) : null}
+      {day?.meals.map((m) => (
+        <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k } })} />
+      ))}
+      {view ? (
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
+          <View style={{ flex: 1 }}><Button label="Skip or pause" secondary onPress={() => router.push("/pause")} /></View>
+          <View style={{ flex: 1 }}><Button label="Fasting day" secondary onPress={() => router.push("/onboarding/2")} /></View>
+        </View>
+      ) : null}
+      {view && !view.confirmed ? (
+        <>
+          <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
+          {!view.confirm.enabled ? <Text style={[ui.body, { textAlign: "center" }]}>Not ready: {view.confirm.reasons.join("; ")}.</Text> : (
+            <Text style={[ui.body, { textAlign: "center" }]}>Our team assigns your cook. A cook only sees the plan after you confirm it.</Text>
+          )}
+        </>
+      ) : null}
+    </Screen>
+  );
+}

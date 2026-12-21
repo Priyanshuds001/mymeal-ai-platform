@@ -14,6 +14,7 @@ Each item is a feature spec under `specs/features/`. Status is in `TRACE.md`. Sc
 9. 009 Consumption confirmation and nutrition totals (FR-NUT-01/02/05, FR-CUS-06, SAF-08/09).
 10. 010 Subscriptions, trial and payments (FR-PAY-01/02/03/07).
 11. 011 Unavailable items and family page: safe swap, WhatsApp YES/NO, no-sign-in family link (FR-ADM-23/26, FR-COOK-27 pantry).
+12. 012 Native apps: Customer and Cook as Expo apps (iOS and Android) over the same backend; Admin stays web. **Approved** (parts A foundation and sign-in, B customer screens, C cook app, D notifications and store builds).
 
 ## Notes from the SRS review
 - FR-COOK-22..26 are tagged **P0** in the SRS (the cook's Today screen and four-step log). They are the first things in 008.

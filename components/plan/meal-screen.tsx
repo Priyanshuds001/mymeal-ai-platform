@@ -6,7 +6,8 @@ import { Messages } from "./week-screen";
 type Action = (form: FormData) => void | Promise<void>;
 
 export interface OptionView {
-  index: number;
+  /** What the customer sends back: the server remembers what was offered, so nothing else is trusted. */
+  offerId: string;
   name: string;
   /** Per eater: name and calories. */
   perPerson: { name: string; kcal: number }[];
@@ -36,12 +37,12 @@ export function MealScreen({ meal, options, optionsError, swapAction, portionAct
         {!optionsError && options.length === 0 ? <p className="mt-2 text-base text-neutral-800">We could not find a safe alternative, so this dish stays.</p> : null}
         <ul className="mt-2 space-y-3">
           {options.map((o) => (
-            <li key={o.index} className="rounded-xl border border-neutral-300 bg-white p-4">
+            <li key={o.offerId} className="rounded-xl border border-neutral-300 bg-white p-4">
               <h3 className="text-lg font-semibold text-neutral-900">{o.name}</h3>
               <p className="text-sm text-neutral-700">{o.perPerson.map((p) => `${p.name} ${p.kcal} kcal`).join(" · ")}</p>
               <form action={swapAction} className="mt-3">
                 <input type="hidden" name="key" value={meal.key} />
-                <input type="hidden" name="index" value={o.index} />
+                <input type="hidden" name="offerId" value={o.offerId} />
                 <button type="submit" className={buttonClass} aria-label={`Use ${o.name}`}>Use this</button>
               </form>
             </li>

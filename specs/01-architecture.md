@@ -2,7 +2,8 @@
 
 | Concern | Choice | Why |
 |---|---|---|
-| Web app | Next.js (App Router) + TypeScript + Tailwind | SRS 3.2: one web codebase, one front end per role (`/app/customer`, `/app/cook`, `/app/admin`) |
+| Web app | Next.js (App Router) + TypeScript + Tailwind | Admin console and the server routes that need the service-role key. Changed by spec 012: the SRS 3.2 "one web codebase" no longer covers Customer and Cook |
+| Native apps | Expo (React Native) + Expo Router + TypeScript: `apps/customer`, `apps/cook` | Spec 012 (approved at your request): Customer and Cook are native iOS and Android apps over the same Supabase backend and shared rules package |
 | Database | Postgres (Supabase) with row-level security | SRS NFR-02: roles enforced in the database |
 | Domain rules | Pure TypeScript in `lib/domain` | SAF-04/06.1: rules run in backend code, not the model; unit-testable with no I/O |
 | AI engine | `lib/ai` interface with versioned, schema-validated calls; managed LLM behind it | NFR-04, FR-AI-10 |

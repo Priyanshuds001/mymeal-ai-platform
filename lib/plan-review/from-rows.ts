@@ -50,6 +50,7 @@ export interface PlanRows {
     name: string;
     sex: Sex | null;
     birth_date: string | null;
+    age_years?: number | null;
     height_cm: number | null;
     weight_kg: number | null;
     target_weight_kg: number | null;
@@ -79,10 +80,11 @@ export interface LoadedPlan {
 const STATUSES: ReviewStatus[] = ["validated", "pending_dietitian_review", "confirmed", "in_progress", "completed", "rejected"];
 
 function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"], startDate: string): Person {
-  if (!p.sex || !p.birth_date || p.height_cm === null || p.weight_kg === null || !p.goal || !p.activity || !p.diet) {
+  if (!p.sex || (!p.birth_date && p.age_years == null) || p.height_cm === null || p.weight_kg === null || !p.goal || !p.activity || !p.diet) {
     throw new Error(`${p.name}'s profile is incomplete, so this plan cannot be read`);
   }
-  const age = ageFromBirthDate(p.birth_date, startDate);
+  // Onboarding accepts a birth date or an age in years (the phone asks for age), so a profile with only an age is complete.
+  const age = p.birth_date ? ageFromBirthDate(p.birth_date, startDate) : (p.age_years ?? null);
   if (age === null) throw new Error(`${p.name}'s profile is incomplete, so this plan cannot be read`);
   const mine = allergies.filter((a) => a.profile_id === p.id);
   return {

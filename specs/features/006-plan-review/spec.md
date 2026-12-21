@@ -158,7 +158,7 @@ pre-checks, so a screen can disable a button and say why before asking.
 ### Out of scope
 SMS and Google sign-in, the Cook and Admin screens, the real language-model adapter (005b), payments and notifications.
 
-### Part 2b finding while building (added to migration 0013)
+### Part 2b finding while building (added to migration 0016)
 `load(planId)` cannot rebuild a `ReviewPlan` from today's columns: the database does not keep a recipe's oil level, spice level or "packed" flag,
 the plan's defaults (spice, oil, budget, equipment), the people left out of the plan and why, the plan's review reasons, or the fasting days it was built for.
 Meal nutrition is not stored either; it is recomputed from the ingredient lines (SAF-04), so that stays that way. The adapter migration (0015 or later) therefore also adds

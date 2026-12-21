@@ -46,6 +46,8 @@ export interface MemberAnswers {
 
 export interface HouseholdAnswers {
   id: string;
+  /** Which saved copy this is (the database's `answers_version`). A save made from an older copy is refused. Unset for the in-memory port. */
+  version?: number;
   mealsWanted: MealSlot[];
   visitWindows: VisitWindow[];
   cuisines: string[];

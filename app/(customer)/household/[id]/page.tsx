@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PersonForm } from "@/components/onboarding/person-form";
-import { customerContext } from "@/lib/onboarding/dev-context";
+import { onboardingContext } from "@/lib/onboarding/live-context";
 import { personValues } from "@/lib/onboarding/values";
 import { savePerson } from "../../actions";
 
@@ -17,7 +17,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
 async function Edit({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
-  const { submit, householdId, today } = customerContext();
+  const { submit, householdId, today } = await onboardingContext();
   const h = await submit.answers(householdId);
   const member = h?.members.find((m) => m.id === id && !m.isAccountHolder);
   if (!h || !member) notFound();
