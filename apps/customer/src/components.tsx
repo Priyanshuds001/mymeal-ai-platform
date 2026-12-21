@@ -85,7 +85,7 @@ export function Button({ label, onPress, disabled, secondary }: { label: string;
 export function Chip({ label, on, onPress, accessibilityLabel, disabled }: { label: string; on?: boolean; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ selected: !!on, disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
-      style={{ height: 40, borderRadius: 20, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong, opacity: disabled ? 0.45 : 1 }}>
+      style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong, opacity: disabled ? 0.45 : 1 }}>
       <Text style={{ fontSize: 13, fontWeight: "600", color: on ? "#fff" : colors.text }}>{label}</Text>
     </Pressable>
   );

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { planWords } from "@core/plan-review/error-words";
 import { planContextFrom } from "@core/plan-review/context-from-client";
 import { planDbFrom } from "@core/plan-review/supabase-port";
@@ -32,7 +32,10 @@ export const dayLabel = (date: string) => DATE.format(new Date(`${date}T00:00:00
 export function useRunner(reload: () => Promise<void>) {
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   async function run(work: () => Promise<Message>) {
+    if (inFlight.current) return; // a second tap before the screen re-renders must not save twice
+    inFlight.current = true;
     setBusy(true);
     setMessage(null);
     try {
@@ -40,6 +43,7 @@ export function useRunner(reload: () => Promise<void>) {
     } catch {
       setMessage({ kind: "error", text: planWords("save_failed") });
     }
+    inFlight.current = false;
     setBusy(false);
     await reload();
   }
