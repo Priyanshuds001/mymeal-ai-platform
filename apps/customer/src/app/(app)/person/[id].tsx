@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { onboardingFrom } from "@core/onboarding/context-from-client";
+import { personSpec } from "@core/onboarding/form-spec";
+import { loadPerson, partOfErrors, runPerson } from "@core/onboarding/person-flow";
+import type { Values } from "@core/onboarding/values";
+import { Button, Loading, Notice, Screen } from "../../../components";
+import { FieldList } from "../../../fields";
+import { supabase } from "../../../supabase";
+import { useLoad } from "../../../useLoad";
+
+/**
+ * Add a person, or edit one (AC-NAT-07), in the two steps the design draws: "Add a person, 1 of 2" then "Food and health, 2 of 2".
+ * The route id is "new" or the person's id. Everything typed stays while moving between the steps; Save runs the same rules as the web.
+ */
+export default function PersonScreen() {
+  const { id: raw } = useLocalSearchParams<{ id: string }>();
+  const memberId = raw && raw !== "new" ? String(raw) : undefined;
+  const router = useRouter();
+
+  const { data, error, loading } = useLoad(async () => loadPerson(await onboardingFrom(supabase), memberId));
+  const [part, setPart] = useState<1 | 2>(1);
+  const [values, setValues] = useState<Values>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  // an empty text box is always part of a submitted form, as on the web
+  useEffect(() => {
+    if (!data) return;
+    const v: Values = { ...data.values };
+    for (const f of [...personSpec(1).fields, ...personSpec(2).fields]) {
+      if ((f.kind === "text" || f.kind === "number" || f.kind === "textarea") && v[f.name] === undefined) v[f.name] = [""];
+    }
+    setValues(v);
+  }, [data]);
+
+  const back = { href: "/household", label: "Household" };
+  if (!data) {
+    return (
+      <Screen title={memberId ? "Edit person" : "Add a person"} back={back} progress={{ step: 1, of: 2 }}>
+        {error ? <Notice kind="error" text={error} /> : null}
+        {loading ? <Loading /> : null}
+      </Screen>
+    );
+  }
+
+  const spec = personSpec(part);
+  const name = (values.name?.[0] ?? "").trim();
+  const set = (field: string, value: string[]) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    if (errors[field]) setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== field)));
+  };
+
+  async function save() {
+    setBusy(true);
+    setErrors({});
+    try {
+      // a new context for each press: one context makes one save
+      const r = await runPerson(await onboardingFrom(supabase), memberId, values);
+      if (r.ok) {
+        router.replace("/household");
+        return;
+      }
+      setErrors(r.errors);
+      setPart(partOfErrors(r.errors));
+    } catch {
+      setErrors({ form: "We could not save that. Nothing was changed. Please try again." });
+    }
+    setBusy(false);
+  }
+
+  return (
+    <Screen
+      title={part === 1 && memberId ? "Edit person" : spec.title}
+      subtitle={part === 2 && name ? `For ${name}.` : spec.subtitle}
+      progress={{ step: part, of: 2 }}
+      back={part === 2 ? { href: `/person/${memberId ?? "new"}`, label: "the first step" } : back}
+    >
+      {errors.form ? <Notice kind="error" text={errors.form} /> : null}
+      <FieldList fields={spec.fields} values={values} errors={errors} onChange={set} />
+      {part === 1 ? (
+        <Button label="Next" onPress={() => setPart(2)} />
+      ) : (
+        <>
+          <Button label={busy ? "Saving…" : spec.submitLabel} disabled={busy} onPress={() => void save()} />
+          <Button label="Back" secondary disabled={busy} onPress={() => setPart(1)} />
+        </>
+      )}
+    </Screen>
+  );
+}

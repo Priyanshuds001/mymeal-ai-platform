@@ -1,23 +1,33 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import type { MealCard } from "@core/plan-review/screen-view";
-import { Button, card } from "./components";
-import { colors, ui } from "./theme";
+import { Chip, card } from "./components";
+import { colors } from "./theme";
+import { Text } from "./ui";
 
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 
-/** One meal on the Week and Today screens. Buttons only appear when the rules allow the change (same `canSwap` and `canSkip` as the web app). */
-export function MealRow({ m, busy, onSkip, onChange }: { m: MealCard; busy: boolean; onSkip: (key: string) => void; onChange: (key: string) => void }) {
+/**
+ * One meal on the Week and Today screens, drawn like the design's meal rows: slot in small type, the dish in bold, a round "Swap" button
+ * on the right. The buttons only appear when the rules allow the change (the same `canChange` and `canSkip` as the web app).
+ */
+export function MealRow({ m, busy, onSkip, onChange, figures }: { m: MealCard; busy: boolean; onSkip: (key: string) => void; onChange: (key: string) => void; figures?: string }) {
+  const note = m.skipped ? (m.skippedBecause === "paused" ? "Paused" : "Skipped") : m.lockedReason;
   return (
     <View style={card}>
-      <Text style={{ fontSize: 13, fontWeight: "700", color: colors.muted, textTransform: "uppercase" }}>{SLOT[m.slot] ?? m.slot}</Text>
-      <Text style={{ fontSize: 18, fontWeight: "600", color: m.skipped ? "#737373" : colors.text, textDecorationLine: m.skipped ? "line-through" : "none" }}>{m.name}</Text>
-      <Text style={ui.body}>{m.eaters.map((e) => `${e.name} ${Math.round(e.portion * 10) / 10}×`).join(" · ")}</Text>
-      {m.skipped ? <Text style={ui.body}>{m.skippedBecause === "paused" ? "Paused" : "Skipped"}</Text> : null}
-      {m.fasting && !m.skipped ? <Text style={{ color: "#92400e", marginTop: 4 }}>Fasting</Text> : null}
-      {m.changedAfterConfirm ? <Text style={ui.body}>Changed after you confirmed. Your cook has been told.</Text> : null}
-      {m.lockedReason && !m.skipped ? <Text style={ui.body}>{m.lockedReason}</Text> : null}
-      {m.canChange ? <Button label={`Change ${m.name}`} secondary disabled={busy} onPress={() => onChange(m.key)} /> : null}
-      {m.canSkip ? <Button label={`Skip ${m.name}`} secondary disabled={busy} onPress={() => onSkip(m.key)} /> : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 11, fontWeight: "500", color: colors.muted }}>{SLOT[m.slot] ?? m.slot}</Text>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: m.skipped ? colors.muted : colors.text, textDecorationLine: m.skipped ? "line-through" : "none" }}>{m.name}</Text>
+          <Text style={{ fontSize: 12, color: colors.muted }}>{figures ?? m.eaters.map((e) => `${e.name} ${Math.round(e.portion * 10) / 10}×`).join(" · ")}</Text>
+        </View>
+        <View style={{ gap: 6, alignItems: "flex-end" }}>
+          {m.canChange ? <Chip label="Swap" accessibilityLabel={`Change ${m.name}`} disabled={busy} onPress={() => onChange(m.key)} /> : null}
+          {m.canSkip ? <Chip label="Skip" accessibilityLabel={`Skip ${m.name}`} disabled={busy} onPress={() => onSkip(m.key)} /> : null}
+        </View>
+      </View>
+      {m.fasting && !m.skipped ? <Text style={{ fontSize: 12, fontWeight: "600", color: "#92400E", marginTop: 6 }}>Fasting day</Text> : null}
+      {m.changedAfterConfirm ? <Text style={{ fontSize: 12, fontWeight: "600", color: colors.limeDark, marginTop: 6 }}>Changed after you confirmed. Your cook has been told.</Text> : null}
+      {note ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>{note}</Text> : null}
     </View>
   );
 }

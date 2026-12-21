@@ -165,3 +165,61 @@ export function stepSpec(step: 1 | 2 | 3 | 4, { offerFlags }: { offerFlags: bool
       return { step: 4, title: "Tastes and kitchen", subtitle: "So meals feel like home.", submitLabel: "Done", fields: tastes };
   }
 }
+
+/**
+ * Add or edit a person, in the two steps the design draws (boards "Add a person, 1 of 2" and "2 of 2"): who they are and their body
+ * measurements first, then food, health and fasting. The names are the ones `parsePerson` reads. The household-wide questions (meals
+ * at home, visit windows, cuisines, spice, budget) stay on the account holder's own steps, because they belong to the household.
+ */
+export interface PersonSpec {
+  part: 1 | 2;
+  title: string;
+  subtitle: string;
+  submitLabel: string;
+  fields: Field[];
+}
+
+const RELATIONS: Option[] = [
+  { value: "spouse", label: "Partner" },
+  { value: "child", label: "Child" },
+  { value: "parent", label: "Parent" },
+  { value: "other", label: "Other" },
+];
+
+const pick = (fields: Field[], ...names: string[]) => names.map((n) => fields.find((f) => f.name === n)!);
+const without = (fields: Field[], ...names: string[]) => fields.filter((f) => !names.includes(f.name));
+const them = (f: Field): Field => {
+  if (f.name === "goal" && "legend" in f) return { ...f, legend: "Their goal" };
+  if (f.name === "fastMode" && "legend" in f) return { ...f, legend: "Do they fast" };
+  if (f.name === "fastType" && "legend" in f) return { ...f, legend: "What they eat that day" };
+  return f;
+};
+
+export function personSpec(part: 1 | 2): PersonSpec {
+  if (part === 1) {
+    return {
+      part,
+      title: "Add a person",
+      subtitle: "The same details we ask for you, so their meals suit them.",
+      submitLabel: "Next",
+      fields: [
+        { kind: "text", name: "name", label: "Name" },
+        { kind: "radio", name: "relation", legend: "Who is this", options: RELATIONS },
+        ...without(about, "consent").map(them),
+        ...pick(day, "activity"),
+      ],
+    };
+  }
+  return {
+    part,
+    title: "Food and health",
+    subtitle: "Pick what applies, or type your own. Plans for children get extra safety checks.",
+    submitLabel: "Save person",
+    fields: [
+      ...without(food(true), "consent"),
+      { kind: "check", name: "packedLunch", label: "Packed lunch on school or work days", hint: "We plan a tiffin for them." },
+      ...pick(day, "fastMode", "fastWeekdays", "festivals", "fastType", "rockSalt").map(them),
+      { kind: "check", name: "consent", label: "Use their health data to plan meals", hint: "You are agreeing for this person. You can export or delete their data any time." },
+    ],
+  };
+}

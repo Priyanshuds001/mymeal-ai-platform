@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { stepSpec } from "@core/onboarding/form-spec";
 import { loadStep, runStep, type StepNumber } from "@core/onboarding/step-flow";
 import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
-import { FieldView } from "../../../fields";
+import { FieldList } from "../../../fields";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
-import { colors } from "../../../theme";
 
 /** One onboarding step (AC-NAT-07): the same questions, rules and saving as the web, drawn natively. */
 export default function OnboardingStep() {
@@ -67,17 +65,10 @@ export default function OnboardingStep() {
   }
 
   return (
-    <Screen title={spec.title} subtitle={spec.subtitle}>
-      <Text accessibilityLabel={`Step ${step} of 4`} style={{ fontSize: 14, color: colors.muted, marginTop: 8 }}>Step {step} of 4</Text>
-      <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: 4, now: step }} style={{ height: 8, borderRadius: 4, backgroundColor: "#d4d4d4", marginTop: 8 }}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.brand, width: `${step * 25}%` }} />
-      </View>
+    <Screen title={spec.title} subtitle={spec.subtitle} progress={{ step, of: 4 }} back={step > 1 ? { href: `/onboarding/${step - 1}`, label: "the last step" } : { href: "/household", label: "Your household" }}>
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
-      {spec.fields.map((f) => (
-        <FieldView key={f.name} field={f} values={values} errors={errors} onChange={set} />
-      ))}
+      <FieldList fields={spec.fields} values={values} errors={errors} onChange={set} />
       <Button label={busy ? "Saving…" : spec.submitLabel} disabled={busy} onPress={() => void next()} />
-      {step > 1 ? <Button label="Back" secondary disabled={busy} onPress={() => router.replace(`/onboarding/${step - 1}`)} /> : null}
     </Screen>
   );
 }

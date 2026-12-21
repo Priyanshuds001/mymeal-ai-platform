@@ -1,19 +1,41 @@
 import { StyleSheet } from "react-native";
 
-export const colors = { brand: "#047857", brandDark: "#065f46", page: "#ecfdf5", text: "#171717", muted: "#404040", border: "#d4d4d4", errorBg: "#fee2e2", errorText: "#7f1d1d" };
+/**
+ * The design file's tokens, read from "MyMeal AI App Designs (Customer, Cook, Admin).html": page #F0F1F5, text #12142A, dark button
+ * and selected chip #0E1020, lime #5FA21A for progress and selection (tint #EAF4D9, check #4C8A0E), cards white with a #E4E6EE border.
+ */
+export const colors = {
+  page: "#F0F1F5",
+  text: "#12142A",
+  ink: "#0E1020",
+  muted: "#5E637A",
+  card: "#FFFFFF",
+  border: "#E4E6EE",
+  borderStrong: "#CFD3E0",
+  track: "#ECEEF3",
+  lime: "#5FA21A",
+  limeDark: "#4C8A0E",
+  limeTint: "#EAF4D9",
+  errorBg: "#FDE8E8",
+  errorText: "#9B1C1C",
+  // names used by screens written before the design tokens were applied
+  brand: "#0E1020",
+  brandDark: "#12142A",
+};
 
 export const ui = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page, padding: 20, justifyContent: "center" },
-  card: { backgroundColor: "#fff", borderRadius: 16, padding: 20, borderWidth: 1, borderColor: "#a7f3d0" },
-  wordmark: { fontSize: 22, fontWeight: "700", color: colors.brandDark, marginBottom: 4 },
-  title: { fontSize: 24, fontWeight: "700", color: colors.text },
-  body: { fontSize: 16, color: colors.muted, marginTop: 8 },
-  label: { fontSize: 14, fontWeight: "600", color: colors.text, marginTop: 16 },
-  input: { marginTop: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, color: colors.text, backgroundColor: "#fff" },
-  button: { marginTop: 20, backgroundColor: colors.brand, borderRadius: 10, paddingVertical: 14, alignItems: "center", minHeight: 48, justifyContent: "center" },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  card: { backgroundColor: colors.card, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: colors.border },
+  wordmark: { fontSize: 22, fontWeight: "800", color: colors.text, marginBottom: 4, letterSpacing: -0.4 },
+  title: { fontSize: 28, fontWeight: "800", color: colors.text, letterSpacing: -0.6 },
+  body: { fontSize: 13, color: colors.muted, marginTop: 4 },
+  label: { fontSize: 12, fontWeight: "600", color: colors.muted, marginTop: 14, marginBottom: 6 },
+  caps: { fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 10 },
+  input: { height: 52, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 14, fontSize: 15, color: colors.text, backgroundColor: colors.card },
+  button: { marginTop: 16, backgroundColor: colors.ink, borderRadius: 26, height: 52, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
+  buttonText: { color: "#fff", fontSize: 15, fontWeight: "700" },
   link: { marginTop: 16, alignItems: "center", paddingVertical: 12 },
-  linkText: { color: colors.brandDark, fontSize: 16, textDecorationLine: "underline" },
-  error: { marginTop: 16, backgroundColor: colors.errorBg, borderRadius: 10, padding: 12 },
-  errorText: { color: colors.errorText, fontSize: 16 },
+  linkText: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  error: { marginTop: 14, backgroundColor: colors.errorBg, borderRadius: 18, padding: 12 },
+  errorText: { color: colors.errorText, fontSize: 13, fontWeight: "600" },
 });

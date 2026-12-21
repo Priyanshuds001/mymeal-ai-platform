@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseAbout, parseDay, parseFood, parseTastes } from "./form";
+import { parseAbout, parseDay, parseFood, parsePerson, parseTastes } from "./form";
 import { formLikeFrom } from "./form-like";
-import { stepSpec, type ChoiceField, type Field } from "./form-spec";
+import { personSpec, stepSpec, type ChoiceField, type Field } from "./form-spec";
 
 const field = (fields: Field[], name: string) => fields.find((f) => f.name === name)!;
 const options = (fields: Field[], name: string) => (field(fields, name) as ChoiceField).options.map((o) => o.value);
@@ -93,5 +93,49 @@ describe("what each onboarding step asks (AC-NAT-07, 10)", () => {
     for (const v of options(fields, "oil")) expect(parseTastes(formLikeFrom({ cuisines: [], oil: [v] })).oil).toBeDefined();
     const kit = options(fields, "equipment");
     expect(parseTastes(formLikeFrom({ cuisines: [], equipment: kit })).equipment).toEqual(kit);
+  });
+});
+
+describe("add or edit a person, in the design's two steps (AC-NAT-07, 10)", () => {
+  const part1 = personSpec(1).fields;
+  const part2 = personSpec(2).fields;
+  const all = [...part1, ...part2];
+
+  it("splits the form as the design does: about them, then food and health", () => {
+    expect(personSpec(1).title).toBe("Add a person");
+    expect(personSpec(1).submitLabel).toBe("Next");
+    expect(personSpec(2).title).toBe("Food and health");
+    expect(personSpec(2).submitLabel).toBe("Save person");
+  });
+
+  it("asks for a name and who they are first, then the same details as the account holder", () => {
+    expect(part1.map((f) => f.name).slice(0, 2)).toEqual(["name", "relation"]);
+    for (const n of ["sex", "ageYears", "heightCm", "weightKg", "goal", "activity"]) expect(part1.some((f) => f.name === n)).toBe(true);
+    for (const n of ["diet", "allergyPicks", "conditionPicks", "medicines", "packedLunch", "fastMode", "consent"]) expect(part2.some((f) => f.name === n)).toBe(true);
+  });
+
+  it("has a unique name for every field and a label on each", () => {
+    const names = all.map((f) => f.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const f of all) expect("legend" in f ? f.legend : f.label).toMatch(/\w/);
+  });
+
+  it("every relation, sex, goal and activity offered is one the rules accept", () => {
+    for (const v of options(part1, "relation")) expect(parsePerson(formLikeFrom({ relation: [v] })).relation).toBe(v);
+    expect(options(part1, "relation")).toEqual(["spouse", "child", "parent", "other"]);
+    for (const v of options(part1, "sex")) expect(parsePerson(formLikeFrom({ sex: [v] })).member.sex).toBe(v);
+    for (const v of options(part1, "goal")) expect(parsePerson(formLikeFrom({ goal: [v] })).member.goal).toBe(v);
+    for (const v of options(part1, "activity")) expect(parsePerson(formLikeFrom({ activity: [v] })).member.activity).toBe(v);
+  });
+
+  it("offers pregnancy and breastfeeding, as the web person form does, and the consent is for them", () => {
+    expect(options(part2, "conditionPicks")).toEqual(expect.arrayContaining(["Pregnancy", "Breastfeeding"]));
+    const consent = field(part2, "consent") as { label: string };
+    expect(consent.label).toMatch(/their health data/i);
+    expect(parsePerson(formLikeFrom({ diet: ["vegetarian"], consent: ["on"] })).consent).toBe(true);
+  });
+
+  it("leaves out what belongs to the whole household, not one person", () => {
+    for (const n of ["mealsWanted", "visitWindows", "cuisines", "spice", "weeklyBudgetInr"]) expect(all.some((f) => f.name === n)).toBe(false);
   });
 });

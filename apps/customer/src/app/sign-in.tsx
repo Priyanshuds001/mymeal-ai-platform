@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui";
 import { Redirect } from "expo-router";
 import { devSignInAllowed } from "@core/auth/session-user";
 import { nativeGate } from "@core/auth/native-guard";
@@ -34,9 +35,10 @@ export default function SignIn() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={[ui.page, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
-        <View style={ui.card}>
+        <View>
           <Text style={ui.wordmark}>MyMeal AI</Text>
           <Text style={ui.title}>Sign in</Text>
+          <Text style={ui.body}>Welcome back. Sign in to see today's meals and your cook.</Text>
           {allowed ? (
             <>
               <Text style={ui.label}>Email</Text>

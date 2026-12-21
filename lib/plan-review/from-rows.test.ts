@@ -109,6 +109,18 @@ describe("rows to ReviewPlan (AC-PLN-39)", () => {
     expect(() => load(r)).toThrow(/Asha|incomplete/);
   });
 
+  it("a profile saved with an age in years and no birth date (what the phone asks for) is complete", () => {
+    const r = rows();
+    r.profiles[0] = { ...r.profiles[0], birth_date: null, age_years: 34 };
+    expect(() => load(r)).not.toThrow();
+  });
+
+  it("a profile with neither a birth date nor an age is still refused", () => {
+    const r = rows();
+    r.profiles[0] = { ...r.profiles[0], birth_date: null, age_years: null };
+    expect(() => load(r)).toThrow(/incomplete/);
+  });
+
   it("carries the plan fields: status, flags, defaults, fasting, reasons", () => {
     const { plan } = load(rows({ plan: { ...rows().plan, medical_flag: true, status: "pending_dietitian_review", reasons: ["diabetes"], open_unsafe_flags: 2 } }));
     expect(plan.status).toBe("pending_dietitian_review");

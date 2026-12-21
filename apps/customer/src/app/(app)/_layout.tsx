@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Text } from "../../ui";
 import { Redirect, Stack } from "expo-router";
 import { nativeGate } from "@core/auth/native-guard";
 import { useSession } from "../../session";

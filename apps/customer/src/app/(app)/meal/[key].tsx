@@ -1,8 +1,9 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../../ui";
 import { useLocalSearchParams } from "expo-router";
 import { planWords } from "@core/plan-review/error-words";
 import type { PortionSize } from "@core/plan-review/swap";
-import { Button, card, Loading, Notice, Screen } from "../../../components";
+import { Chip, card, Loading, Notice, Screen } from "../../../components";
 import { swapOffersOnServer, type SwapOffersResult } from "../../../api";
 import { loadPlan, NO_PLAN, useRunner } from "../../../plan-data";
 import { useLoad } from "../../../useLoad";
@@ -61,27 +62,33 @@ export default function Meal() {
       {meal?.skipped ? <Text style={ui.body}>{planWords("meal_skipped")}</Text> : null}
       {meal && !meal.skipped ? (
         <>
-          <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: "700", color: colors.text, marginTop: 24 }}>Swap this dish</Text>
+          <Text accessibilityRole="header" style={ui.caps}>{"\n"}Swap this dish</Text>
           {offersError ? <Text style={ui.body}>{offersError}</Text> : null}
           {offers?.status === "ok" && options.length === 0 ? <Text style={ui.body}>We could not find a safe alternative, so this dish stays.</Text> : null}
           {options.map((o) => (
             <View key={o.offerId} style={card}>
-              <Text style={{ fontSize: 18, fontWeight: "600", color: colors.text }}>{o.name}</Text>
-              <Text style={ui.body}>{o.perPerson.map((p) => `${p.name} ${p.kcal} kcal`).join(" · ")}</Text>
-              <Button label={`Use ${o.name}`} disabled={busy} onPress={() => void swap(o.offerId)} />
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{o.name}</Text>
+                  <Text style={{ fontSize: 12, color: colors.muted }}>{o.perPerson.map((p) => `${p.name} ${p.kcal} kcal`).join(" · ")}</Text>
+                </View>
+                <Chip label="Use" accessibilityLabel={`Use ${o.name}`} on disabled={busy} onPress={() => void swap(o.offerId)} />
+              </View>
             </View>
           ))}
         </>
       ) : null}
       {meal?.canChange ? (
         <>
-          <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: "700", color: colors.text, marginTop: 32 }}>Portion size</Text>
+          <Text accessibilityRole="header" style={ui.caps}>{"\n"}Portion size</Text>
           {meal.eaters.map((e) => (
             <View key={e.personId} style={card}>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: colors.text }}>{e.name} ({Math.round(e.portion * 10) / 10}×)</Text>
-              {SIZES.map((s) => (
-                <Button key={s} label={`${cap(s)} portion for ${e.name}`} secondary disabled={busy} onPress={() => void portion(e.personId, s)} />
-              ))}
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{e.name} <Text style={{ fontWeight: "500", color: colors.muted }}>({Math.round(e.portion * 10) / 10}×)</Text></Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                {SIZES.map((s) => (
+                  <Chip key={s} label={cap(s)} accessibilityLabel={`${cap(s)} portion for ${e.name}`} disabled={busy} onPress={() => void portion(e.personId, s)} />
+                ))}
+              </View>
             </View>
           ))}
         </>

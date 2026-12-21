@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Text } from "../../ui";
 import { useRouter } from "expo-router";
 import { planWords } from "@core/plan-review/error-words";
 import { todaysMeals } from "@core/plan-review/screen-view";
