@@ -71,3 +71,20 @@ Review follow-up (migration 0012): `plan_review.test.sql` now 101 assertions pas
 | AC-PLN-34 (Weekly plan, Today, Skip, Pause, Change screens) | Checked by hand in the preview: confirm, skip, swap and pause work. Not yet checked at 375 px or with a screen reader. |
 
 Still open for part 2: the Supabase adapter (needs your keys), Home next-meal card, AI monitoring review screen (FR-ADM-18), route guards. The screens run on `lib/plan-review/dev-context.ts` (in memory, refuses to run in production).
+
+### Spec 007 (admin operations), part A: cooks and assignments (rules and database)
+| AC | Test or check |
+|---|---|
+| AC-ADM-01 (new actions in the permission table) | `lib/auth/permissions.test.ts`; `db/tests/auth.test.sql` matrix (updated, not re-run after 0013) |
+| AC-ADM-02 (audit rows) | `db/tests/admin_cooks.test.sql` (review, assign and override rows) |
+| AC-ADM-04, 05 (verification steps, reasons) | `lib/admin/verification.test.ts` (9); `admin_cooks.test.sql` |
+| AC-ADM-06 (documents for operations and super admin only) | `admin_cooks.test.sql` (column revoked, `cook_documents()`) |
+| AC-ADM-07 (only an approved cook holds a home) | `lib/admin/directory.test.ts`, `assignment.test.ts`; `admin_cooks.test.sql` (trigger) |
+| AC-ADM-08, 09 (directory filters, no ranking, no distance) | `lib/admin/directory.test.ts` (8) |
+| AC-ADM-10 (customers see no directory or overrides) | `admin_cooks.test.sql` |
+| AC-ADM-12..15 (status path, accept, decline, clashes, replace) | `lib/admin/assignment.test.ts`; `admin_cooks.test.sql` |
+| AC-ADM-16, 18 (one-day change, week schedule, all assignments) | `lib/admin/schedule.test.ts` (10); `admin_cooks.test.sql` |
+| AC-ADM-19..21 (add, turn off, delete, stop after today) | `lib/admin/cooks.test.ts` (17); `admin_cooks.test.sql` |
+
+Last run: `npx vitest run` 38 files, 584 tests pass; `tsc` clean. `admin_cooks.test.sql` passed 73 assertions on the project after migrations 0013 and 0014 (0014 fixed a clash error code found by the test).
+Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active()` policy), AC-ADM-11, 17 and the screens, the clash warnings for leave, availability and area (rules only, not in the database), `change_requests` decisions. Part A screens and the Supabase adapter wait for your keys, as in 003 and 004.
