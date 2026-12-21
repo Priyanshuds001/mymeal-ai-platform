@@ -46,7 +46,8 @@ export default function Household() {
       {data ? (
         <>
           <Button label="Create my plan" disabled={!data.canCreatePlan} onPress={() => router.push("/plan")} />
-          {!data.canCreatePlan ? <Text style={ui.body}>Finish your own details first. You can do this on the website for now; it is coming to the app next.</Text> : null}
+          {!data.canCreatePlan ? <Button label="Finish my details" onPress={() => router.push("/onboarding")} secondary /> : null}
+          {!data.canCreatePlan ? <Text style={ui.body}>Finish your own details first.</Text> : null}
           {data.canCreatePlan && waiting > 0 ? <Text style={ui.body}>{waiting === 1 ? "One person is" : `${waiting} people are`} left out of the plan until their details are complete.</Text> : null}
         </>
       ) : null}
