@@ -128,3 +128,6 @@ Deferred, each needing a decision or later work:
 - Customers can still forge `profile_changes` rows; admin editing of allergies, conditions and fasting is not built.
 - Withdrawing consent does not yet stop existing plans or cook views (specs 006, 008).
 - Retention and erasure plan for append-only rows; legacy `consent_at` columns.
+
+## Part 2b: Supabase adapter (draft)
+The onboarding adapter is specified together with the plan-review one in `specs/features/006-plan-review/spec.md`, section "Part 2b: Supabase adapters" (AC-ONB-35, AC-ONB-36). It needs the same approval.

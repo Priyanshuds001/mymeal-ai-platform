@@ -1,5 +1,5 @@
 # 006 Plan review
-Status: Built (part 1: rules in `lib/plan-review/`, migrations 0010-0011, SQL test). Part 2 (screens, Supabase adapter, server code that writes swap offers) waits for the keys in "Needs from you".
+Status: Built (part 1: rules in `lib/plan-review/`, migrations 0010-0011, SQL test). Part 2b (Supabase adapters) APPROVED, in progress. Part 2 (screens, Supabase adapter, server code that writes swap offers) waits for the keys in "Needs from you".
 Covers: FR-CUS-04, FR-CUS-05, FR-CUS-10 (Accept and Change on the next meal), FR-CUS-19, FR-AI-05, FR-ADM-18, SAF 6.1 (dietitian gate),
 NFR-03 (changes to a confirmed plan are logged). Builds on 001 (`validateMeal`, `requiresDietitianReview`), 002 (`meal_plans`, `meals`,
 `dietitian_reviews`, RLS), 003 (who is signed in), 004 (consent, `profile_changes`) and 005 (`StoredPlan`, `suggestSubstitution`, `PlanStore`).
@@ -102,3 +102,65 @@ Both reviews returned "needs fixes"; every finding below is fixed and tested (`d
 - **Ending a pause** skips closed plans, tells the cook about meals that come back, and leaves a meal skipped if its check is stale.
 - **Changed rule (AC-PLN-23):** a customer cannot swap or resize a meal on a medical plan that has already started (`in_progress`); they contact support. Before, the swap sent the whole running plan back to review and hid it from the cook.
 - Still true: a swap on a *confirmed* medical plan sends the whole plan back to `pending_dietitian_review` until re-approved. Raise with the product owner if that is too harsh.
+
+## Part 2b: Supabase adapters (specs 004 and 006) — DRAFT, needs your approval
+Status: Approved. Built so far: `lib/supabase/` (settings check, signed-in client, server-only admin client).
+
+### Why the part 1 ports change
+The ports written in part 1 save whole documents (`savePlan(plan)`, `saveSwap(plan, record)`). The database does not accept that, on purpose:
+customers change plans only through the audited functions (0010-0012), and a swap is accepted only as "use this offer the server already
+checked" (`choose_swap(offer)`). Forcing the old ports onto the database would let the adapter and the database disagree. So the port
+becomes a list of operations, each one a single database call, and the database stays the final authority. The TypeScript rules stay as
+pre-checks, so a screen can disable a button and say why before asking.
+
+### Design
+- **Plan review port (v2).** `load(planId)` builds a `ReviewPlan` from rows (plan, meals, recipes and their ingredient lines, eaters, profiles, allergies,
+  `health_changed_at`, consent, reviews, pauses). Writes are one call each: `confirm(plan)`, `skipMeal(meal)`, `pause(household, start, end)`,
+  `endPause(pause, newEnd)`, `chooseSwap(offer)`, `setPortion(meal, profile, portion)`, `recordReview(plan, decision, notes, seenChangeAt)`.
+  The service keeps its checks but no longer assembles a plan to save.
+- **Swap offers.** `offerSwaps(meal, options)` runs server-side with the admin client: after the safety core passes an option it inserts one
+  `swap_offers` row per option and returns the offer ids. The customer picks an offer id, never a recipe.
+- **Ids.** The screens keep the readable key `day:slot:people` for URLs. The adapter keeps a map from that key to the meal's uuid and refuses a key that no longer matches
+  (a changed plan is a "no longer available" message, not a wrong meal).
+- **Errors.** The database refuses with text messages. One table maps each known message to the existing error codes (`after_cutoff`, `no_consent`, `plan_closed`...).
+  Any message not in the table becomes `save_failed` and is logged without health data.
+- **Transactions.** `supabase-js` cannot group writes, so two new database functions (the next free migration number (0015 or later, because 0013 and 0014 are spec 007), tested like 0010-0012):
+  - `mymeal.save_household_answers(...)`: writes the household, people, allergies, targets and the change record in one transaction, with a version check so two tabs cannot overwrite each other (004 "lost updates").
+  - `mymeal.save_generated_plan(...)`: service role only. Writes recipes, ingredient lines, the plan, meals, eaters, `checked_at` and `open_unsafe_flags`, and queues review items, in one transaction.
+- **Who is signed in.** The sample contexts (`lib/onboarding/dev-context.ts`, `lib/plan-review/dev-context.ts`) are replaced by the signed-in person
+  from the 003 session and `decideAccess`, and the pages and actions refuse anyone else. The household comes from the session, never from a form.
+- **Until SMS exists.** A development sign-in (a test email and password user in this dev project only) is allowed only when the app is not in production
+  and a `DEV_SIGN_IN=1` setting is on. It cannot be switched on in production builds.
+
+### Acceptance criteria
+- AC-PLN-36 Confirm, skip, pause, end pause, choose swap, change portion and record review each make exactly one database call, and a refused call changes nothing.
+- AC-PLN-37 Every refusal text the database can give for those calls maps to the same error code the TypeScript rules give for the same case; an unknown text becomes `save_failed`.
+- AC-PLN-38 `offerSwaps` writes only options that passed the safety core for today's eaters, and the offer id is the only thing the customer sends back.
+- AC-PLN-39 `load` returns what the database has: the same meals, portions, consent, health-change times and reviews, so `mealIsStale` and `canConfirm` give the same answer as the database.
+- AC-PLN-40 `save_generated_plan` is all-or-nothing, can be called only with the service role, and a plan that fails it leaves no recipes, meals or eaters behind.
+- AC-PLN-41 A signed-in customer sees and changes only their own household's plan; another customer's plan id gives "not found" (database row-level security, checked against the real project).
+- AC-PLN-42 In a production build the sample contexts and the development sign-in refuse to run.
+- AC-ONB-35 (spec 004) `save_household_answers` saves the household, people, allergies, targets and change record together, and a save based on an older version is refused with a message the screen shows.
+- AC-ONB-36 (spec 004) Consent and change records are appended in the same transaction as the save that caused them.
+
+### How it is tested
+- Pure mapping (rows to `ReviewPlan`, refusal text to error code) with fixture rows: unit tests, no network.
+- Adapter call shapes with a fake client: the right function, the right arguments, one call each.
+- The new SQL functions: the same `DO`-block technique as `db/tests/*.test.sql`, run against the project.
+- One end-to-end check against the real project with a development user (sign in, onboarding, plan, confirm), run by me and listed in `specs/TRACE.md` with its result.
+
+### Needs from you
+1. Approve this section (or say what to change).
+2. The service-role key in `.env.local` (only needed for the end-to-end check and the server-only admin client).
+3. OK to use a development email and password sign-in for now, until the SMS provider is registered.
+4. Today: confirm that a database refusal should show the customer a plain sentence and never the raw database text.
+
+### Out of scope
+SMS and Google sign-in, the Cook and Admin screens, the real language-model adapter (005b), payments and notifications.
+
+### Part 2b finding while building (added to migration 0013)
+`load(planId)` cannot rebuild a `ReviewPlan` from today's columns: the database does not keep a recipe's oil level, spice level or "packed" flag,
+the plan's defaults (spice, oil, budget, equipment), the people left out of the plan and why, the plan's review reasons, or the fasting days it was built for.
+Meal nutrition is not stored either; it is recomputed from the ingredient lines (SAF-04), so that stays that way. The adapter migration (0015 or later) therefore also adds
+`recipes.oil_level`, `recipes.spice`, `recipes.packed`, and `meal_plans.defaults`, `meal_plans.skipped_members`, `meal_plans.reasons` and `meal_plans.fasting` (jsonb),
+all written only by `save_generated_plan`. Customers cannot write them (plans are already closed to direct writes). This changes no approved rule.
