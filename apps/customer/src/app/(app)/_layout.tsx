@@ -6,7 +6,7 @@ import { useSession } from "../../session";
 import { TabBar } from "../../shell";
 import { ui } from "../../theme";
 
-const SECONDARY = ["today", "pause", "household", "notifications", "profile", "fasting", "onboarding/index", "onboarding/[step]", "meal/[key]", "person/[id]", "rate/[meal]", "choose-plan", "subscription"];
+const SECONDARY = ["today", "pause", "household", "notifications", "profile", "fasting", "onboarding/index", "onboarding/[step]", "meal/[key]", "person/[id]", "rate/[meal]", "choose-plan", "subscription", "help", "complaint", "privacy"];
 
 /** AC-NAT-05, 06: every screen in this group is behind the gate. Signed-out goes to sign-in; another role is told this is the wrong app. */
 export default function AppLayout() {

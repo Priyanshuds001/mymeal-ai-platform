@@ -82,9 +82,9 @@ export function Button({ label, onPress, disabled, secondary }: { label: string;
 }
 
 /** A small pill (design: 40 high, 13 px bold). Dark when picked, white with a grey outline when not. */
-export function Chip({ label, on, onPress, accessibilityLabel, disabled }: { label: string; on?: boolean; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean }) {
+export function Chip({ label, on, onPress, accessibilityLabel, disabled, radio }: { label: string; on?: boolean; radio?: boolean; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ selected: !!on, disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+    <Pressable accessibilityRole={radio ? "radio" : "button"} accessibilityLabel={accessibilityLabel ?? label} accessibilityState={radio ? { checked: !!on, disabled: !!disabled } : { selected: !!on, disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
       style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong, opacity: disabled ? 0.45 : 1 }}>
       <Text style={{ fontSize: 13, fontWeight: "600", color: on ? "#fff" : colors.text }}>{label}</Text>
     </Pressable>
