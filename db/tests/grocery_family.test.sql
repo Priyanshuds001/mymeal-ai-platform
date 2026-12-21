@@ -338,6 +338,19 @@ BEGIN
   SELECT count(*) INTO c FROM mymeal.audit_log WHERE subject_household_id = h1 AND action = 'family_link_changed' AND reason LIKE 'on=%';
   IF c < 1 THEN RAISE EXCEPTION 'FAIL 0031 link changes carry no detail (%)', c; END IF;  n := n + 1;
 
+  -- 0032: one low or out item can be added from the Pantry board; a full one, an unknown one and another home are refused
+  t := pg_temp.as_user(cust1, format('select mymeal.add_pantry_item_to_list(%L, %L)', h1, 'onion'));
+  IF t <> '22023' THEN RAISE EXCEPTION 'FAIL 0032 a full jar was added (%)', t; END IF;  n := n + 1;
+  t := pg_temp.as_user(cust1, format('select mymeal.add_pantry_item_to_list(%L, %L)', h1, 'no_such_item'));
+  IF t <> '22023' THEN RAISE EXCEPTION 'FAIL 0032 an item with no stock check was added (%)', t; END IF;  n := n + 1;
+  t := pg_temp.as_user(cust2, format('select mymeal.add_pantry_item_to_list(%L, %L)', h1, 'sunflower_oil'));
+  IF t <> '42501' THEN RAISE EXCEPTION 'FAIL 0032 another home added to this list (%)', t; END IF;  n := n + 1;
+  t := pg_temp.as_user(cust1, format('select mymeal.add_pantry_item_to_list(%L, %L)', h1, 'sunflower_oil'));
+  IF t <> 'ok' THEN RAISE EXCEPTION 'FAIL 0032 a low item could not be added (%)', t; END IF;  n := n + 1;
+  PERFORM pg_temp.val_as(cust1, format('select mymeal.add_pantry_item_to_list(%L, %L)::text', h1, 'sunflower_oil'));
+  SELECT count(*) INTO c FROM mymeal.grocery_items WHERE household_id = h1 AND ingredient_id = 'sunflower_oil' AND from_pantry;
+  IF c <> 1 THEN RAISE EXCEPTION 'FAIL 0032 adding twice did not add once (%)', c; END IF;  n := n + 1;
+
   RAISE EXCEPTION 'PASSED % assertions', n;
 END
 $t$;

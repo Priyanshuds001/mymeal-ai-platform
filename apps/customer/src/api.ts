@@ -13,7 +13,7 @@ export type SwapOffersResult =
  * with its own sign-in token. The household comes from the token on the server, never from anything sent here. Over a development
  * network plain http is allowed; a production build must use https.
  */
-async function callServer<T extends { status: string }>(path: string, body: Record<string, unknown>): Promise<T | { status: "save_failed" | "sign_in" }> {
+export async function callServer<T extends { status: string }>(path: string, body: Record<string, unknown>): Promise<T | { status: "save_failed" | "sign_in" }> {
   const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
   if (!base || (!__DEV__ && !base.startsWith("https://"))) return { status: "save_failed" };
   const { data } = await supabase.auth.getSession();
