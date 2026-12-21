@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { generateMyPlan } from "@/lib/plan-review/generate-live";
 import { liveContext } from "@/lib/plan-review/live-context";
 import type { PortionSize } from "@/lib/plan-review/swap";
 
@@ -96,4 +97,24 @@ export async function endPause(form: FormData): Promise<void> {
   const r = await ctx.actions.endPause(text(form, "pauseId"), end === "" ? null : end);
   if (!r.ok) back("/plan/pause", "error", words(r.error));
   back("/plan/pause", "notice", "Pause updated.");
+}
+
+const MAKE: Record<string, string> = {
+  needs_input: "We need a few more details about your household first. Please finish your household steps.",
+  already_running: "Your plan is already being made. Please check again in a minute.",
+  engine_unavailable: "We could not make your plan just now. Please try again in a few minutes.",
+  save_failed: "We could not save your plan. Nothing was changed. Please try again.",
+};
+
+export async function makePlan(): Promise<void> {
+  let r;
+  try {
+    r = await generateMyPlan();
+  } catch {
+    back("/plan", "error", MAKE.save_failed);
+    return;
+  }
+  if (r.status === "rejected") back("/plan", "notice", r.message);
+  if (r.status === "saved" || r.status === "exists") back("/plan", "notice", r.status === "exists" ? "Your plan is ready." : "Your plan is ready. Please look it over and confirm.");
+  back("/plan", "error", MAKE[r.status] ?? MAKE.save_failed);
 }

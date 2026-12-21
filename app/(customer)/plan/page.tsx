@@ -5,7 +5,7 @@ import { WeekScreen } from "@/components/plan/week-screen";
 import { liveContext } from "@/lib/plan-review/live-context";
 import { NoPlan } from "@/components/plan/no-plan";
 import { buildWeekView } from "@/lib/plan-review/screen-view";
-import { confirmWeek, skipMeal } from "./actions";
+import { confirmWeek, makePlan, skipMeal } from "./actions";
 
 type Search = Promise<{ notice?: string; error?: string }>;
 
@@ -22,7 +22,7 @@ async function Week({ searchParams }: { searchParams: Search }) {
   await requireCustomer();
   const { notice, error } = await searchParams;
   const ctx = await liveContext();
-  if (!ctx.loaded) return <NoPlan />;
+  if (!ctx.loaded) return <NoPlan makeAction={makePlan} notice={notice} error={error} />;
   const view = buildWeekView(ctx.loaded.plan, { now: ctx.now(), hasConsent: ctx.loaded.hasConsent });
   return <WeekScreen view={view} title="Your week" confirmAction={confirmWeek} skipAction={skipMeal} notice={notice} error={error} />;
 }

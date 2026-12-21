@@ -123,3 +123,13 @@ Not covered in part C: the screens and the Supabase adapter (wait for your keys)
 
 Last run: `onboarding_adapter.test.sql` passed 26 assertions on the project after migration 0017 (applied as `onboarding_adapter`). Full suite 781 tests, `tsc` clean. Signed out, `/household`, `/onboarding/*` and `/plan` redirect to `/sign-in`.
 Not covered: the signed-in flow end to end (needs a test user and the service-role key), the older SQL tests after 0016 and 0017, and the 375 px and screen-reader checks. Household-level answers sit on the account holder's `food_preferences` row (a design choice, no new table). Two tabs creating a household at the same moment could in theory make two (no unique rule on `owner_id`); worth a constraint later.
+
+### Spec 005 / 006 part 2b: plan generation on the real database
+| AC | Test or check |
+|---|---|
+| AC-PLN-40 (a passed plan is saved in one call; a rejected plan leaves nothing) | `lib/plan-review/generation.test.ts` (10): one `save_generated_plan` call; rejected plan not saved and escalated to the validation log with no plan id; save failure reported and no log rows written; `db/tests/plan_adapter.test.sql` (all-or-nothing, service role only) |
+| AC-AI-24 (one generation per household and start date at a time) | `generation.test.ts` (second request while the first runs gets `already_running`; a plan already starting that day is returned, not remade) |
+| AC-PLN-14 (the first meals can still be changed) | `generation.test.ts` (start date is the day after tomorrow, India time) |
+
+Last run: full suite 791 tests, `tsc` clean. The "Make my plan" button on `/plan` calls `generateMyPlan` (`lib/plan-review/generate-live.ts`), which is wiring and has no unit test of its own; it needs the service-role key and a signed-in user to run for real.
+Not covered: the engine is still the rule-based one (005b adds the language-model adapter); a rejected plan reaches staff only as a `validation_log` row (no review-queue table or screen yet: FR-ADM-18); the start date rule and in-process lock are single-server (the `findPlan` check is the cross-server guard, not a database constraint).
