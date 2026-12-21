@@ -38,3 +38,12 @@ in app/layout.tsx (`LayoutProps`, a Next.js generated type, not part of this wor
 
 Last run: `npx vitest run lib/auth` 139 tests pass; `tsc` clean; db/tests/auth.test.sql 265 assertions pass, and schema 46, append_only 12, rls 48 still pass
 on Supabase project mymeal-ai-platform after 0006 and 0007; the security advisor lists only the three intentionally policy-less tables (cook_credentials, auth_throttle, staff_invites).
+
+## Spec 004 (onboarding and household), part 1
+| AC | Test | Status |
+|---|---|---|
+| AC-ONB-01..07, 11..24, 26, 28 | lib/onboarding/member.test.ts, lists.test.ts, steps.test.ts, fasting.test.ts, changes.test.ts, to-household-draft.test.ts, service.test.ts | Built |
+| AC-ONB-08..10, 13, 17, 25, 27, 29..32 | db/tests/onboarding.test.sql (needs migrations 0001..0009) | Built |
+| AC-ONB-33, 34 (screens), Supabase adapter, plan re-validation | part 2 | Open |
+
+Last run: `npx vitest run` 21 files, 325 tests pass; `tsc` clean. Onboarding SQL test passed in parts (20 + 62 + 6 assertions) against 0009; rls subset (20) still passes; the security advisor lists only the three intentionally policy-less tables. Full schema, append_only, seed and auth files were not re-run after 0009.

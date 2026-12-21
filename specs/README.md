@@ -18,6 +18,7 @@ Status words: `Draft` · `Approved` · `Built` · `Changed`.
 - `features/001-safety-core` targets, nutrition totals, allergen/diet/fasting rule engine, dietitian gate
 - `features/002-database` schema, row-level security, seed (Built)
 - `features/003-auth-and-roles` sign-in, PIN, roles, permissions (Built)
+- `features/004-onboarding-household` four-step onboarding, household members, fasting, consent (Built, part 1)
 - `features/005-ai-engine-and-plan-generation` engine interface, plan generator, rule-based engine (Built)
 - `reference/srs.txt` SRS text; `reference/design-screens.md` text of all 106 design screens
 - `TRACE.md` acceptance criteria to tests
