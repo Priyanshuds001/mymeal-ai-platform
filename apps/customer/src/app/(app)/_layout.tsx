@@ -6,7 +6,7 @@ import { useSession } from "../../session";
 import { TabBar } from "../../shell";
 import { ui } from "../../theme";
 
-const SECONDARY = ["today", "pause", "household", "notifications", "profile", "fasting", "onboarding/index", "onboarding/[step]", "meal/[key]", "person/[id]", "rate/[meal]", "choose-plan", "subscription", "help", "complaint", "privacy", "groceries", "pantry", "meal-history"];
+const SECONDARY = ["plan", "pause", "household", "notifications", "profile", "fasting", "onboarding/index", "onboarding/[step]", "meal/[key]", "person/[id]", "rate/[meal]", "choose-plan", "subscription", "help", "complaint", "privacy", "groceries", "pantry", "meal-history"];
 
 /** AC-NAT-05, 06: every screen in this group is behind the gate. Signed-out goes to sign-in; another role is told this is the wrong app. */
 export default function AppLayout() {
@@ -37,7 +37,7 @@ export default function AppLayout() {
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
-      <Tabs.Screen name="plan" />
+      <Tabs.Screen name="today" />
       <Tabs.Screen name="assistant" />
       <Tabs.Screen name="nutrition" />
       <Tabs.Screen name="my-plan" />

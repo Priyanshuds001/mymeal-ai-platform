@@ -13,7 +13,7 @@ type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tab
 
 const TABS: { route: string; icon: IconName; label: string; centre?: boolean }[] = [
   { route: "index", icon: "home", label: "Home" },
-  { route: "plan", icon: "plan", label: "Weekly plan" },
+  { route: "today", icon: "plan", label: "Today's meals" },
   { route: "assistant", icon: "sparkle", label: "AI assistant", centre: true },
   { route: "nutrition", icon: "bars", label: "Nutrition" },
   { route: "my-plan", icon: "leaf", label: "My plan" },
@@ -21,8 +21,8 @@ const TABS: { route: string; icon: IconName; label: string; centre?: boolean }[]
 
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const current = state.routes[state.index]?.name;
-  // Today's meals is opened from the Weekly plan and the design draws the bar on it with the Weekly plan tab lit
-  const open = current === "today" ? "plan" : current;
+  // The second tab is Today's meals (board 02). The Weekly plan is opened from its calendar button and keeps that tab lit.
+  const open = current === "plan" ? "today" : current;
   if (!TABS.some((t) => t.route === open)) return null;
   return (
     <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(14, insets.bottom), paddingTop: 6, backgroundColor: colors.page }}>

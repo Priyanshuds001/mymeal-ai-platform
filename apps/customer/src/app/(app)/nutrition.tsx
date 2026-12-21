@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
 import type { LogRow } from "@core/consumption/intake";
 import { caloriesView, dayLetter, macrosView, nutrientsView, rangeLabel, scoreDay, shortDay, type DayScore } from "@core/consumption/nutrition";
-import { Chip, Loading, Notice, Screen, card } from "../../components";
+import { Button, Chip, Loading, Notice, Screen, card } from "../../components";
 import { loadNutrition, type NutritionPerson } from "../../nutrition-data";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
@@ -97,8 +97,52 @@ function Calories({ p, days, logs }: { p: NutritionPerson; days: NutritionPerson
   );
 }
 
+// Sample figures from the design board, shown only when the customer asks for the demo. They are not from anyone's meals.
+const DEMO: { name: string; value: number; of: number; unit: string; note: string; good: boolean; limit?: boolean }[] = [
+  { name: "Fibre", value: 24, of: 30, unit: "g", note: "On track", good: true },
+  { name: "Sodium", value: 1980, of: 2300, unit: "mg limit", note: "Under limit", good: true, limit: true },
+  { name: "Calcium", value: 640, of: 1000, unit: "mg", note: "Low", good: false },
+  { name: "Iron", value: 12, of: 17, unit: "mg", note: "Low", good: false },
+  { name: "Vitamin C", value: 70, of: 80, unit: "mg", note: "On track", good: true },
+];
+
 function Nutrients() {
   const rows = nutrientsView();
+  const [demo, setDemo] = useState(false);
+  if (demo) {
+    return (
+      <>
+        <View accessibilityRole="alert" style={{ backgroundColor: "#FFF1D6", borderRadius: 16, padding: 12, marginTop: 14 }}>
+          <Text style={{ fontSize: 12, fontWeight: "700", color: "#A35E00" }}>Demo figures, not from your meals. They show how this tab will look once nutrient data is added.</Text>
+        </View>
+        <View style={{ ...card, borderRadius: 24, padding: 16, marginTop: 10 }}>
+          <Title right="Daily value">Daily average, last 7 days</Title>
+          {DEMO.map((r) => (
+            <View key={r.name} accessible accessibilityLabel={`Demo: ${r.name} ${r.value} of ${r.of} ${r.unit}, ${r.note}`} style={{ paddingVertical: 10 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{r.name}</Text>
+                <View style={{ borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: r.good ? colors.limeTint : "#FFF1D6" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "800", color: r.good ? colors.limeDark : "#A35E00" }}>{r.note}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, marginTop: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: "800", color: colors.text }}>{new Intl.NumberFormat("en-IN").format(r.value)}</Text>
+                <Text style={{ fontSize: 12, color: colors.muted }}>/ {new Intl.NumberFormat("en-IN").format(r.of)} {r.unit}</Text>
+              </View>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.track, marginTop: 6, overflow: "hidden" }}>
+                <View style={{ width: `${Math.min(100, Math.round((r.value / r.of) * 100))}%`, height: 6, borderRadius: 3, backgroundColor: r.good ? colors.lime : AMBER }} />
+              </View>
+            </View>
+          ))}
+        </View>
+        <View style={{ ...card, borderRadius: 24, padding: 16, marginTop: 10 }}>
+          <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Calcium is low on 4 of 6 days</Text>
+          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>Add curd or milk to lunch? You approve every change.</Text>
+        </View>
+        <View style={{ marginTop: 6 }}><Button label="Hide demo figures" secondary onPress={() => setDemo(false)} /></View>
+      </>
+    );
+  }
   return (
     <View style={{ ...card, borderRadius: 24, padding: 16, marginTop: 14 }}>
       <Title right="Daily value">Daily average, last 7 days</Title>
@@ -112,6 +156,7 @@ function Nutrients() {
         </View>
       ))}
       <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>We do not have these figures from your meals yet, so none are shown. Nothing is guessed.</Text>
+      <Button label="Show demo figures" secondary onPress={() => setDemo(true)} />
     </View>
   );
 }

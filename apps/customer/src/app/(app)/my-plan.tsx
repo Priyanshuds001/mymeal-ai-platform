@@ -153,9 +153,9 @@ export default function MyPlan() {
               </View>
             </View>
             {latest ? <Text style={{ fontSize: 12, color: colors.muted }}>{`Your request: ${decisionLine(latest.status)}`}</Text> : null}
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ flex: 1 }}><Button label="View weekly plan" onPress={() => router.push("/plan")} /></View>
-              <View style={{ flex: 1 }}><Button label="Request a change" secondary disabled={latest?.status === "open"} onPress={() => { setAsking((a) => !a); setMessage(null); }} /></View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10 }}>
+              <View style={{ flexGrow: 1, flexBasis: 140 }}><Button label="View weekly plan" onPress={() => router.push("/plan")} /></View>
+              <View style={{ flexGrow: 1, flexBasis: 140 }}><Button label="Request a change" secondary disabled={latest?.status === "open"} onPress={() => { setAsking((a) => !a); setMessage(null); }} /></View>
             </View>
             {asking ? (
               <View style={{ gap: 8 }}>
