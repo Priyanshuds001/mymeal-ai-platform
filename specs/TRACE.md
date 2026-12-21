@@ -88,3 +88,16 @@ Still open for part 2: the Supabase adapter (needs your keys), Home next-meal ca
 
 Last run: `npx vitest run` 38 files, 584 tests pass; `tsc` clean. `admin_cooks.test.sql` passed 73 assertions on the project after migrations 0013 and 0014 (0014 fixed a clash error code found by the test).
 Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active()` policy), AC-ADM-11, 17 and the screens, the clash warnings for leave, availability and area (rules only, not in the database), `change_requests` decisions. Part A screens and the Supabase adapter wait for your keys, as in 003 and 004.
+
+### Spec 007 (admin operations), part B: oversight (rules and database)
+| AC | Test or check |
+|---|---|
+| AC-ADM-22, 23 (today's board, late and no show, visits without a cook) | `lib/admin/board.test.ts` (10) |
+| AC-ADM-24, 25 (customer search, profile without health, pause or cancel service) | `lib/admin/customers.test.ts`; `db/tests/admin_oversight.test.sql` (`set_service`) |
+| AC-ADM-26 (reveal health with a reason, audited, no values in the log) | `customers.test.ts`; `admin_oversight.test.sql` (`reveal_health`) |
+| AC-ADM-28, 29 (complaints queue, clock from type, actions) | `lib/admin/complaints.test.ts` (12); `admin_oversight.test.sql` |
+| AC-ADM-30 (suspend and reinstate a cook, visits flagged) | `complaints.test.ts`; `admin_oversight.test.sql` |
+| AC-ADM-31..33 (safety log, audit log: who reads, nobody edits) | `lib/admin/logs.test.ts`; `admin_oversight.test.sql` (policies, append-only) |
+
+Last run: `lib/admin` and `lib/auth` suites pass. `admin_oversight.test.sql` passed 59 assertions on the project after migration 0015.
+Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is a screen check. Screens and the Supabase adapter wait for your keys. `auth.test.sql`, `rls.test.sql` and the security advisor were not re-run after 0013 to 0015.
