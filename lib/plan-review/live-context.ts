@@ -14,13 +14,17 @@ export type { LiveContext } from "./context-from-client";
 export async function liveContext(): Promise<LiveContext> {
   const me = await requireCustomer();
   const client = await userClient();
-  const offerSwaps: OfferSwaps = async (...args) => {
+  return planContextFrom({ db: planDbFrom(client), userId: me.id, offerSwaps: serverOfferSwaps(me.id) });
+}
+
+/** Writes swap offers with the server key. Used by the web pages and by the phone's server route; a missing key means "try again". */
+export function serverOfferSwaps(userId: string): OfferSwaps {
+  return async (...args) => {
     try {
-      const s = createSupabasePlanStore({ db: planDbFrom(adminClient()), ingredients: sampleIngredients, actorId: me.id });
+      const s = createSupabasePlanStore({ db: planDbFrom(adminClient()), ingredients: sampleIngredients, actorId: userId });
       return await s.offerSwaps(...args);
     } catch {
       return { ok: false, error: "save_failed" };
     }
   };
-  return planContextFrom({ db: planDbFrom(client), userId: me.id, offerSwaps });
 }

@@ -8,6 +8,7 @@ const LIB = path.join(ROOT, "lib");
 /** Files that only the web app may use: they read cookies, redirect with Next.js, or hold the service-role key. */
 const WEB_ONLY = new Set([
   "auth/current-user.ts",
+  "auth/token-customer.ts",
   "supabase/server.ts",
   "supabase/admin.ts",
   "supabase/bearer-client.ts",

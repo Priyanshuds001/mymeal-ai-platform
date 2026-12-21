@@ -1,0 +1,92 @@
+import { Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { planWords } from "@core/plan-review/error-words";
+import type { PortionSize } from "@core/plan-review/swap";
+import { Button, card, Loading, Notice, Screen } from "../../../components";
+import { swapOffersOnServer, type SwapOffersResult } from "../../../api";
+import { loadPlan, NO_PLAN, useRunner } from "../../../plan-data";
+import { useLoad } from "../../../useLoad";
+import { colors, ui } from "../../../theme";
+
+const SIZES: PortionSize[] = ["smaller", "normal", "larger"];
+const cap = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
+
+/** The plan, the meal asked for, and (unless it is skipped) the server's checked alternatives for it. */
+async function loadMeal(key: string) {
+  const { ctx, view } = await loadPlan();
+  const meal = view?.days.flatMap((d) => d.meals).find((m) => m.key === key) ?? null;
+  const offers: SwapOffersResult | null = meal && !meal.skipped ? await swapOffersOnServer(key) : null;
+  return { ctx, meal, offers };
+}
+
+function offersWords(o: SwapOffersResult): string | null {
+  if (o.status === "ok") return null;
+  if (o.status === "refused") return o.message;
+  if (o.status === "sign_in" || o.status === "forbidden") return "Please sign in again.";
+  return "We could not prepare swaps just now. Please try again in a minute.";
+}
+
+/** AC-NAT-07: swap a dish for a checked alternative, or change one person's portion. The database re-checks every choice (AC-NAT-09). */
+export default function Meal() {
+  const { key } = useLocalSearchParams<{ key: string }>();
+  const { data, error, loading, reload } = useLoad(() => loadMeal(String(key)));
+  const { message, busy, run } = useRunner(reload);
+
+  const swap = (offerId: string) =>
+    run(async () => {
+      if (!data) return { kind: "error", text: NO_PLAN };
+      const r = await data.ctx.actions.chooseSwap(offerId);
+      if (!r.ok) return { kind: "error", text: planWords(r.error) };
+      return { kind: "notice", text: "Meal swapped." };
+    });
+
+  const portion = (personId: string, size: PortionSize) =>
+    run(async () => {
+      if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
+      const r = await data.ctx.actions.setPortion(data.ctx.planId, String(key), personId, size);
+      if (!r.ok) return { kind: "error", text: planWords(r.error) };
+      return { kind: "notice", text: "Portion changed." };
+    });
+
+  const meal = data?.meal ?? null;
+  const offers = data?.offers ?? null;
+  const offersError = offers ? offersWords(offers) : null;
+  const options = offers?.status === "ok" ? offers.options : [];
+  return (
+    <Screen title={meal?.name ?? "Meal"} subtitle={meal?.eaters.map((e) => `${e.name} ${Math.round(e.portion * 10) / 10}×`).join(" · ")} back={{ href: "/plan", label: "Your week" }}>
+      {loading && !data ? <Loading /> : null}
+      {error ? <Notice kind="error" text={error} /> : null}
+      {message ? <Notice kind={message.kind} text={message.text} /> : null}
+      {data && !meal ? <Text style={ui.body}>We could not find that meal.</Text> : null}
+      {meal?.skipped ? <Text style={ui.body}>{planWords("meal_skipped")}</Text> : null}
+      {meal && !meal.skipped ? (
+        <>
+          <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: "700", color: colors.text, marginTop: 24 }}>Swap this dish</Text>
+          {offersError ? <Text style={ui.body}>{offersError}</Text> : null}
+          {offers?.status === "ok" && options.length === 0 ? <Text style={ui.body}>We could not find a safe alternative, so this dish stays.</Text> : null}
+          {options.map((o) => (
+            <View key={o.offerId} style={card}>
+              <Text style={{ fontSize: 18, fontWeight: "600", color: colors.text }}>{o.name}</Text>
+              <Text style={ui.body}>{o.perPerson.map((p) => `${p.name} ${p.kcal} kcal`).join(" · ")}</Text>
+              <Button label={`Use ${o.name}`} disabled={busy} onPress={() => void swap(o.offerId)} />
+            </View>
+          ))}
+        </>
+      ) : null}
+      {meal?.canChange ? (
+        <>
+          <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: "700", color: colors.text, marginTop: 32 }}>Portion size</Text>
+          {meal.eaters.map((e) => (
+            <View key={e.personId} style={card}>
+              <Text style={{ fontSize: 16, fontWeight: "600", color: colors.text }}>{e.name} ({Math.round(e.portion * 10) / 10}×)</Text>
+              {SIZES.map((s) => (
+                <Button key={s} label={`${cap(s)} portion for ${e.name}`} secondary disabled={busy} onPress={() => void portion(e.personId, s)} />
+              ))}
+            </View>
+          ))}
+        </>
+      ) : null}
+      {meal && !meal.canChange && !meal.skipped && meal.lockedReason ? <Text style={ui.body}>{meal.lockedReason}</Text> : null}
+    </Screen>
+  );
+}

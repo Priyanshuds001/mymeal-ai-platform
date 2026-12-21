@@ -3,10 +3,12 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { Link } from "expo-router";
 import { colors, ui } from "./theme";
 
-export function Screen({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+/** `back` says where the arrow at the top goes; the default is Home. */
+export function Screen({ title, subtitle, back, children }: { title: string; subtitle?: string; back?: { href: string; label: string }; children: ReactNode }) {
+  const b = back ?? { href: "/", label: "Home" };
   return (
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48, backgroundColor: colors.page, flexGrow: 1 }}>
-      <Link href="/" accessibilityLabel="Back to home" style={{ color: colors.brandDark, fontSize: 16, paddingVertical: 8 }}>← Home</Link>
+      <Link href={b.href as never} accessibilityLabel={`Back to ${b.label}`} style={{ color: colors.brandDark, fontSize: 16, paddingVertical: 8 }}>← {b.label}</Link>
       <Text accessibilityRole="header" style={ui.title}>{title}</Text>
       {subtitle ? <Text style={ui.body}>{subtitle}</Text> : null}
       {children}

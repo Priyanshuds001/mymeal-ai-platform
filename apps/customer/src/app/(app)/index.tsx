@@ -14,6 +14,7 @@ export default function Home() {
         <Text style={ui.title}>Welcome</Text>
         <Text style={ui.body}>Your household and your meal plan.</Text>
         <Button label="Your household" onPress={() => router.push("/household")} />
+        <Button label="Today's meals" onPress={() => router.push("/today")} />
         <Button label="Your week" onPress={() => router.push("/plan")} secondary />
         <Button label="Sign out" onPress={() => void signOut()} secondary />
       </View>
