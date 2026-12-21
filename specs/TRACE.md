@@ -133,3 +133,16 @@ Not covered: the signed-in flow end to end (needs a test user and the service-ro
 
 Last run: full suite 791 tests, `tsc` clean. The "Make my plan" button on `/plan` calls `generateMyPlan` (`lib/plan-review/generate-live.ts`), which is wiring and has no unit test of its own; it needs the service-role key and a signed-in user to run for real.
 Not covered: the engine is still the rule-based one (005b adds the language-model adapter); a rejected plan reaches staff only as a `validation_log` row (no review-queue table or screen yet: FR-ADM-18); the start date rule and in-process lock are single-server (the `findPlan` check is the cross-server guard, not a database constraint).
+
+### Spec 012-A: native apps foundation (AC-NAT-01 to 06)
+| AC | Test or check |
+|---|---|
+| AC-NAT-01 (shared rules import no React, Next.js or server Supabase code) | `lib/shared-core.test.ts` (scans every non-test file in `lib/` except a listed set of web-only files: no react, next, `@supabase/ssr`, server or admin client, or `current-user`; `@supabase/supabase-js` only as a type; no service-role name). The full suite (817) passes unchanged |
+| AC-NAT-02 (session in secure storage, survives closing) | `lib/auth/secure-session-storage.test.ts` (8): long sessions split under the 2 KB limit and rebuilt, multi-byte text, stale pieces dropped, odd key characters. The app wires it as Supabase's `storage` in `apps/customer/src/supabase.ts`. Not yet run on a real phone |
+| AC-NAT-04 (no service-role key in the app) | `lib/shared-core.test.ts` (scans `apps/customer`: no service-role text in any source, config or env file; `.env` files are git-ignored); `lib/supabase/native-env.test.ts` (6): only the address and publishable key, refuses a service-role-looking `EXPO_PUBLIC_` setting without echoing it. The Android bundle had no `SUPABASE_SERVICE_ROLE_KEY` text |
+| AC-NAT-05, 06 (signed-out and wrong-role people are kept out) | `lib/auth/native-guard.test.ts` (5) on top of `decideAccess`; `apps/customer/src/app/(app)/_layout.tsx` applies it to every screen in the group. Not yet run on a real phone |
+| AC-NAT-03 (cook PIN sign-in) | Not built here: it belongs to the cook app (012-C) |
+
+Last run: full suite 817 tests, root `tsc` clean, `apps/customer` `tsc` clean, and `expo export --platform android` bundled 1,192 modules, so Metro resolves the shared rules through `@core/*`.
+Changes from the spec as written: (1) the shared rules stay in `lib/` instead of moving to `packages/core` (moving about 50 imports gained nothing; the boundary is enforced by the test instead); (2) the Customer app has the same development email and password sign-in as the web app until the SMS provider exists (AC-PLN-42 still gates it: development builds with `EXPO_PUBLIC_DEV_SIGN_IN=1` only); (3) `apps/web` was not created: the Next.js app stays at the repository root.
+Not covered: sign-in on a real phone or emulator (needs Expo Go and your test user), phone-code and Google sign-in (need the SMS provider and OAuth client IDs), and the `npm audit` notes in the Expo build tooling (three moderate findings; the suggested fix would downgrade Expo).
