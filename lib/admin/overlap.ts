@@ -1,0 +1,30 @@
+import { parseIsoDate, weekdayIndex } from "../onboarding/dates";
+import type { Assignment, Cook, Window } from "./types";
+import { LIVE } from "./types";
+
+/** Date ranges overlap when each starts on or before the other ends; an open end (null) never ends. */
+export function datesOverlap(a: { start: string; end: string | null }, b: { start: string; end: string | null }): boolean {
+  return (a.end === null || b.start <= a.end) && (b.end === null || a.start <= b.end);
+}
+
+export const windowsOverlap = (a: Window, b: Window): boolean => a.start < b.end && b.start < a.end;
+export const windowCovers = (outer: Window, inner: Window): boolean => outer.start <= inner.start && inner.end <= outer.end;
+
+/** A live assignment that runs on `date`. */
+export function isLiveOn(a: Assignment, date: string): boolean {
+  return LIVE.includes(a.status) && a.startDate <= date && (a.endDate === null || date <= a.endDate);
+}
+
+/** Weekday 0 (Monday) to 6 for a YYYY-MM-DD date, or null for a bad date. */
+export function weekdayOf(date: string): number | null {
+  const d = parseIsoDate(date);
+  return d ? weekdayIndex(d) : null;
+}
+
+/** Is the cook free for `window` on `date`: inside their availability, not on leave, and not already booked then. */
+export function cookFreeOn(cook: Cook, live: Assignment[], date: string, window: Window): boolean {
+  const weekday = weekdayOf(date);
+  if (weekday === null || cook.leaveDates.includes(date)) return false;
+  if (!cook.availability.some((s) => s.weekday === weekday && windowCovers(s, window))) return false;
+  return !live.some((a) => a.cookId === cook.id && isLiveOn(a, date) && windowsOverlap(a.window, window));
+}

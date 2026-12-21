@@ -16,6 +16,12 @@ const MATRIX: Record<Action, string[]> = {
   payments: ["super_admin", "operations", "support"],
   ai_config: ["super_admin"],
   ai_monitoring: ["super_admin", "ai_quality"],
+  // added by spec 007 (AC-ADM-01 and the approved `reveal_health` default)
+  review_cooks: ["super_admin", "operations"],
+  manage_complaints: ["super_admin", "operations", "support"],
+  view_safety_log: ["super_admin", "ai_quality"],
+  view_audit_log: ["super_admin"],
+  reveal_health: ["super_admin", "operations"],
 };
 
 const WHO: { label: string; role: Role; adminRole: AdminRole | null }[] = [

@@ -21,6 +21,7 @@ Status words: `Draft` · `Approved` · `Built` · `Changed`.
 - `features/004-onboarding-household` four-step onboarding, household members, fasting, consent (Built, part 1)
 - `features/006-plan-review` weekly plan, swaps, skip and pause, confirm week, review of flagged plans (Built, part 1)
 - `features/005-ai-engine-and-plan-generation` engine interface, plan generator, rule-based engine (Built)
+- `features/007-admin-operations` cook verification, assign a cook, today board, customers, complaints, safety and audit logs, team, homes (Approved)
 - `reference/srs.txt` SRS text; `reference/design-screens.md` text of all 106 design screens
 - `TRACE.md` acceptance criteria to tests
 - `roadmap.md` the rest of P1, in build order
