@@ -1,0 +1,166 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Ingredient } from "../domain/types";
+import { mapDbError, type DbErrorCode } from "./db-errors";
+import { fromRows, type LoadedPlan, type PlanRows } from "./from-rows";
+import type { SwapOption } from "./swap";
+import type { Pause, ReviewDecision } from "./types";
+
+/**
+ * Plan review on Supabase (spec 006 part 2b). One method is one database call; the database functions (migrations 0010-0012)
+ * stay the final authority and refuse what the rules refuse. A refusal comes back as an error code, never as database text.
+ *
+ * `PlanDb` is the small slice of the Supabase client this needs, so tests can fake it and the real client is wrapped in `planDbFrom`.
+ */
+type Row = Record<string, unknown>;
+type Result<T> = Promise<{ data: T | null; error: { message: string } | null }>;
+
+export interface PlanDb {
+  rpc(fn: string, args: Record<string, unknown>): Result<unknown>;
+  /** `where`: a value means equals, an array means "is one of". */
+  select(table: string, where?: Record<string, string | string[]>, order?: { column: string; ascending: boolean }): Result<Row[]>;
+  insert(table: string, rows: Row[]): Result<Row[]>;
+}
+
+export function planDbFrom(client: Pick<SupabaseClient, "from" | "rpc">): PlanDb {
+  return {
+    rpc: async (fn, args) => {
+      const r = await client.rpc(fn, args);
+      return { data: r.data, error: r.error };
+    },
+    select: async (table, where = {}, order) => {
+      let q = client.from(table).select("*");
+      for (const [k, v] of Object.entries(where)) q = Array.isArray(v) ? q.in(k, v) : q.eq(k, v);
+      if (order) q = q.order(order.column, { ascending: order.ascending });
+      const r = await q;
+      return { data: r.data as Row[] | null, error: r.error };
+    },
+    insert: async (table, rows) => {
+      const r = await client.from(table).insert(rows).select();
+      return { data: r.data as Row[] | null, error: r.error };
+    },
+  };
+}
+
+export type StoreResult<T = object> = ({ ok: true } & T) | { ok: false; error: DbErrorCode };
+
+export interface PlanStoreDeps {
+  db: PlanDb;
+  ingredients: Record<string, Ingredient>;
+  /** The signed-in person (from the session, never from a form). */
+  actorId: string;
+}
+
+export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreDeps) {
+  async function call(fn: string, args: Record<string, unknown>): Promise<StoreResult> {
+    try {
+      const { error } = await db.rpc(fn, args);
+      return error ? { ok: false, error: mapDbError(error) } : { ok: true };
+    } catch {
+      return { ok: false, error: "save_failed" };
+    }
+  }
+
+  const rows = async (table: string, where: Record<string, string | string[]>, order?: { column: string; ascending: boolean }): Promise<Row[]> => {
+    if (Object.values(where).some((v) => Array.isArray(v) && v.length === 0)) return [];
+    const { data, error } = await db.select(table, where, order);
+    if (error) throw new Error(`could not read ${table}`);
+    return data ?? [];
+  };
+
+  return {
+    /** A plan that is missing, not yours (row-level security shows nothing) or cannot be read gives null. */
+    async load(planId: string): Promise<LoadedPlan | null> {
+      try {
+        const [plan] = await rows("meal_plans", { id: planId });
+        if (!plan) return null;
+        const meals = await rows("meals", { plan_id: planId });
+        const recipeIds = [...new Set(meals.map((m) => m.recipe_id as string | null).filter((x): x is string => !!x))];
+        const eaters = await rows("meal_eaters", { meal_id: meals.map((m) => m.id as string) });
+        const profileIds = [...new Set(eaters.map((e) => e.profile_id as string))];
+        const [recipes, recipeLines, profiles, allergies, reviews, consent] = await Promise.all([
+          rows("recipes", { id: recipeIds }),
+          rows("recipe_ingredients", { recipe_id: recipeIds }),
+          rows("health_profiles", { id: profileIds }),
+          rows("allergies", { profile_id: profileIds }),
+          rows("dietitian_reviews", { plan_id: planId }, { column: "created_at", ascending: true }),
+          rows("consent_records", { profile_id: profileIds }),
+        ]);
+        const latest = new Map<string, { seq: number; action: string }>();
+        for (const c of consent) {
+          const id = c.profile_id as string;
+          const seq = Number(c.seq);
+          if (!latest.has(id) || latest.get(id)!.seq < seq) latest.set(id, { seq, action: c.action as string });
+        }
+        const found: PlanRows = {
+          plan: plan as unknown as PlanRows["plan"],
+          meals: meals as unknown as PlanRows["meals"],
+          recipes: recipes as unknown as PlanRows["recipes"],
+          recipeLines: recipeLines as unknown as PlanRows["recipeLines"],
+          eaters: eaters as unknown as PlanRows["eaters"],
+          profiles: profiles as unknown as PlanRows["profiles"],
+          allergies: allergies as unknown as PlanRows["allergies"],
+          reviews: reviews as unknown as PlanRows["reviews"],
+          consentGiven: [...latest].filter(([, v]) => v.action === "given").map(([id]) => id),
+        };
+        return fromRows(found, ingredients);
+      } catch {
+        return null;
+      }
+    },
+
+    async pauses(householdId: string): Promise<Pause[]> {
+      const list = await rows("service_pauses", { household_id: householdId });
+      return list.filter((p) => !p.cancelled_at).map((p) => ({ id: p.id as string, start: p.start_date as string, end: p.end_date as string }));
+    },
+
+    confirm: (planId: string) => call("confirm_plan", { p_plan: planId }),
+    skipMeal: (mealId: string) => call("skip_meal", { p_meal: mealId }),
+    pause: (householdId: string, start: string, end: string) => call("pause_service", { p_household: householdId, p_start: start, p_end: end }),
+    endPause: (pauseId: string, newEnd: string | null) => call("end_pause", { p_pause: pauseId, p_new_end: newEnd }),
+    chooseSwap: (offerId: string) => call("choose_swap", { p_offer: offerId }),
+    setPortion: (mealId: string, profileId: string, portion: number) => call("set_portion", { p_meal: mealId, p_profile: profileId, p_portion: portion }),
+
+    /** AC-PLN-36: one row. The reviewer's time is set by the database (migration 0012); the plan version they saw is checked there. */
+    async recordReview(planId: string, review: { decision: ReviewDecision; notes?: string; seenChangeAt: string | null }): Promise<StoreResult> {
+      try {
+        const { error } = await db.insert("dietitian_reviews", [
+          { plan_id: planId, reviewer_id: actorId, decision: review.decision, notes: review.notes ?? null, reviewed_change_at: review.seenChangeAt },
+        ]);
+        return error ? { ok: false, error: mapDbError(error) } : { ok: true };
+      } catch {
+        return { ok: false, error: "save_failed" };
+      }
+    },
+
+    /**
+     * AC-PLN-38. Server side, with the admin client: each option the safety core already passed becomes a recipe, its ingredient lines and one
+     * offer. The customer gets only offer ids back, and `choose_swap` accepts nothing else.
+     */
+    async offerSwaps(mealId: string, options: Pick<SwapOption, "meal">[]): Promise<StoreResult<{ offers: { index: number; offerId: string }[] }>> {
+      const offers: { index: number; offerId: string }[] = [];
+      try {
+        for (const [index, { meal }] of options.entries()) {
+          const recipe = await db.insert("recipes", [
+            {
+              name: meal.name, method: meal.method, prep_minutes: meal.prepMinutes, oil_level: meal.oilLevel, spice: meal.spice,
+              packed: meal.packed, engine_version: meal.engineVersion, prompt_version: meal.promptVersion,
+            },
+          ]);
+          const recipeId = recipe.data?.[0]?.id as string | undefined;
+          if (recipe.error || !recipeId) return { ok: false, error: "save_failed" };
+          const lines = await db.insert("recipe_ingredients", meal.lines.map((l) => ({ recipe_id: recipeId, ingredient_id: l.ingredientId, grams: l.grams })));
+          if (lines.error) return { ok: false, error: "save_failed" };
+          const offer = await db.insert("swap_offers", [{ meal_id: mealId, recipe_id: recipeId, portions: meal.portions }]);
+          const offerId = offer.data?.[0]?.id as string | undefined;
+          if (offer.error || !offerId) return { ok: false, error: "save_failed" };
+          offers.push({ index, offerId });
+        }
+        return { ok: true, offers };
+      } catch {
+        return { ok: false, error: "save_failed" };
+      }
+    },
+  };
+}
+
+export type SupabasePlanStore = ReturnType<typeof createSupabasePlanStore>;
