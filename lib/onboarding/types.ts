@@ -1,0 +1,79 @@
+import type { Activity, Diet, FastingType, Severity, Sex } from "../domain/types";
+import type { MealSlot, OilLevel, Spice } from "../ai/types";
+
+export type Relation = "self" | "spouse" | "child" | "parent" | "other";
+/** `healthy_growth` is for people under 18 and is planned as "maintain" (AC-ONB-17). */
+export type OnboardingGoal = "lose" | "maintain" | "gain" | "healthy_growth";
+export type Pace = "gentle" | "steady" | "faster";
+export type VisitWindow = "morning" | "afternoon" | "evening" | "any";
+export type FastingRule =
+  | { kind: "date"; onDate: string; type: FastingType; rockSalt?: boolean }
+  | { kind: "weekday"; weekday: number; type: FastingType; rockSalt?: boolean }
+  | { kind: "festival"; festival: string; type: FastingType; rockSalt?: boolean };
+
+/** Everything the customer has told us about one person. Only the first four fields are always present. */
+export interface MemberAnswers {
+  id: string;
+  name: string;
+  isAccountHolder: boolean;
+  relation: Relation;
+  sex?: Sex;
+  /** YYYY-MM-DD. Age in years may be given instead. */
+  birthDate?: string;
+  ageYears?: number;
+  heightCm?: number;
+  weightKg?: number;
+  targetWeightKg?: number;
+  goal?: OnboardingGoal;
+  pace?: Pace;
+  activity?: Activity;
+  diet?: Diet;
+  allergiesDeclared?: boolean;
+  allergies?: { allergen: string; severity: Severity }[];
+  /** Typed allergies the lists could not map; an admin maps them (AC-ONB-13). */
+  typedAllergies?: string[];
+  conditionsDeclared?: boolean;
+  conditions?: string[];
+  typedConditions?: string[];
+  medicines?: string[];
+  pregnant?: boolean;
+  breastfeeding?: boolean;
+  packedLunch?: boolean;
+  fasting?: FastingRule[];
+  /** Derived from the consent records on every read; never trusted from input. */
+  consentGiven?: boolean;
+}
+
+export interface HouseholdAnswers {
+  id: string;
+  mealsWanted: MealSlot[];
+  visitWindows: VisitWindow[];
+  cuisines: string[];
+  members: MemberAnswers[];
+  dislikes?: string[];
+  spice?: Spice;
+  oil?: OilLevel;
+  weeklyBudgetInr?: number | null;
+  equipment?: string[];
+}
+
+export interface ConsentRecord {
+  householdId: string;
+  memberId: string;
+  action: "given" | "withdrawn";
+  version: string;
+  purpose: "plan_meals";
+  at: string;
+}
+
+/** A change log entry: which field changed, never its value (AC-ONB-27). */
+export interface ChangeRecord {
+  householdId: string;
+  memberId: string;
+  field: string;
+  effect: "now" | "next_plan";
+  kind: "health" | "profile";
+  at: string;
+}
+
+export type StepResult = { ok: true } | { ok: false; errors: Record<string, string> };

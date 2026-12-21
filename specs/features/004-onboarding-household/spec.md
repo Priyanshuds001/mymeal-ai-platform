@@ -1,5 +1,5 @@
 # 004 Onboarding and household
-Status: Draft (awaiting your review)
+Status: Built (part 1: rules and database). Part 2 (screens, Supabase adapter) waits for the project keys.
 Covers: FR-CUS-02, FR-CUS-03, FR-CUS-14, FR-CUS-15, FR-CUS-16, FR-CUS-17, FR-CUS-18, FR-ADM-24, FR-ADM-25, NFR-01 (consent half),
 NFR-03 (changes to health data), SAF-12 (typed allergies and conditions). Builds on 001 (`calculateTargets`, `requiresDietitianReview`),
 002 (tables and row-level security), 003 (who is signed in) and 005 (`HouseholdDraft`, `checkInputs`).
@@ -97,3 +97,20 @@ screens and Supabase calls come in a second part, because they need your keys (s
 - Age limits: accounts for people under 18 are managed by an adult account holder. Account holders must be 18 or older. Default as stated.
 - Children and "healthy growth" goal: 001 treats under 18 as a medical flag; the calorie formula for children is not tuned. A dietitian reviews every child plan, so this is safe, but the numbers may need your dietitian's input before launch.
 - Where the cook-visit window is stored: `food_preferences.visit_windows` (already in the schema).
+
+
+## Review follow-ups
+Three ECC reviews (TypeScript, database, healthcare) ran on part 1.
+
+Fixed: prototype-key lookups; health data reaching the planner without consent; allowlist and shape checks for saved answers; customers confirming their own typed allergy (now clinical staff only, from a fixed tag list, migration 0009); home notes visible to cooks, support and ai_quality (moved to `household_preferences`); consent and withdrawal logging; server-set evidence timestamps; range and age checks.
+
+Deferred, each needing a decision or later work:
+- Medicines are collected but not used by the planner; they should send the plan to a dietitian.
+- DPDP consent for other adults and for minors (guardian) needs legal review; the consent text `v0-placeholder` must not ship.
+- No minimum age yet; children's targets use adult formulas and should stay hidden until a dietitian confirms.
+- "Lose" or "Faster" while pregnant or breastfeeding is not refused; fast weight gain is not flagged.
+- Festival fasts are dropped until the planner reads `fasting_calendar`.
+- Lost updates and the consent race need the part-2 adapter (one transaction, version column, change log in the same transaction).
+- Customers can still forge `profile_changes` rows; admin editing of allergies, conditions and fasting is not built.
+- Withdrawing consent does not yet stop existing plans or cook views (specs 006, 008).
+- Retention and erasure plan for append-only rows; legacy `consent_at` columns.
