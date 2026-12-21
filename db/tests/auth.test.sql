@@ -261,7 +261,11 @@ BEGIN
       ('manage_team', 'super_admin'), ('assign_cooks', 'super_admin,operations'), ('manage_cooks', 'super_admin,operations'),
       ('view_customers', 'super_admin,operations,support'), ('read_health', 'super_admin,ai_quality,dietitian'),
       ('whatsapp', 'super_admin,operations,support'), ('payments', 'super_admin,operations,support'),
-      ('ai_config', 'super_admin'), ('ai_monitoring', 'super_admin,ai_quality')) a(action, allowed) LOOP
+      ('ai_config', 'super_admin'), ('ai_monitoring', 'super_admin,ai_quality'),
+      -- added by spec 007 (migration 0013)
+      ('review_cooks', 'super_admin,operations'), ('manage_complaints', 'super_admin,operations,support'),
+      ('view_safety_log', 'super_admin,ai_quality'), ('view_audit_log', 'super_admin'),
+      ('reveal_health', 'super_admin,operations')) a(action, allowed) LOOP
     FOR who IN SELECT * FROM (VALUES ('super_admin', boss), ('operations', ops), ('support', sup), ('ai_quality', ai), ('dietitian', diet), ('customer', c1), ('cook', cookU)) v(label, id) LOOP
       want := who.label = ANY (string_to_array(rec.allowed, ','));
       PERFORM set_config('request.jwt.claims', json_build_object('sub', who.id, 'role', 'authenticated')::text, true);
