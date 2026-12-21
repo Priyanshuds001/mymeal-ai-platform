@@ -38,4 +38,4 @@ export const startCheckoutOnServer = (kind: string): Promise<CheckoutResult> => 
 export const makePlanOnServer = (): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", {}) as Promise<MakePlanResult>;
 
 /** AC-NAT-07: the checked alternatives for one meal. Choosing one is done on the phone as the customer; the database re-checks it. */
-export const swapOffersOnServer = (key: string): Promise<SwapOffersResult> => callServer<SwapOffersResult>("/api/plan/swaps", { key }) as Promise<SwapOffersResult>;
+export const swapOffersOnServer = (key: string, planId?: string): Promise<SwapOffersResult> => callServer<SwapOffersResult>("/api/plan/swaps", { key, planId }) as Promise<SwapOffersResult>;

@@ -58,6 +58,48 @@ describe("the plan the person is looking at (AC-NAT-07)", () => {
     expect(q.where?.status).not.toContain("rejected");
   });
 
+  it("takes the newest plan by default, even when an older one is running today", async () => {
+    const { db } = fakeDb({
+      households: [{ id: "h1" }],
+      meal_plans: [{ id: "next", status: "validated", start_date: "2999-01-01", end_date: "2999-01-07" }, { id: "running", status: "in_progress", start_date: "2000-01-01", end_date: "2999-12-31" }],
+      service_pauses: [],
+    });
+    const ctx = await planContextFrom({ db, userId: "u1", offerSwaps });
+    expect(ctx.planId).toBe("next");
+  });
+
+  it("with which: current, takes the plan running today, not next week's", async () => {
+    const { db } = fakeDb({
+      households: [{ id: "h1" }],
+      meal_plans: [{ id: "next", status: "validated", start_date: "2999-01-01", end_date: "2999-01-07" }, { id: "running", status: "in_progress", start_date: "2000-01-01", end_date: "2999-12-31" }],
+      service_pauses: [],
+    });
+    const ctx = await planContextFrom({ db, userId: "u1", offerSwaps, which: "current" }).catch(() => undefined);
+    expect(ctx?.planId).toBe("running");
+  });
+
+  it("with which: current and nothing running, falls back to the newest plan", async () => {
+    const { db } = fakeDb({
+      households: [{ id: "h1" }],
+      meal_plans: [{ id: "next", status: "validated", start_date: "2999-01-01", end_date: "2999-01-07" }],
+      service_pauses: [],
+    });
+    const ctx = await planContextFrom({ db, userId: "u1", offerSwaps, which: "current" }).catch(() => undefined);
+    expect(ctx?.planId).toBe("next");
+  });
+
+  it("with a plan id, takes that plan; an id that is not this household's open plans is ignored", async () => {
+    const tables = {
+      households: [{ id: "h1" }],
+      meal_plans: [{ id: "next", status: "validated", start_date: "2999-01-01", end_date: "2999-01-07" }, { id: "running", status: "in_progress", start_date: "2000-01-01", end_date: "2999-12-31" }],
+      service_pauses: [],
+    };
+    const named = await planContextFrom({ db: fakeDb(tables).db, userId: "u1", offerSwaps, planId: "running" });
+    expect(named.planId).toBe("running");
+    const stranger = await planContextFrom({ db: fakeDb(tables).db, userId: "u1", offerSwaps, planId: "someone-elses" });
+    expect(stranger.planId).toBe("next");
+  });
+
   it("gives the actions and a clock", async () => {
     const { db } = fakeDb({ households: [] });
     const ctx = await planContextFrom({ db, userId: "u1", offerSwaps });

@@ -43,6 +43,18 @@ export default function Groceries() {
 
   return (
     <Screen title="Groceries" header="bar" back={{ href: "/", label: "Home" }}
+      footer={list ? (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{list.view.leftLine}</Text>
+        <Text style={{ fontSize: 12, color: colors.muted }}>Your cook is told what is ready</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Send list to cook" accessibilityState={{ disabled: busy || !list.view.anyReady }} disabled={busy || !list.view.anyReady} onPress={() => void send()}
+        style={{ height: 52, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", opacity: busy || !list.view.anyReady ? 0.45 : 1 }}>
+        <Text style={{ fontSize: 14, fontWeight: "700", color: "#fff" }}>Send list to cook</Text>
+      </Pressable>
+    </View>
+      ) : undefined}
       right={<Link href={"/pantry" as never} asChild><Pressable accessibilityRole="button" accessibilityLabel="Pantry" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}><Icon name="bag" size={20} /></Pressable></Link>}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
@@ -121,16 +133,6 @@ export default function Groceries() {
             </View>
           ) : null}
 
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 16 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{list.view.leftLine}</Text>
-              <Text style={{ fontSize: 12, color: colors.muted }}>Your cook is told what is ready</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Send list to cook" accessibilityState={{ disabled: busy || !list.view.anyReady }} disabled={busy || !list.view.anyReady} onPress={() => void send()}
-              style={{ height: 52, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", opacity: busy || !list.view.anyReady ? 0.45 : 1 }}>
-              <Text style={{ fontSize: 14, fontWeight: "700", color: "#fff" }}>Send list to cook</Text>
-            </Pressable>
-          </View>
         </>
       ) : null}
     </Screen>

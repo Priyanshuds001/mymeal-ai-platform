@@ -29,6 +29,8 @@ export interface PersonDay {
   personId: string;
   name: string;
   goalKcal: number;
+  /** The person's daily macro goals in grams, for the Home rings. */
+  goals: { proteinG: number; carbsG: number; fatG: number };
   intake: DayIntake;
 }
 
@@ -36,7 +38,7 @@ const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 /** Today's meals with what was served, confirmed and rated, read as the signed-in customer (row-level security applies). */
 export async function loadDay() {
-  const base = await loadPlan();
+  const base = await loadPlan("current");
   const loaded = base.ctx.loaded;
   const now = base.ctx.now();
   if (!loaded || !base.ctx.planId) return { base, meals: [] as MealState[], people: [] as PersonDay[], date: null as string | null };
@@ -89,6 +91,7 @@ export async function loadDay() {
     personId: p.id,
     name: p.name,
     goalKcal: Math.round(calculateTargets(p).kcal),
+    goals: { proteinG: Math.round(calculateTargets(p).proteinG), carbsG: Math.round(calculateTargets(p).carbsG), fatG: Math.round(calculateTargets(p).fatG) },
     intake: dayIntake(logs, p.id, meals.filter((m) => m.mealId && m.eaters.some((e) => e.personId === p.id)).map((m) => m.mealId!)),
   }));
   return { base, meals, people, date: today.date };

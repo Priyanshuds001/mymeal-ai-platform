@@ -43,9 +43,18 @@ export default function Pantry() {
 
   const rows = pantry ? filterItems(pantry.view.items, filter) : [];
   const allAdded = !!pantry && pantry.view.addable.every((i) => added.has(i.ingredientId));
+  // the bottom button counts only what is not already on the list
+  const toAdd = pantry ? pantry.view.addable.filter((i) => !added.has(i.ingredientId)).length : 0;
+  const addWords = toAdd === 0 ? "All on your list" : `Add ${toAdd} ${toAdd === 1 ? "item" : "items"} to groceries`;
 
   return (
-    <Screen title="Pantry" header="bar" back={{ href: "/groceries", label: "Groceries" }}>
+    <Screen title="Pantry" header="bar" back={{ href: "/groceries", label: "Groceries" }}
+      footer={pantry?.view.addLabel ? (
+      <Pressable accessibilityRole="button" accessibilityLabel={addWords} accessibilityState={{ disabled: busy || allAdded }} disabled={busy || allAdded} onPress={() => void addAll()}
+        style={{ height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, opacity: busy || allAdded ? 0.45 : 1 }}>
+        <Text style={{ fontSize: 15, fontWeight: "700", color: "#fff" }}>{addWords}</Text>
+      </Pressable>
+    ) : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {data?.kind === "no_plan" ? <Notice kind="notice" text="You do not have a home set up yet." /> : null}
@@ -112,13 +121,6 @@ export default function Pantry() {
           ) : null}
 
           <Text style={{ fontSize: 12, color: colors.muted, paddingHorizontal: 6, marginTop: 12 }}>Your cook checks the kitchen at each visit. Low and out items can be added to your grocery list.</Text>
-
-          {pantry.view.addLabel ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={pantry.view.addLabel} accessibilityState={{ disabled: busy || allAdded }} disabled={busy || allAdded} onPress={() => void addAll()}
-              style={{ height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, marginTop: 20, opacity: busy || allAdded ? 0.45 : 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: "700", color: "#fff" }}>{pantry.view.addLabel}</Text>
-            </Pressable>
-          ) : null}
         </>
       ) : null}
     </Screen>

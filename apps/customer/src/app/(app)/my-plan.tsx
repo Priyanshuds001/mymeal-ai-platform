@@ -17,7 +17,7 @@ type Request = { id: string; status: "open" | "approved" | "declined"; reason: s
 async function loadMyPlan() {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("signed_out");
-  const plan = await loadPlan();
+  const plan = await loadPlan("current");
   const holderId = (await onboardingFrom(supabase)).holderId;
   const cook = await supabase.rpc("my_cook");
   if (cook.error) throw new Error("cook_unavailable");

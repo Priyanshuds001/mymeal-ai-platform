@@ -25,6 +25,7 @@ Status words: `Draft` · `Approved` · `Built` · `Changed`.
 - `features/010-subscriptions-and-payments` trial, plans, UPI and card payments, invoices, pause and cancel (Approved)
 - `features/013-customer-account` profile, my plan and cook change request, notifications, fasting day, help, privacy, export and delete (Approved)
 - `features/011-groceries-pantry-family` grocery list, unavailable items and safe swap, Pantry, family page and link (Approved)
+- `features/014-ai-assistant` chat assistant that proposes but never applies, photo questions with estimates, log as an estimate (Approved)
 - `features/007-admin-operations` cook verification, assign a cook, today board, customers, complaints, safety and audit logs, team, homes (Approved)
 - `reference/srs.txt` SRS text; `reference/design-screens.md` text of all 106 design screens
 - `TRACE.md` acceptance criteria to tests

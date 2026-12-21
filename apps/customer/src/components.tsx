@@ -14,17 +14,17 @@ import { Text, TextInput } from "./ui";
  *  - "bar" (Notifications): back button, the title centred, and an action on the right (`right`).
  * `back` says where the arrow goes; the default is Home.
  */
-export function Screen({ title, subtitle, kicker, back, progress, header, right, children }: { title: string; subtitle?: string; kicker?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; children: ReactNode }) {
+export function Screen({ title, subtitle, kicker, back, progress, header, right, footer, close, children }: { title: string; subtitle?: string; kicker?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; footer?: ReactNode; close?: boolean; children: ReactNode }) {
   const b = back ?? { href: "/", label: "Home" };
   const backButton = (
     <Link href={b.href as never} asChild>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Back to ${b.label}`} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
-        <Icon name="back" size={20} />
+      <Pressable accessibilityRole="button" accessibilityLabel={close ? `Close and go back to ${b.label}` : `Back to ${b.label}`} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={close ? "close" : "back"} size={20} />
       </Pressable>
     </Link>
   );
-  return (
-    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32, flexGrow: 1 }}>
+  const scroll = (
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: footer ? 16 : 32, flexGrow: 1 }}>
       {header === "tab" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
           <Link href={"/profile" as never} asChild>
@@ -36,11 +36,13 @@ export function Screen({ title, subtitle, kicker, back, progress, header, right,
             {kicker ? <Text style={{ fontSize: 12, color: colors.muted }}>{kicker}</Text> : null}
             <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "800", color: colors.text, letterSpacing: -0.5 }}>{title}</Text>
           </View>
-          <Link href={"/notifications" as never} asChild>
-            <Pressable accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="bell" size={20} />
-            </Pressable>
-          </Link>
+          {right ?? (
+            <Link href={"/notifications" as never} asChild>
+              <Pressable accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
+                <Icon name="bell" size={20} />
+              </Pressable>
+            </Link>
+          )}
         </View>
       ) : header === "bar" ? (
         <View style={{ flexDirection: "row", alignItems: "center", height: 48 }}>
@@ -71,6 +73,14 @@ export function Screen({ title, subtitle, kicker, back, progress, header, right,
       )}
       {children}
     </ScrollView>
+  );
+  // a footer stays put at the bottom of the screen while the page scrolls (the design pins "Send list to cook" and similar bars)
+  if (!footer) return scroll;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
+      {scroll}
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14, backgroundColor: colors.page, borderTopWidth: 1, borderTopColor: colors.border }}>{footer}</View>
+    </View>
   );
 }
 

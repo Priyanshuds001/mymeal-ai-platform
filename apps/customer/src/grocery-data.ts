@@ -11,7 +11,7 @@ const FAILED = "We could not save that. Nothing was changed. Please try again.";
 
 /** The week's list. It is built from the confirmed plan and the Pantry, saved once, then read back with each item's state (spec 011 AC-GRO-01 to 04). */
 export async function loadGrocery() {
-  const plan = await loadPlan();
+  const plan = await loadPlan("current");
   const householdId = plan.ctx.householdId;
   const loaded = plan.ctx.loaded;
   if (!householdId || !loaded) return { kind: "no_plan" as const };
@@ -68,7 +68,7 @@ export async function sendToCook(householdId: string): Promise<Result<number>> {
 
 /** The Pantry screen: counts, who checked and when, and the rows to restock first (AC-PAN-01 to 04). */
 export async function loadPantry() {
-  const plan = await loadPlan();
+  const plan = await loadPlan("current");
   const householdId = plan.ctx.householdId;
   if (!householdId) return { kind: "no_plan" as const };
   const r = await supabase.rpc("my_pantry", { p_household: householdId });

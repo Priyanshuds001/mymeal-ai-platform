@@ -134,7 +134,7 @@ export default function Plan() {
         </View>
       ) : null}
       {day?.meals.map((m) => (
-        <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k } })} />
+        <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
       ))}
       {view ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
