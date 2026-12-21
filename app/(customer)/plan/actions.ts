@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { generateMyPlan } from "@/lib/plan-review/generate-live";
 import { liveContext } from "@/lib/plan-review/live-context";
+import { makePlanWords, planWords } from "@/lib/plan-review/error-words";
 import type { PortionSize } from "@/lib/plan-review/swap";
 
 /**
@@ -11,32 +12,7 @@ import type { PortionSize } from "@/lib/plan-review/swap";
  * back to a page that shows the result, or the reason in plain words. The plan and the person asking come from the server, never from the form.
  */
 
-const WORDS: Record<string, string> = {
-  after_cutoff: "It is too late to change this meal. Changes close at 6 pm the evening before.",
-  already_skipped: "This meal is already skipped.",
-  plan_closed: "This plan was closed by our team.",
-  waiting_for_review: "Our team is still checking this plan, so meals cannot be swapped yet.",
-  plan_started: "This plan has started. Please contact support to change it.",
-  no_such_meal: "We could not find that meal.",
-  no_such_plan: "We could not find that plan.",
-  no_consent: "Consent to use health data is needed before this meal can change.",
-  meal_skipped: "This meal is skipped.",
-  no_such_option: "That choice is no longer available. Please look again.",
-  option_mismatch: "That choice is no longer available. Please look again.",
-  unsafe_option: "That choice is not safe for everyone eating it, so it was not used.",
-  not_an_eater: "That person is not eating this meal.",
-  health_changed: "Someone's health details changed, so this plan needs a fresh check before it can be confirmed.",
-  save_failed: "We could not save that. Nothing was changed. Please try again.",
-  bad_date: "Please give both dates.",
-  end_before_start: "The last day cannot be before the first day.",
-  start_in_past: "A pause cannot start in the past.",
-  too_long: "A pause can last at most 30 days.",
-  overlaps: "This overlaps a pause you already have.",
-  no_such_pause: "We could not find that pause.",
-  cannot_confirm: "This plan cannot be confirmed yet.",
-};
-
-const words = (code: string) => WORDS[code] ?? "Something went wrong. Nothing was changed.";
+const words = planWords;
 const text = (form: FormData, k: string): string => {
   const v = form.get(k);
   return typeof v === "string" ? v : "";
@@ -99,22 +75,15 @@ export async function endPause(form: FormData): Promise<void> {
   back("/plan/pause", "notice", "Pause updated.");
 }
 
-const MAKE: Record<string, string> = {
-  needs_input: "We need a few more details about your household first. Please finish your household steps.",
-  already_running: "Your plan is already being made. Please check again in a minute.",
-  engine_unavailable: "We could not make your plan just now. Please try again in a few minutes.",
-  save_failed: "We could not save your plan. Nothing was changed. Please try again.",
-};
-
 export async function makePlan(): Promise<void> {
   let r;
   try {
     r = await generateMyPlan();
   } catch {
-    back("/plan", "error", MAKE.save_failed);
+    back("/plan", "error", makePlanWords("save_failed"));
     return;
   }
   if (r.status === "rejected") back("/plan", "notice", r.message);
   if (r.status === "saved" || r.status === "exists") back("/plan", "notice", r.status === "exists" ? "Your plan is ready." : "Your plan is ready. Please look it over and confirm.");
-  back("/plan", "error", MAKE[r.status] ?? MAKE.save_failed);
+  back("/plan", "error", makePlanWords(r.status));
 }

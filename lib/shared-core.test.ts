@@ -10,6 +10,7 @@ const WEB_ONLY = new Set([
   "auth/current-user.ts",
   "supabase/server.ts",
   "supabase/admin.ts",
+  "supabase/bearer-client.ts",
   "supabase/env.ts",
   "onboarding/live-context.ts",
   "plan-review/live-context.ts",

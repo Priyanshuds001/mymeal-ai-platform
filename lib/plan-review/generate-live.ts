@@ -1,24 +1,23 @@
 import { RuleBasedEngine } from "../ai/rule-based/engine";
 import { requireCustomer } from "../auth/current-user";
 import { sampleIngredients } from "../domain/sample-ingredients";
-import { onboardingContext } from "../onboarding/live-context";
+import { onboardingFrom } from "../onboarding/context-from-client";
 import { adminClient } from "../supabase/admin";
 import { userClient } from "../supabase/server";
 import { createPlanGeneration, type GenerationOutcome } from "./generation";
-import { createSupabasePlanStore, planDbFrom } from "./supabase-port";
+import { createSupabasePlanStore, planDbFrom, type PlanClient } from "./supabase-port";
 
 const OPEN = ["validated", "pending_dietitian_review", "confirmed", "in_progress", "completed"];
 
 /**
- * Makes the signed-in customer's plan on the real database. The household comes from the session (`onboardingContext`), never from a
- * form. What the customer's own session reads (their answers, whether a plan already exists) uses their client, so row-level security
- * applies; the plan itself is written with the server key, because a customer may not write plans directly (migration 0016).
+ * Makes a customer's plan on the real database. `client` is the customer's own client (their cookie on the web, their token from a
+ * phone), so what they read is protected by row-level security and the household comes from their session, never from a form.
+ * The plan itself is written with the server key, because a customer may not write plans directly (migration 0016).
  * If the server key is not set up, nothing is written and the outcome is `save_failed`.
  */
-export async function generateMyPlan(): Promise<GenerationOutcome> {
-  const me = await requireCustomer();
-  const onboarding = await onboardingContext();
-  const user = planDbFrom(await userClient());
+export async function generatePlanFor(client: PlanClient, userId: string): Promise<GenerationOutcome> {
+  const onboarding = await onboardingFrom(client);
+  const user = planDbFrom(client);
 
   let admin;
   try {
@@ -26,7 +25,7 @@ export async function generateMyPlan(): Promise<GenerationOutcome> {
   } catch {
     return { status: "save_failed" };
   }
-  const adminStore = createSupabasePlanStore({ db: admin, ingredients: sampleIngredients, actorId: me.id });
+  const adminStore = createSupabasePlanStore({ db: admin, ingredients: sampleIngredients, actorId: userId });
 
   const generation = createPlanGeneration({
     buildDraft: (householdId, planStart) => onboarding.service.buildDraft(householdId, planStart),
@@ -44,4 +43,10 @@ export async function generateMyPlan(): Promise<GenerationOutcome> {
     ingredients: sampleIngredients,
   });
   return generation.run(onboarding.householdId);
+}
+
+/** The web app's version: the person comes from the session cookie. */
+export async function generateMyPlan(): Promise<GenerationOutcome> {
+  const me = await requireCustomer();
+  return generatePlanFor(await userClient(), me.id);
 }

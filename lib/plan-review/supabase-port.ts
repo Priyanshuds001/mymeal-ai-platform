@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Ingredient } from "../domain/types";
 import { mapDbError, type DbErrorCode } from "./db-errors";
 import { fromRows, type LoadedPlan, type PlanRows } from "./from-rows";
@@ -21,7 +20,18 @@ export interface PlanDb {
   insert(table: string, rows: Row[]): Result<Row[]>;
 }
 
-export function planDbFrom(client: Pick<SupabaseClient, "from" | "rpc">): PlanDb {
+/**
+ * The slice of a Supabase client this needs. It is written by shape, not borrowed from the library's own types, because the web app and
+ * the native apps each install their own copy of the library and the two copies' types do not match each other.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export interface PlanClient {
+  from(table: string): any;
+  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: any; error: any }>;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+export function planDbFrom(client: PlanClient): PlanDb {
   return {
     rpc: async (fn, args) => {
       const r = await client.rpc(fn, args);

@@ -1,19 +1,21 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Button } from "../../components";
 import { useSession } from "../../session";
 import { ui } from "../../theme";
 
-/** Placeholder home. The real screens (household, plan, today) arrive in part 012-B. */
 export default function Home() {
   const { signOut } = useSession();
+  const router = useRouter();
   return (
     <View style={ui.page}>
       <View style={ui.card}>
         <Text style={ui.wordmark}>MyMeal AI</Text>
-        <Text style={ui.title}>You are signed in</Text>
-        <Text style={ui.body}>Your household and meal plan screens are coming next.</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={() => void signOut()} style={ui.button}>
-          <Text style={ui.buttonText}>Sign out</Text>
-        </Pressable>
+        <Text style={ui.title}>Welcome</Text>
+        <Text style={ui.body}>Your household and your meal plan.</Text>
+        <Button label="Your household" onPress={() => router.push("/household")} />
+        <Button label="Your week" onPress={() => router.push("/plan")} secondary />
+        <Button label="Sign out" onPress={() => void signOut()} secondary />
       </View>
     </View>
   );
