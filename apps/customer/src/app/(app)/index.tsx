@@ -2,6 +2,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { todaysMeals } from "@core/plan-review/screen-view";
 import { Button, Chip, card } from "../../components";
+import { Icon } from "../../icons";
 import { loadPlan } from "../../plan-data";
 import { useSession } from "../../session";
 import { useLoad } from "../../useLoad";
@@ -32,10 +33,15 @@ export default function Home() {
   return (
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 48, flexGrow: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>M</Text>
-        </View>
-        <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text }}>Hey there</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="user" size={20} />
+        </Pressable>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>Hey there</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => router.push("/notifications")}
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="bell" size={20} />
+        </Pressable>
       </View>
       <Text accessibilityRole="header" style={[ui.title, { fontSize: 32, marginTop: 14 }]}>{today ? (cooking.length ? "Today's plan" : "Nothing to cook today") : "Welcome"}</Text>
       <Text style={{ fontSize: 22, fontWeight: "700", color: colors.muted, letterSpacing: -0.4, marginTop: 2 }}>
