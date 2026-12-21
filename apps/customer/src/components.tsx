@@ -1,37 +1,71 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { Link } from "expo-router";
+import { Icon } from "./icons";
 import { colors, ui } from "./theme";
 import { Text, TextInput } from "./ui";
 
 /** Every control here is copied from the design file (390 px boards): sizes, radii, colours and weights are the file's own. */
 
-/** Top row: round back button, an optional step bar ("Step 1 of 2"), then the title. `back` says where the arrow goes; the default is Home. */
-export function Screen({ title, subtitle, back, progress, children }: { title: string; subtitle?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; children: ReactNode }) {
+/**
+ * Top row of every screen, in one of the design's three styles:
+ *  - default: round back button, an optional step bar ("Step 1 of 2"), then a large title below;
+ *  - "tab" (Home, My plan, Weekly plan, Nutrition): a round profile button, the title at 24/800 and a yellow bell that opens Notifications;
+ *  - "bar" (Notifications): back button, the title centred, and an action on the right (`right`).
+ * `back` says where the arrow goes; the default is Home.
+ */
+export function Screen({ title, subtitle, back, progress, header, right, children }: { title: string; subtitle?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; children: ReactNode }) {
   const b = back ?? { href: "/", label: "Home" };
+  const backButton = (
+    <Link href={b.href as never} asChild>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Back to ${b.label}`} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
+        <Icon name="back" size={20} />
+      </Pressable>
+    </Link>
+  );
   return (
-    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 48, flexGrow: 1 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
-        <Link href={b.href as never} asChild>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Back to ${b.label}`} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontSize: 20, color: colors.text, fontWeight: "600" }}>‹</Text>
-          </Pressable>
-        </Link>
-        {progress ? (
-          <>
-            <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: progress.of, now: progress.step }} style={{ flex: 1, flexDirection: "row", gap: 6 }}>
-              {Array.from({ length: progress.of }, (_, i) => (
-                <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < progress.step ? colors.lime : colors.track }} />
-              ))}
-            </View>
-            <Text accessibilityLabel={`Step ${progress.step} of ${progress.of}`} style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>Step {progress.step} of {progress.of}</Text>
-          </>
-        ) : null}
-      </View>
-      <View style={{ marginTop: 10 }}>
-        <Text accessibilityRole="header" style={ui.title}>{title}</Text>
-        {subtitle ? <Text style={ui.body}>{subtitle}</Text> : null}
-      </View>
+    <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32, flexGrow: 1 }}>
+      {header === "tab" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
+          <Link href={"/profile" as never} asChild>
+            <Pressable accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#E4E6EE", alignItems: "center", justifyContent: "center" }}>
+              <Icon name="user" size={20} />
+            </Pressable>
+          </Link>
+          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 24, fontWeight: "800", color: colors.text, letterSpacing: -0.5 }}>{title}</Text>
+          <Link href={"/notifications" as never} asChild>
+            <Pressable accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
+              <Icon name="bell" size={20} />
+            </Pressable>
+          </Link>
+        </View>
+      ) : header === "bar" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", height: 48 }}>
+          {backButton}
+          <Text accessibilityRole="header" style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: "800", color: colors.text }}>{title}</Text>
+          <View style={{ minWidth: 44, alignItems: "flex-end" }}>{right}</View>
+        </View>
+      ) : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
+          {backButton}
+          {progress ? (
+            <>
+              <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: progress.of, now: progress.step }} style={{ flex: 1, flexDirection: "row", gap: 6 }}>
+                {Array.from({ length: progress.of }, (_, i) => (
+                  <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < progress.step ? colors.lime : colors.track }} />
+                ))}
+              </View>
+              <Text accessibilityLabel={`Step ${progress.step} of ${progress.of}`} style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>Step {progress.step} of {progress.of}</Text>
+            </>
+          ) : null}
+        </View>
+      )}
+      {header ? (subtitle ? <Text style={[ui.body, { marginTop: 8 }]}>{subtitle}</Text> : null) : (
+        <View style={{ marginTop: 10 }}>
+          <Text accessibilityRole="header" style={ui.title}>{title}</Text>
+          {subtitle ? <Text style={ui.body}>{subtitle}</Text> : null}
+        </View>
+      )}
       {children}
     </ScrollView>
   );
@@ -50,8 +84,8 @@ export function Button({ label, onPress, disabled, secondary }: { label: string;
 /** A small pill (design: 40 high, 13 px bold). Dark when picked, white with a grey outline when not. */
 export function Chip({ label, on, onPress, accessibilityLabel, disabled }: { label: string; on?: boolean; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ selected: !!on, disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={{ height: 40, borderRadius: 20, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong, opacity: disabled ? 0.45 : 1 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ selected: !!on, disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+      style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong, opacity: disabled ? 0.45 : 1 }}>
       <Text style={{ fontSize: 13, fontWeight: "600", color: on ? "#fff" : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -59,7 +93,7 @@ export function Chip({ label, on, onPress, accessibilityLabel, disabled }: { lab
 
 export function Notice({ kind, text }: { kind: "notice" | "error"; text: string }) {
   return (
-    <View accessibilityRole="alert" style={[ui.error, kind === "notice" && { backgroundColor: colors.limeTint }]}>
+    <View accessibilityRole="alert" accessibilityLiveRegion={kind === "error" ? "assertive" : "polite"} style={[ui.error, kind === "notice" && { backgroundColor: colors.limeTint }]}>
       <Text style={[ui.errorText, kind === "notice" && { color: colors.limeDark }]}>{text}</Text>
     </View>
   );

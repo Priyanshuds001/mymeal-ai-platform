@@ -28,6 +28,13 @@ async function callServer<T extends { status: string }>(path: string, body: Reco
   }
 }
 
+export type CheckoutResult =
+  | { status: "ok"; url: string; subscriptionId: string }
+  | { status: "payments_not_ready" | "not_available" | "plan_open" | "no_household" | "gateway_error" | "save_failed" | "sign_in" | "forbidden" | "bad_request" };
+
+/** AC-SUB-08: asks the server for a hosted payment page. Only the plan kind is sent; the household comes from the token and the amount from the database. */
+export const startCheckoutOnServer = (kind: string): Promise<CheckoutResult> => callServer<CheckoutResult>("/api/billing/checkout", { kind }) as Promise<CheckoutResult>;
+
 export const makePlanOnServer = (): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", {}) as Promise<MakePlanResult>;
 
 /** AC-NAT-07: the checked alternatives for one meal. Choosing one is done on the phone as the customer; the database re-checks it. */

@@ -16,6 +16,7 @@ const WEB_ONLY = new Set([
   "onboarding/live-context.ts",
   "plan-review/live-context.ts",
   "plan-review/generate-live.ts",
+  "billing/gateway.ts",
 ]);
 
 function walk(dir: string, skip: (p: string) => boolean = () => false): string[] {

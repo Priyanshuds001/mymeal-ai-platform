@@ -1,9 +1,12 @@
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "../../ui";
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { nativeGate } from "@core/auth/native-guard";
 import { useSession } from "../../session";
+import { TabBar } from "../../shell";
 import { ui } from "../../theme";
+
+const SECONDARY = ["today", "pause", "household", "notifications", "profile", "fasting", "onboarding/index", "onboarding/[step]", "meal/[key]", "person/[id]", "rate/[meal]", "choose-plan", "subscription"];
 
 /** AC-NAT-05, 06: every screen in this group is behind the gate. Signed-out goes to sign-in; another role is told this is the wrong app. */
 export default function AppLayout() {
@@ -30,5 +33,15 @@ export default function AppLayout() {
       </View>
     );
   }
-  return <Stack screenOptions={{ headerShown: false }} />;
+  // Expo Router shows only the screens declared here. The five tabs show in the bar; every other screen is reached by a link and has no bar.
+  return (
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="plan" />
+      <Tabs.Screen name="assistant" />
+      <Tabs.Screen name="nutrition" />
+      <Tabs.Screen name="my-plan" />
+      {SECONDARY.map((name) => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
+    </Tabs>
+  );
 }

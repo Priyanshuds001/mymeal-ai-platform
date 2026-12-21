@@ -67,7 +67,7 @@ export default function Plan() {
   const safe = !!plan && plan.unsafeFlags.length === 0;
   const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: "center" as const, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong });
   return (
-    <Screen title="Your week" subtitle={view?.status}>
+    <Screen title="Weekly plan" header="tab" subtitle={view?.status}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {message ? <Notice kind={message.kind} text={message.text} /> : null}
