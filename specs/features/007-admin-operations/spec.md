@@ -1,5 +1,5 @@
 # 007 Admin operations
-Status: Approved, parts A and B built (rules and database; screens and adapter wait for your keys) (build it; every open question uses the stated default, including the new `reveal_health` action for operations, which changes 003's matrix). Built in the order A, B, C; each part is rules and database first, screens after your keys exist.
+Status: Approved, parts A, B and C built (rules and database; screens and adapter wait for your keys) (build it; every open question uses the stated default, including the new `reveal_health` action for operations, which changes 003's matrix). Built in the order A, B, C; each part is rules and database first, screens after your keys exist.
 Covers: FR-ADM-01, 02, 04, 09, 10, 11, 14, 15, 17, 19, 22, 24 to 28 (the screens for 24 and 25 on top of 004's rules), FR-COOK-02, FR-COOK-03,
 FR-COOK-04 (the decline half, from the admin's side). Builds on 002 (tables, row-level security, audit log), 003 (`can()`, staff invites, cook
 PIN functions), 004 (home and member write functions) and 006 (plans waiting for review). FR-ADM-18 (AI monitoring) is built in 006; here it is
