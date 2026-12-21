@@ -63,45 +63,48 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
   const rows = async (table: string, where: Record<string, string | string[]>, order?: { column: string; ascending: boolean }): Promise<Row[]> => {
     if (Object.values(where).some((v) => Array.isArray(v) && v.length === 0)) return [];
     const { data, error } = await db.select(table, where, order);
-    if (error) throw new Error(`could not read ${table}`);
+    if (error) throw new Error("plan_unavailable");
     return data ?? [];
   };
 
   return {
-    /** A plan that is missing, not yours (row-level security shows nothing) or cannot be read gives null. */
+    /**
+     * null: no such plan, not yours (row-level security shows nothing), or a plan that cannot be read safely (an incomplete profile).
+     * Throws `plan_unavailable` when the database itself could not be read, so an outage is never shown as "not found".
+     */
     async load(planId: string): Promise<LoadedPlan | null> {
+      const [plan] = await rows("meal_plans", { id: planId });
+      if (!plan) return null;
+      const meals = await rows("meals", { plan_id: planId });
+      const recipeIds = [...new Set(meals.map((m) => m.recipe_id as string | null).filter((x): x is string => !!x))];
+      const eaters = await rows("meal_eaters", { meal_id: meals.map((m) => m.id as string) });
+      const profileIds = [...new Set(eaters.map((e) => e.profile_id as string))];
+      const [recipes, recipeLines, profiles, allergies, reviews, consent] = await Promise.all([
+        rows("recipes", { id: recipeIds }),
+        rows("recipe_ingredients", { recipe_id: recipeIds }),
+        rows("health_profiles", { id: profileIds }),
+        rows("allergies", { profile_id: profileIds }),
+        rows("dietitian_reviews", { plan_id: planId }, { column: "created_at", ascending: true }),
+        rows("consent_records", { profile_id: profileIds }),
+      ]);
+      const latest = new Map<string, { seq: number; action: string }>();
+      for (const c of consent) {
+        const id = c.profile_id as string;
+        const seq = Number(c.seq);
+        if (!latest.has(id) || latest.get(id)!.seq < seq) latest.set(id, { seq, action: c.action as string });
+      }
+      const found: PlanRows = {
+        plan: plan as unknown as PlanRows["plan"],
+        meals: meals as unknown as PlanRows["meals"],
+        recipes: recipes as unknown as PlanRows["recipes"],
+        recipeLines: recipeLines as unknown as PlanRows["recipeLines"],
+        eaters: eaters as unknown as PlanRows["eaters"],
+        profiles: profiles as unknown as PlanRows["profiles"],
+        allergies: allergies as unknown as PlanRows["allergies"],
+        reviews: reviews as unknown as PlanRows["reviews"],
+        consentGiven: [...latest].filter(([, v]) => v.action === "given").map(([id]) => id),
+      };
       try {
-        const [plan] = await rows("meal_plans", { id: planId });
-        if (!plan) return null;
-        const meals = await rows("meals", { plan_id: planId });
-        const recipeIds = [...new Set(meals.map((m) => m.recipe_id as string | null).filter((x): x is string => !!x))];
-        const eaters = await rows("meal_eaters", { meal_id: meals.map((m) => m.id as string) });
-        const profileIds = [...new Set(eaters.map((e) => e.profile_id as string))];
-        const [recipes, recipeLines, profiles, allergies, reviews, consent] = await Promise.all([
-          rows("recipes", { id: recipeIds }),
-          rows("recipe_ingredients", { recipe_id: recipeIds }),
-          rows("health_profiles", { id: profileIds }),
-          rows("allergies", { profile_id: profileIds }),
-          rows("dietitian_reviews", { plan_id: planId }, { column: "created_at", ascending: true }),
-          rows("consent_records", { profile_id: profileIds }),
-        ]);
-        const latest = new Map<string, { seq: number; action: string }>();
-        for (const c of consent) {
-          const id = c.profile_id as string;
-          const seq = Number(c.seq);
-          if (!latest.has(id) || latest.get(id)!.seq < seq) latest.set(id, { seq, action: c.action as string });
-        }
-        const found: PlanRows = {
-          plan: plan as unknown as PlanRows["plan"],
-          meals: meals as unknown as PlanRows["meals"],
-          recipes: recipes as unknown as PlanRows["recipes"],
-          recipeLines: recipeLines as unknown as PlanRows["recipeLines"],
-          eaters: eaters as unknown as PlanRows["eaters"],
-          profiles: profiles as unknown as PlanRows["profiles"],
-          allergies: allergies as unknown as PlanRows["allergies"],
-          reviews: reviews as unknown as PlanRows["reviews"],
-          consentGiven: [...latest].filter(([, v]) => v.action === "given").map(([id]) => id),
-        };
         return fromRows(found, ingredients);
       } catch {
         return null;
@@ -133,29 +136,41 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
     },
 
     /**
-     * AC-PLN-38. Server side, with the admin client: each option the safety core already passed becomes a recipe, its ingredient lines and one
-     * offer. The customer gets only offer ids back, and `choose_swap` accepts nothing else.
+     * AC-PLN-38. Server side, with the admin client: each option the safety core already passed is sent in ONE call
+     * (`offer_swaps`), which writes the recipes, their ingredient lines and the offers in one transaction. The customer gets only
+     * offer ids back, and `choose_swap` accepts nothing else.
      */
     async offerSwaps(mealId: string, options: Pick<SwapOption, "meal">[]): Promise<StoreResult<{ offers: { index: number; offerId: string }[] }>> {
-      const offers: { index: number; offerId: string }[] = [];
+      if (options.length === 0) return { ok: true, offers: [] };
       try {
-        for (const [index, { meal }] of options.entries()) {
-          const recipe = await db.insert("recipes", [
-            {
+        const { data, error } = await db.rpc("offer_swaps", {
+          p_meal: mealId,
+          p_options: options.map(({ meal }) => ({
+            portions: meal.portions,
+            recipe: {
               name: meal.name, method: meal.method, prep_minutes: meal.prepMinutes, oil_level: meal.oilLevel, spice: meal.spice,
               packed: meal.packed, engine_version: meal.engineVersion, prompt_version: meal.promptVersion,
+              lines: meal.lines.map((l) => ({ ingredient_id: l.ingredientId, grams: l.grams })),
             },
-          ]);
-          const recipeId = recipe.data?.[0]?.id as string | undefined;
-          if (recipe.error || !recipeId) return { ok: false, error: "save_failed" };
-          const lines = await db.insert("recipe_ingredients", meal.lines.map((l) => ({ recipe_id: recipeId, ingredient_id: l.ingredientId, grams: l.grams })));
-          if (lines.error) return { ok: false, error: "save_failed" };
-          const offer = await db.insert("swap_offers", [{ meal_id: mealId, recipe_id: recipeId, portions: meal.portions }]);
-          const offerId = offer.data?.[0]?.id as string | undefined;
-          if (offer.error || !offerId) return { ok: false, error: "save_failed" };
-          offers.push({ index, offerId });
-        }
-        return { ok: true, offers };
+          })),
+        });
+        if (error) return { ok: false, error: mapDbError(error) };
+        if (!Array.isArray(data) || data.length !== options.length || data.some((id) => typeof id !== "string")) return { ok: false, error: "save_failed" };
+        return { ok: true, offers: (data as string[]).map((offerId, index) => ({ index, offerId })) };
+      } catch {
+        return { ok: false, error: "save_failed" };
+      }
+    },
+
+    /**
+     * AC-PLN-40. Server side, with the admin client: the plan the safety core passed (see `toSavePayload`), saved in ONE call and
+     * one transaction. The database stamps each meal's `checked_at` itself.
+     */
+    async savePlan(payload: Record<string, unknown>): Promise<StoreResult<{ planId: string }>> {
+      try {
+        const { data, error } = await db.rpc("save_generated_plan", { p: payload });
+        if (error) return { ok: false, error: mapDbError(error) };
+        return typeof data === "string" ? { ok: true, planId: data } : { ok: false, error: "save_failed" };
       } catch {
         return { ok: false, error: "save_failed" };
       }
