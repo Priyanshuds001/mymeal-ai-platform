@@ -27,6 +27,8 @@ BEGIN
   INSERT INTO mymeal.health_profiles (id, household_id, name, relation, is_account_holder) VALUES
     (p1, h1, 'Asha', 'self', true), (pc, h1, 'Aarav', 'child', false), (p2, h2, 'Meera', 'self', true);
   INSERT INTO mymeal.consent_records (household_id, profile_id, action, version) VALUES (h1, p1, 'given', 'v0'), (h1, pc, 'given', 'v0'), (h2, p2, 'given', 'v0');
+  -- since spec 007 (migration 0013) only an approved cook can hold a home
+  INSERT INTO mymeal.cook_profiles (user_id, area, verification_status, background_recorded) VALUES (cook, 'Baner', 'approved', true);
   INSERT INTO mymeal.assignments (household_id, cook_id, status) VALUES (h1, cook, 'accepted');
   INSERT INTO mymeal.recipes (id, name, engine_version, prompt_version) VALUES (r1, 'Dal', 'e1', 'p1'), (r2, 'Khichdi', 'e2', 'p2');
 

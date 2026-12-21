@@ -24,6 +24,9 @@ BEGIN
     (cust1,'customer',NULL,'Cust1'),(cust2,'customer',NULL,'Cust2'),(cook1,'cook',NULL,'Cook1'),(cook2,'cook',NULL,'Cook2'),
     (ops,'admin','operations','Ops'),(support,'admin','support','Support'),(ai,'admin','ai_quality','AI'),
     (boss,'admin','super_admin','Boss'),(diet,'dietitian',NULL,'Diet') ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, admin_role = EXCLUDED.admin_role, full_name = EXCLUDED.full_name;
+  -- since spec 007 (migration 0013) only an approved cook can hold a home
+  INSERT INTO mymeal.cook_profiles (user_id, area, verification_status, background_recorded) VALUES (cook1,'Baner','approved',true),(cook2,'Aundh','approved',true)
+    ON CONFLICT (user_id) DO UPDATE SET verification_status = 'approved', background_recorded = true;
   INSERT INTO mymeal.households (id, owner_id, name, area) VALUES (h1,cust1,'Kulkarni','Baner'),(h2,cust2,'Sharma','Aundh');
   INSERT INTO mymeal.household_addresses (household_id, address_line) VALUES (h1,'12 Secret Road'),(h2,'9 Other Road');
   INSERT INTO mymeal.health_profiles (id, household_id, name, is_account_holder, conditions) VALUES (p1,h1,'Asha',true,ARRAY['diabetes']),(p2,h2,'Meera',true,'{}');
@@ -91,8 +94,10 @@ BEGIN
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO c FROM mymeal.meals; IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 access after cancel'; END IF;
   RESET ROLE;
-  UPDATE mymeal.assignments SET status = 'accepted' WHERE id = a1;
-  PERFORM set_config('request.jwt.claims', json_build_object('sub', cook2, 'role', 'authenticated')::text, true);
+  -- since spec 007 a cancelled assignment cannot be revived, so the later checks use a fresh accepted one
+  a1 := gen_random_uuid();
+  INSERT INTO mymeal.assignments (id, household_id, cook_id, plan_id, status) VALUES (a1,h1,cook1,pl1,'accepted');
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', cook2,'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO c FROM mymeal.meals WHERE id = m2; IF c <> 1 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 cook2 own meal'; END IF;
   SELECT count(*) INTO c FROM mymeal.meals WHERE id = m1; IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 cook2 sees cook1 meal'; END IF;
