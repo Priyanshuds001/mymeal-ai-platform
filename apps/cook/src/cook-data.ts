@@ -5,7 +5,9 @@ import type { DishCheck } from "@core/cook/log";
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { forgetDay, indiaToday, saved } from "./saved-day";
-import { supabase } from "./supabase";
+import { secureStore, supabase } from "./supabase";
+
+const PHONE_KEY = "cook-phone";
 
 export { indiaToday };
 
@@ -152,8 +154,10 @@ export async function signIn(name: string, pin: string): Promise<Done> {
   const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
   if (!base || (!__DEV__ && !base.startsWith("https://"))) return { ok: false, message: FAILED };
   try {
-    const res = await fetch(`${base}/api/cook/sign-in`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, pin }) });
-    const reply = (await res.json()) as { status?: string; tokenHash?: string };
+    const res = await fetch(`${base}/api/cook/sign-in`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, pin, device: await secureStore.getItemAsync(PHONE_KEY).catch(() => null) }) });
+    const reply = (await res.json()) as { status?: string; tokenHash?: string; device?: string };
+    // kept through sign-out: it lets this phone in even if someone else has locked the name (AC-SF2-07)
+    if (reply.status === "ok" && reply.device) await secureStore.setItemAsync(PHONE_KEY, reply.device).catch(() => {});
     if (reply.status !== "ok" || !reply.tokenHash) return { ok: false, message: SIGN_IN_WORDS[reply.status ?? ""] ?? FAILED };
     const { error } = await supabase.auth.verifyOtp({ token_hash: reply.tokenHash, type: "magiclink" });
     return error ? { ok: false, message: FAILED } : { ok: true, data: null };

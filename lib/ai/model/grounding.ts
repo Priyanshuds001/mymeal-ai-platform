@@ -3,15 +3,15 @@
 import type { Ingredient, RecipeLine } from "../../domain/types";
 
 const ALLERGEN_WORDS: Record<string, string[]> = {
-  peanut: ["peanut", "groundnut", "moongphali"],
-  tree_nut: ["nut", "almond", "badam", "cashew", "kaju", "walnut", "pistachio", "pista", "hazelnut", "pecan"],
-  milk: ["milk", "butter", "ghee", "curd", "dahi", "yoghurt", "yogurt", "cream", "malai", "cheese", "paneer", "khoya", "mawa", "buttermilk", "chaas"],
-  gluten: ["wheat", "atta", "maida", "bread", "semolina", "rava", "sooji", "seviyan", "vermicelli"],
+  peanut: ["peanut", "groundnut", "moongphali", "mungfali", "moongfali", "singdana", "shengdana", "sing dana"],
+  tree_nut: ["nut", "akhrot", "almond", "badam", "cashew", "kaju", "walnut", "pistachio", "pista", "hazelnut", "pecan"],
+  milk: ["milk", "butter", "ghee", "curd", "dahi", "yoghurt", "yogurt", "cream", "malai", "cheese", "paneer", "khoya", "mawa", "buttermilk", "chaas", "makhan", "doodh", "dudh", "lassi", "shrikhand"],
+  gluten: ["wheat", "atta", "maida", "bread", "semolina", "rava", "sooji", "seviyan", "vermicelli", "gehun", "dalia", "daliya"],
   soy: ["soy", "soya", "tofu"],
   sesame: ["sesame", "til", "tahini"],
-  mustard: ["mustard", "sarson"],
-  egg: ["egg"],
-  fish: ["fish", "prawn", "shrimp", "crab", "shellfish"],
+  mustard: ["mustard", "sarson", "sarso", "rai"],
+  egg: ["egg", "anda", "ande"],
+  fish: ["fish", "prawn", "shrimp", "crab", "shellfish", "machli", "machhi", "jhinga"],
 };
 
 const says = (text: string, word: string) => new RegExp(`\\b${word}(?:s|es)?\\b`, "i").test(text);
@@ -20,7 +20,12 @@ const says = (text: string, word: string) => new RegExp(`\\b${word}(?:s|es)?\\b`
 const namesOf = (i: Ingredient) => i.name.toLowerCase().split(/[(),]/).map((s) => s.trim()).filter((s) => s.length > 2 && !["white", "fresh"].includes(s));
 
 /** The first word in `text` that the dish does not account for, or null. */
-export function mentionsUnlisted(text: string, lines: RecipeLine[], ingredients: Record<string, Ingredient>): string | null {
+export function mentionsUnlisted(raw: string, lines: RecipeLine[], ingredients: Record<string, Ingredient>): string | null {
+  // the word lists are in Latin letters, so text in any other script cannot be checked and is refused (AC-SF2-02)
+  const foreign = raw.match(/(?!\p{Script=Latin})\p{L}+/u);
+  if (foreign) return foreign[0];
+  // hidden characters and hyphens must not split a word apart
+  const text = raw.normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/(?<=\p{L})-(?=\p{L})/gu, "");
   const listed = lines.flatMap((l) => (ingredients[l.ingredientId] ? [ingredients[l.ingredientId]] : []));
   const listedNames = listed.map((i) => i.name.toLowerCase()).join(" | ");
 

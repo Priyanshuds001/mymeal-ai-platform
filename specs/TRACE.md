@@ -681,3 +681,16 @@ Not tried on a real phone, including closing and reopening with no signal.
 | AC-SF-07 | `db/migrations/0080_review_amounts.sql`, `app/admin/(screens)/plans/[id]/page.tsx` | `db/tests/admin_running_day.test.sql` |
 
 The amounts in AC-SF-04 and the shares in AC-SF-05 need a dietitian's sign-off.
+
+## Spec 027 remaining safety and security items
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-SF2-01 | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
+| AC-SF2-02 | `lib/ai/model/grounding.ts` | `lib/ai/model/model.test.ts` |
+| AC-SF2-03 | `db/migrations/0082_health_changes_hold.sql`, `lib/plan-review/generation.ts`, `generate-live.ts` | `db/tests/health_changes.test.sql`, `lib/plan-review/generation.test.ts` |
+| AC-SF2-04, 06 | `db/migrations/0082_health_changes_hold.sql` | `db/tests/health_changes.test.sql` (9) |
+| AC-SF2-05 | `lib/cook/dish-check.ts` | `lib/cook/dish-check.test.ts` |
+| AC-SF2-07 | `db/migrations/0083_cook_trusted_phone.sql`, `lib/auth/cook-sign-in.ts`, `app/api/cook/sign-in/route.ts`, `apps/cook/src/cook-data.ts` | `db/tests/cook_phone.test.sql` (7), `lib/auth/cook-sign-in.test.ts` |
+
+All database tests: 50 of 50 files.

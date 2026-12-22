@@ -101,3 +101,10 @@ describe("a child or teenager asking to lose weight", () => {
     expect(t.medicalFlag).toBe(true);
   });
 });
+
+describe("no calorie cut in pregnancy or breastfeeding (AC-SF2-01)", () => {
+  it.each(["pregnant", "breastfeeding"] as const)("ignores a weight-loss goal when %s", (flag) => {
+    const p = { ...basePerson, [flag]: true };
+    expect(calculateTargets({ ...p, goal: "lose", paceKgPerWeek: 0.5 }).kcal).toBe(calculateTargets({ ...p, goal: "maintain" }).kcal);
+  });
+});

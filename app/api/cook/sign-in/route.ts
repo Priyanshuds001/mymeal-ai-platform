@@ -25,11 +25,16 @@ function livePort(): CookSignInPort {
       if (error) throw new Error("throttle failed");
       return (data as { allowed?: boolean } | null)?.allowed !== false;
     },
-    async checkPin(name, pin): Promise<PinCheck> {
-      const { data, error } = await db.rpc("verify_cook_pin", { p_name: name, p_pin: pin });
+    async checkPin(name, pin, phone): Promise<PinCheck> {
+      const { data, error } = await db.rpc("verify_cook_sign_in", { p_name: name, p_pin: pin, p_phone: phone });
       if (error || !data) throw new Error("pin check failed");
-      const r = data as { ok: boolean; user_id?: string; reason?: "wrong" | "locked" | "admin_reset" | "inactive" };
-      return r.ok && r.user_id ? { ok: true, userId: r.user_id } : { ok: false, reason: r.reason ?? "wrong" };
+      const r = data as { ok: boolean; user_id?: string; reason?: "wrong" | "locked" | "admin_reset" | "inactive"; known_phone?: boolean };
+      return r.ok && r.user_id ? { ok: true, userId: r.user_id, knownPhone: r.known_phone } : { ok: false, reason: r.reason ?? "wrong" };
+    },
+    async rememberPhone(userId) {
+      const { data, error } = await db.rpc("remember_cook_phone", { p_user: userId });
+      if (error) console.error("cook sign-in: the phone was not remembered:", error.message);
+      return error ? null : (data as string);
     },
     async makeToken(userId) {
       const { data: found, error: readError } = await db.auth.admin.getUserById(userId);

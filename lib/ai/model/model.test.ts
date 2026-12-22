@@ -146,3 +146,13 @@ describe("AC-MOD-10 notes for the dietitian", () => {
     expect(JSON.stringify(buildModelRequest(request(), db, []).schema)).toContain("reviewNotes");
   });
 });
+
+describe("AC-SF2-02 other names and spellings for an unlisted food", () => {
+  const poha = [{ ingredientId: "poha", grams: 60 }];
+  it.each(["Add roasted singdana", "Top with shengdana", "Add mungfali", "Scatter pea-nuts", "Finish with makhan", "Stir in doodh", "Add gehun atta", "Mix in anda", "Add jhinga", "ऊपर से मूंगफली डालें", "Add p\u200Beanuts"])("refuses %s", (text) => {
+    expect(mentionsUnlisted(text, poha, db)).toBeTruthy();
+  });
+  it("still allows ordinary words", () => {
+    expect(mentionsUnlisted("Rinse the poha and steam for 5 minutes until soft.", poha, db)).toBeNull();
+  });
+});

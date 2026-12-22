@@ -75,7 +75,9 @@ export function calculateTargets(p: Person): Targets {
   const tdee = bmr * ACTIVITY[p.activity];
   const daily = (Math.min(p.paceKgPerWeek, active.maxPace) * CONFIG.kcalPerKg) / 7;
   // a cut for someone still growing is for a dietitian to set, never automatic
-  let kcal = p.goal === "lose" && p.ageYears >= CONFIG.adultAge && !underweightAndLosing(p) ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
+  // nor in pregnancy or breastfeeding, whatever goal was picked
+  const mayCut = p.ageYears >= CONFIG.adultAge && !underweightAndLosing(p) && !p.pregnant && !p.breastfeeding;
+  let kcal = p.goal === "lose" && mayCut ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
   // when the sex is not known the higher minimum applies: eating too little is the risk to avoid
   const floor = p.sex === "female" ? active.minKcalFemale : active.minKcalMale;
   const flooredAtMinimum = kcal < floor;

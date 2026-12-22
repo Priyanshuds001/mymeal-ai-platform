@@ -121,3 +121,16 @@ describe("AC-ADX-17 weekly generation switched off", () => {
     expect(saved).toEqual([]);
   });
 });
+
+describe("a change made while the plan is being made (AC-SF2-03)", () => {
+  it("reads the health stamp before the answers and sends it with the plan", async () => {
+    const order: string[] = [];
+    const { gen, saved } = setup({
+      healthStamp: async () => (order.push("stamp"), "stamp-1"),
+      buildDraft: async () => (order.push("draft"), household({ id: "h-1", members: [member({ id: "p-1" })] })),
+    });
+    await gen.run("h-1");
+    expect(order).toEqual(["stamp", "draft"]);
+    expect(saved[0]).toMatchObject({ health_stamp: "stamp-1" });
+  });
+});

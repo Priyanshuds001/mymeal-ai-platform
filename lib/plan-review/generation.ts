@@ -39,6 +39,8 @@ export interface GenerationDeps {
   switchedOff?(): Promise<boolean>;
   ingredients: Record<string, Ingredient>;
   now?: () => Date;
+  /** `mymeal.household_health_stamp`: saving refuses a plan whose answers changed after this was read (AC-SF2-03). */
+  healthStamp?(householdId: string): Promise<string>;
 }
 
 export type GenerationOutcome =
@@ -82,6 +84,7 @@ export function createPlanGeneration(deps: GenerationDeps) {
         const existing = await deps.findPlan(householdId, startDate);
         if (existing) return { status: "exists", planId: existing };
 
+        const stamp = await deps.healthStamp?.(householdId);   // before the answers, so a later change is caught
         const draft = await deps.buildDraft(householdId, startDate);
         if (!draft) return { status: "needs_input", missing: ["household"] };
 
@@ -116,7 +119,7 @@ export function createPlanGeneration(deps: GenerationDeps) {
           return { status: "rejected", message: CUSTOMER_MESSAGE };
         }
 
-        const payload = toSavePayload(result.plan, { fasting: draft.fasting ?? [] });
+        const payload = { ...toSavePayload(result.plan, { fasting: draft.fasting ?? [] }), health_stamp: stamp };
         const saved = await deps.savePlan(payload as unknown as Record<string, unknown>);
         if (!saved.ok) return { status: "save_failed" };
         const logWritten = entries.length === 0 ? true : await deps.writeLog(entries.map((e) => logRow(e, saved.planId)));

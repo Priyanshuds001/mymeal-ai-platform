@@ -35,9 +35,11 @@ const unclear = (e: Eater) => !e.diet || !!e.needsReview;
 export function checkDish(name: string, eaters: Eater[]): DishResult[] | null {
   const dish = find(name);
   if (!dish) return null;
+  // one answer for the whole home: clearing everyone but one person would tell the cook who has a health reason (AC-SF2-05)
+  const anyUnclear = eaters.some(unclear);
   return eaters.map((e) => {
     const reason = reasonFor(e.name, dish, e);
-    return { profileId: e.id, ok: reason ? false : unclear(e) ? null : true, reason };
+    return { profileId: e.id, ok: reason ? false : anyUnclear ? null : true, reason };
   });
 }
 

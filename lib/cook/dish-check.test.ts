@@ -27,6 +27,10 @@ describe("AC-CKR-11, AC-COOK-29 a library dish is checked for each person", () =
     expect(checkDish("Poha with peanuts", [eater({ needsReview: true, allergies: ["peanut"] })])?.[0].ok).toBe(false);
     expect(suggestDishes("breakfast", [eater(), eater({ id: "p2", needsReview: true })], { turn: 0 })).toEqual([]);
   });
+  it("never shows which person has a health reason: one unclear person makes nobody cleared (AC-SF2-05)", () => {
+    const results = checkDish("Vegetable upma", [eater(), eater({ id: "p2", name: "Rohan", needsReview: true })]);
+    expect(results?.map((r) => r.ok)).toEqual([null, null]);
+  });
   it("knows nothing about a typed dish", () => {
     expect(checkDish("Aunty's special", [eater()])).toBeNull();
   });

@@ -10,6 +10,7 @@ const port = (over: Partial<CookSignInPort> = {}): CookSignInPort & { checked: n
       return { ok: true as const, userId: "u1" };
     },
     makeToken: async () => "hash-1",
+    rememberPhone: async () => null as string | null,
     ...over,
   };
   return p;
@@ -39,5 +40,22 @@ describe("AC-COOK-08 cook sign-in with name and PIN", () => {
   });
   it("says so when the account cannot be signed in yet", async () => {
     expect(await cookSignIn(port({ makeToken: async () => null }), { name: "Sunita", pin: "4821" }, "ip1")).toEqual({ status: "not_ready" });
+  });
+});
+
+describe("AC-SF2-07 a phone the cook has used before", () => {
+  const device = "a".repeat(64);
+  it("sends the phone's key with the PIN check, and ignores one that is not a key", async () => {
+    const seen: (string | null)[] = [];
+    const p = port({ checkPin: async (_n, _p, d) => (seen.push(d), { ok: true, userId: "u1" }) });
+    await cookSignIn(p, { name: "Sunita", pin: "4821", device }, "ip1");
+    await cookSignIn(p, { name: "Sunita", pin: "4821", device: "x' or 1" }, "ip1");
+    expect(seen).toEqual([device, null]);
+  });
+  it("gives a new phone its key only after a right PIN", async () => {
+    expect(await cookSignIn(port({ rememberPhone: async () => device }), { name: "Sunita", pin: "4821" }, "ip1")).toEqual({ status: "ok", tokenHash: "hash-1", device });
+    let asked = false;
+    await cookSignIn(port({ checkPin: async () => ({ ok: false, reason: "wrong" }), rememberPhone: async () => ((asked = true), device) }), { name: "Sunita", pin: "0000" }, "ip1");
+    expect(asked).toBe(false);
   });
 });

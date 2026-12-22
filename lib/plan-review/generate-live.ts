@@ -32,6 +32,11 @@ export async function generatePlanFor(client: PlanClient, userId: string): Promi
 
   const limits = await loadPlanLimits(client);
   const generation = createPlanGeneration({
+    healthStamp: async (householdId) => {
+      const { data, error } = await adminClient().rpc("household_health_stamp", { p_household: householdId });
+      if (error || typeof data !== "string") throw new Error("plan_unavailable");
+      return data;
+    },
     switchedOff: async () => !limits.generation,
     buildDraft: (householdId, planStart) => onboarding.service.buildDraft(householdId, planStart),
     findPlan: async (householdId, startDate) => {
