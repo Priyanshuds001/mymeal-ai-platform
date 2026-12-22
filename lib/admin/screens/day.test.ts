@@ -23,7 +23,7 @@ describe("AC-ADS-10 a role sees only what it can open", () => {
     expect(pages).not.toContain("/admin/safety");
     expect(pages).not.toContain("/admin/plans");
   });
-  it("support sees complaints only", () => expect(allowedPages(admin("support"))).toEqual(["/admin/complaints"]));
+  it("support sees complaints, customers and unavailable items", () => expect(allowedPages(admin("support"))).toEqual(["/admin/complaints", "/admin/customers", "/admin/unavailable"]));
   it("AI quality sees the safety log and reviews", () => expect(allowedPages(admin("ai_quality"))).toEqual(["/admin/safety", "/admin/plans"]));
   it("a dietitian sees reviews", () => expect(allowedPages({ role: "dietitian", active: true } as SessionUser)).toEqual(["/admin/plans"]));
 });
@@ -69,5 +69,18 @@ describe("AC-ADM-28 complaints queue", () => {
     expect(slaLabel(75)).toBe("1 h left");
     expect(slaLabel(60 * 30)).toBe("1 day left");
     expect(slaLabel(-130)).toBe("Overdue 2 h");
+  });
+});
+
+describe("AC-ADS-10 part C pages", () => {
+  it("support opens customers and unavailable items, not the team", () => {
+    const pages = allowedPages(admin("support"));
+    expect(pages).toEqual(expect.arrayContaining(["/admin/customers", "/admin/unavailable"]));
+    expect(pages).not.toContain("/admin/team");
+  });
+  it("only a super admin opens the team", () => {
+    expect(allowedPages(admin("super_admin"))).toContain("/admin/team");
+    expect(allowedPages(admin("operations"))).not.toContain("/admin/team");
+    expect(allowedPages(admin("ai_quality"))).not.toContain("/admin/customers");
   });
 });

@@ -4,16 +4,20 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ComplaintsScreen, OverviewScreen, PlansScreen, SafetyScreen, TodayScreen, type Need } from "@/components/admin/day-screens";
 import { ChangesScreen, LeaveScreen, PayoutsScreen } from "@/components/admin/work-screens";
+import { CustomersScreen } from "@/components/admin/customer-screens";
+import { TeamScreen, UnavailableScreen } from "@/components/admin/team-screens";
 import { buildBoard } from "@/lib/admin/board";
+import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
 import { allowedPages, complaintRows, todayVisits, visitLabel } from "@/lib/admin/screens/day";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
 import { loadAdminData } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
+import { changeRole, inviteStaff, setStaffActive } from "../customer-actions";
 import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
-const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests" };
+const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles" };
 type Params = Promise<{ screen: string }>;
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
@@ -43,6 +47,9 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     : screen === "leave" ? await leave(s)
     : screen === "payouts" ? await payouts(s, one(q.week))
     : screen === "changes" ? await changes(s)
+    : screen === "customers" ? await customers(s)
+    : screen === "unavailable" ? await unavailable(s)
+    : screen === "team" ? await team(s)
     : await day(s, screen);
   return <Frame active={active}>{body}</Frame>;
 }
@@ -304,4 +311,104 @@ async function payouts(s: Session, asked: string) {
 async function changes(s: Session) {
   const list = await read<{ id: string; code: string; home: string; reason: string; createdAt: string; cook: string | null }[]>(s, "admin_change_requests");
   return <ChangesScreen decide={decideChange} rows={list.map((r) => ({ id: r.id, home: `#${r.code} ${r.home}`, cook: r.cook ?? "none", reason: r.reason, asked: when(r.createdAt) }))} />;
+}
+
+interface CustomerData {
+  householdId: string; code: string; name: string; area: string | null; phone: string | null; status: string | null; plan: string | null; trialEnds: string | null;
+  people: number; cooks: string[]; openIssues: number;
+}
+
+async function customers(s: Session) {
+  const list = await read<CustomerData[]>(s, "admin_customers");
+  return (
+    <CustomersScreen
+      canAdd={["super_admin", "operations"].includes(s.me.session.adminRole ?? "")}
+      rows={list.map((r) => {
+        const trial = !!r.trialEnds && r.trialEnds >= s.today && r.status !== "cancelled";
+        const status = r.status === "paused" ? { key: "paused", label: "Paused", tone: "amber" as const }
+          : r.status === "cancelled" || r.status === "expired" ? { key: "ended", label: capital(r.status), tone: "grey" as const }
+          : trial ? { key: "trial", label: "Trial", tone: "blue" as const }
+          : r.status === "active" && r.cooks.length === 0 ? { key: "nocook", label: "Needs a cook", tone: "red" as const }
+          : r.status === "active" ? { key: "active", label: "Active", tone: "green" as const }
+          : { key: "none", label: r.status ? "Payment pending" : "No plan", tone: "grey" as const };
+        return {
+          id: r.householdId, code: r.code, name: r.name, area: r.area ?? "", phone: r.phone ?? "", people: r.people,
+          plan: r.plan ? capital(r.plan) : "—", cook: r.cooks.join(", ") || "None", status,
+          flag: r.openIssues ? `${r.openIssues} open ${r.openIssues === 1 ? "issue" : "issues"}` : trial ? `Trial ends ${dayMonth(r.trialEnds!)}` : null,
+        };
+      })}
+    />
+  );
+}
+
+interface OutData { item_id: string; household_id: string; family_name: string; ingredient: string; grams: number; swap_id: string | null; swap_name: string | null; swap_grams: number | null; answer: string | null }
+
+/** One row for each item and the swap offered for it, with the homes it touches. No health detail is in these rows. */
+async function unavailable(s: Session) {
+  const list = await read<OutData[]>(s, "unavailable_items");
+  const { data: homes } = list.length ? await s.db.from("households").select("id,area").in("id", list.map((r) => r.household_id)) : { data: [] };
+  const area = (id: string) => (homes?.find((h) => h.id === id)?.area as string | null) ?? "";
+  const groups = new Map<string, OutData[]>();
+  for (const r of list) {
+    const key = `${r.ingredient}|${r.swap_name ?? ""}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const rows = [...groups].map(([key, g]) => {
+    const areas = [...new Set(g.map((r) => area(r.household_id)).filter(Boolean))].join(", ");
+    const answers = g.filter((r) => r.answer);
+    return {
+      key,
+      item: g[0].ingredient,
+      homes: `${g.length} ${g.length === 1 ? "home" : "homes"}${areas ? `: ${areas}` : ""}`,
+      swap: g[0].swap_name ? `${g[0].swap_name}${g[0].swap_grams ? `, ${Math.round(g[0].swap_grams)} g` : ""}` : "No swap offered",
+      check: g[0].swap_name ? "Passed the safety check for each home listed" : "The home has not been offered one",
+      answer: answers.length ? { label: `${answers.length} answered`, tone: "green" as const } : { label: "Not sent", tone: "grey" as const },
+    };
+  });
+  const first = list.find((r) => r.swap_name);
+  return (
+    <UnavailableScreen
+      rows={rows}
+      preview={first ? `Hello, ${first.ingredient.toLowerCase()} is not available this week. We suggest ${first.swap_name!.toLowerCase()} instead. Reply YES to use it or NO to keep ${first.ingredient.toLowerCase()}.` : null}
+      tiles={[
+        { label: "Items unavailable now", value: String(new Set(list.map((r) => r.ingredient)).size), sub: "in confirmed plans" },
+        { label: "Homes affected", value: String(new Set(list.map((r) => r.household_id)).size), sub: "with something missing" },
+        { label: "Sent today", value: "—", sub: "WhatsApp is not connected" },
+        { label: "Swaps waiting", value: String(list.filter((r) => r.swap_id && !r.answer).length), sub: "for the home's answer" },
+      ]}
+    />
+  );
+}
+
+const ROLE_LABEL: Record<string, string> = { super_admin: "Super admin", operations: "Operations", support: "Support", ai_quality: "AI quality" };
+
+async function team(s: Session) {
+  const d = await read<{
+    members: { id: string; name: string | null; email: string | null; role: string; active: boolean; lastSignIn: string | null }[];
+    invites: { email: string; role: string; expiresAt: string }[];
+  }>(s, "admin_team");
+  const matrix = roleMatrix();
+  const { data: me } = await s.db.auth.getUser();
+  // the screen shows the permission table; it cannot change it (AC-ADM-35)
+  const has = (...actions: string[]) => ADMIN_ROLES.map((role) => !!matrix.find((m) => m.role === role)?.actions.some((a) => actions.includes(a)));
+  return (
+    <TeamScreen
+      act={{ invite: inviteStaff, role: changeRole, active: setStaffActive }}
+      roles={ADMIN_ROLES.map((r) => [r, ROLE_LABEL[r]] as [string, string])}
+      staff={d.members.map((m) => ({
+        id: m.id, name: m.name || m.email || "Staff", role: m.role, roleLabel: ROLE_LABEL[m.role] ?? m.role,
+        lastActive: m.lastSignIn ? when(m.lastSignIn) : "Never", active: m.active, me: m.id === me.user?.id,
+      }))}
+      invites={d.invites.map((i) => ({ email: i.email, role: ROLE_LABEL[i.role] ?? i.role, until: dayMonth(indiaDate(i.expiresAt)) }))}
+      abilities={[
+        { label: "Assign cooks", roles: has("assign_cooks") },
+        { label: "See health profiles (logged)", roles: has("reveal_health", "read_health") },
+        { label: "Review flagged AI plans", roles: has("read_health") },
+        { label: "Send WhatsApp messages to customers", roles: has("whatsapp") },
+        { label: "Release cook payouts", roles: ADMIN_ROLES.map((r) => r === "super_admin") },
+        { label: "Change AI configuration", roles: has("ai_config") },
+        { label: "Manage admin team", roles: has("manage_team") },
+      ]}
+    />
+  );
 }

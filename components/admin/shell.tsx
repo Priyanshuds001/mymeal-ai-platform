@@ -7,17 +7,17 @@ const MENU: ([string, string?] | string)[] = [
   ["Overview", "/admin/overview"], ["Operations today", "/admin/today"],
   "SCHEDULE", ["Schedule", "/admin/schedule"], ["All assignments", "/admin/assignments"], ["Assign a cook", "/admin/assign"],
   "COOKS", ["Cooks and verification", "/admin/verification"], ["Cook directory", "/admin/cooks"], ["Leave and replacement", "/admin/leave"], ["Cook payouts", "/admin/payouts"], ["Cook performance"],
-  "GROCERIES", ["Unavailable items"],
-  "CUSTOMERS", ["Customers"], ["Complaints", "/admin/complaints"],
+  "GROCERIES", ["Unavailable items", "/admin/unavailable"],
+  "CUSTOMERS", ["Customers", "/admin/customers"], ["Complaints", "/admin/complaints"],
   "SAFETY AND AI", ["Safety log", "/admin/safety"], ["AI monitoring", "/admin/plans"], ["AI configuration"],
-  "PLATFORM", ["Analytics"], ["Settings"], ["Admin team and roles"],
+  "PLATFORM", ["Analytics"], ["Settings"], ["Admin team and roles", "/admin/team"],
 ];
 
 const item: CSSProperties = { height: 36, border: "none", borderRadius: 10, background: "none", color: "#E6E8F2", fontSize: 14, textAlign: "left", padding: "0 12px", display: "flex", alignItems: "center", flex: "none" };
 const current: CSSProperties = { ...item, background: C.lime, color: C.dark, fontWeight: 700 };
 
 /** Pages that need their own permission. Every other linked page needs the assignment roles, the same as Overview. */
-const OWN = ["/admin/overview", "/admin/today", "/admin/complaints", "/admin/safety", "/admin/plans", "/admin/leave", "/admin/payouts", "/admin/changes"];
+const OWN = ["/admin/overview", "/admin/today", "/admin/complaints", "/admin/safety", "/admin/plans", "/admin/leave", "/admin/payouts", "/admin/changes", "/admin/customers", "/admin/unavailable", "/admin/team"];
 
 export function Shell({ active, pages, children }: { active: string; pages?: string[]; children: ReactNode }) {
   // a role sees only what it can open (AC-ADS-10); the pages and the database check again

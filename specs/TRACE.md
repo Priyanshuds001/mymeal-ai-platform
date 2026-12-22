@@ -419,3 +419,20 @@ Cook payouts, Change requests (all render; no leave or request was waiting), and
 save, opening a document (none is uploaded), and making an account from an application (no applicant), so the sign-in address step
 has no test. Not stored, so shown as a dash or not built: hours, adjustments, holds, export. The customer app shows a change
 request’s status; the reason reaches the customer as a notification only.
+
+## 017 Admin screens, part C (customers, homes, team)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADS-10 part C pages by role | `lib/admin/screens/day.test.ts` |
+| AC-ADM-25 customer list | `db/tests/admin_customers.test.sql`, browser |
+| AC-ADM-26, 27, 36 home page, reveal with a reason, hidden again on leaving | `db/tests/admin_customers.test.sql`, browser |
+| AC-ADM-37 add and edit a home or member | `db/tests/admin_customers.test.sql` |
+| AC-ADM-34, 35 team list and role table | `db/tests/admin_customers.test.sql`, browser |
+
+Migration 0050 is applied; `admin_customers.test.sql` PASSED 21 on 2026-12-22. Checked in the browser: customers, home, edit home, add a
+home, family link, delete home, team, unavailable items, and revealing the mock member (one audit row written). Not tried in the browser:
+any save, delete, pause, invite or role change, making a family link, and adding a home (which also makes a sign-in account for a new
+number). Departures from the design: new members take a name only (no age or health details without consent); plan and start date are not
+taken when adding a home; one fasting food type, not one per meal; the list shows open issues and trial end, no health-based flags; the
+role table shows the real permissions; no export, WhatsApp sending, QR code, erase or "last opened".
