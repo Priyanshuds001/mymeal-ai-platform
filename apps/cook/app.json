@@ -36,6 +36,17 @@
         }
       ]
     ],
-    "scheme": "mymealcook"
+    "scheme": "mymealcook",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b69f3e30-ae9c-4b54-b6d4-f34bc78373b1"
+      }
+    },
+    "owner": "priyanshu713"
   }
 }
