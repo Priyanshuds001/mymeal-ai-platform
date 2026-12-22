@@ -4,10 +4,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ComplaintsScreen, OverviewScreen, PlansScreen, SafetyScreen, TodayScreen, type Need } from "@/components/admin/day-screens";
 import { ChangesScreen, LeaveScreen, PayoutsScreen } from "@/components/admin/work-screens";
+import { AnalyticsScreen } from "@/components/admin/analytics-screen";
 import { PerformanceScreen } from "@/components/admin/performance-screen";
 import { CustomersScreen } from "@/components/admin/customer-screens";
 import { TeamScreen, UnavailableScreen } from "@/components/admin/team-screens";
 import { buildBoard } from "@/lib/admin/board";
+import { monthName, rangeOf, share, short, weekName } from "@/lib/admin/analytics";
 import { cookFigures, flagFor, needsAttention, totals, type CookStats } from "@/lib/admin/performance";
 import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
@@ -20,7 +22,7 @@ import { sendCookNote } from "../day-actions";
 import { changeRole, inviteStaff, setStaffActive } from "../customer-actions";
 import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
-const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance" };
+const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics" };
 type Params = Promise<{ screen: string }>;
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
@@ -54,6 +56,7 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     : screen === "unavailable" ? await unavailable(s)
     : screen === "team" ? await team(s)
     : screen === "performance" ? await performance(s)
+    : screen === "analytics" ? await analytics(s, one(q.range))
     : await day(s, screen);
   return <Frame active={active}>{body}</Frame>;
 }
@@ -435,6 +438,34 @@ async function performance(s: Session) {
         return { id: c.cookId, name: c.name, area: c.area, onTime: percent(f.onTime), rating: f.rating === null ? "—" : f.rating.toFixed(1), declined: percent(f.declined), issues: c.issues, flag: flagFor(c) };
       })}
       attention={needsAttention(cooks)}
+    />
+  );
+}
+
+interface Totals {
+  households: number; cooksActive: number; cooksApproved: number; served: number; due: number; logged: number; retentionOf: number; retained: number; tasteSum: number; ratings: number;
+  weeks: { monday: string; served: number }[];
+  months: { month: string; households: number }[];
+  areas: { area: string; households: number; cooks: number; due: number; late: number; tasteSum: number; ratings: number }[];
+}
+
+async function analytics(s: Session, asked: string | undefined) {
+  const range = rangeOf(asked);
+  const t = await read<Totals>(s, "admin_analytics", { p_days: range.days });
+  const stars = (sum: number, count: number) => (count ? (sum / count).toFixed(1) : "—");
+  return (
+    <AnalyticsScreen
+      range={range.key}
+      tiles={[
+        { label: "Active households", value: t.households.toLocaleString("en-IN"), sub: "subscribed now" },
+        { label: "Cooks active", value: String(t.cooksActive), sub: `of ${t.cooksApproved} approved` },
+        { label: "Meals served", value: t.served.toLocaleString("en-IN"), sub: t.due ? `${share(t.logged, t.due)} of due meals logged` : "none due yet" },
+        { label: "Retention", value: share(t.retained, t.retentionOf), sub: t.retentionOf ? "after 3 months" : "no home is 3 months old yet" },
+        { label: "Average cook rating", value: stars(t.tasteSum, t.ratings), sub: `${t.ratings} ${t.ratings === 1 ? "rating" : "ratings"}` },
+      ]}
+      weeks={t.weeks.map((w) => ({ label: weekName(w.monday), value: w.served, shown: short(w.served) }))}
+      months={t.months.map((m) => ({ label: monthName(m.month), value: m.households, shown: short(m.households) }))}
+      areas={t.areas.map((a) => ({ area: a.area || "No area given", households: a.households, cooks: a.cooks, late: share(a.late, a.due), rating: stars(a.tasteSum, a.ratings) }))}
     />
   );
 }

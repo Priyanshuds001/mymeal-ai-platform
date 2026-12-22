@@ -91,3 +91,10 @@ describe("AC-ADX-01 cook performance page", () => {
     expect(allowedPages(admin("support"))).not.toContain("/admin/performance");
   });
 });
+
+describe("AC-ADX-07 analytics page", () => {
+  it("opens for operations and super admin only", () => {
+    expect(allowedPages(admin("operations"))).toContain("/admin/analytics");
+    expect(allowedPages(admin("support"))).not.toContain("/admin/analytics");
+  });
+});

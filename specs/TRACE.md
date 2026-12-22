@@ -449,5 +449,18 @@ role table shows the real permissions; no export, WhatsApp sending, QR code, era
 
 Migration 0051 is applied; `admin_cook_performance.test.sql` PASSED 13 on 2026-12-22. The page was checked in the browser; no message
 was sent from it. A visit is due when its day is past and it was not skipped. A booking for one meal is judged by its own time, one
-covering several meals by each meal's usual time. A visit logged without pressing Start is left out; one with neither counts as missed.
+covering several meals by each meal's usual time. A visit logged without pressing Start is left out; a meal already marked served or eaten with no Start is left out too (fixed in 0053); only one with
+none of these counts as missed.
 The 15 minute limit is fixed until part C makes it a setting.
+
+## 018 Admin, part B (analytics)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-06 periods, totals, series, areas | `lib/admin/analytics.test.ts`, `db/tests/admin_analytics.test.sql`, browser |
+| AC-ADX-07 operations and super admin, totals only | `lib/admin/screens/day.test.ts`, `db/tests/admin_analytics.test.sql` |
+| AC-ADX-08 retention dash, reasons not collected | `lib/admin/analytics.test.ts`, browser |
+
+Migrations 0052 and 0053 are applied; `admin_analytics.test.sql` PASSED 10 on 2026-12-22. The "Active households" line shows homes served
+at least one meal in each month, because past subscription states are not kept. Areas come from the text on each home and cook. "Open
+settings" waits for part C.

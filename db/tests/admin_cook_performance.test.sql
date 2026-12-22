@@ -19,10 +19,12 @@ BEGIN
   INSERT INTO mymeal.cook_profiles (user_id, area, verification_status) VALUES (cook, 'TEST area', 'approved');
   INSERT INTO mymeal.households (owner_id, name) VALUES (cust, 'TEST home') RETURNING id INTO home;
   INSERT INTO mymeal.meal_plans (household_id, start_date, end_date, status, engine_version, prompt_version)
-    VALUES (home, d - 5, d + 1, 'confirmed', 't', 't') RETURNING id INTO plan;
+    VALUES (home, d - 6, d + 1, 'confirmed', 't', 't') RETURNING id INTO plan;
   INSERT INTO mymeal.assignments (household_id, plan_id, cook_id, status, start_date, meals, visit_start, visit_end)
-    VALUES (home, plan, cook, 'active', d - 5, '{lunch}', '12:00', '13:00') RETURNING id INTO booking;
+    VALUES (home, plan, cook, 'active', d - 6, '{lunch}', '12:00', '13:00') RETURNING id INTO booking;
 
+  -- marked served (the home confirmed it) with no Start and no cook log: it happened, its time is unknown
+  INSERT INTO mymeal.meals (plan_id, slot_date, slot, status, engine_version, prompt_version) VALUES (plan, d - 6, 'lunch', 'served', 't', 't');
   -- started in time, started late, never started, skipped, logged without pressing Start
   INSERT INTO mymeal.meals (plan_id, slot_date, slot, engine_version, prompt_version) VALUES (plan, d - 5, 'lunch', 't', 't') RETURNING id INTO meal;
   INSERT INTO mymeal.meal_status_events (meal_id, status, created_at) VALUES (meal, 'preparing', (d - 5 + time '12:10') at time zone 'Asia/Kolkata');

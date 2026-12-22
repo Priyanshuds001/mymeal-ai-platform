@@ -19,6 +19,7 @@ const PAGES = [
   ["/admin/unavailable", "whatsapp"],
   ["/admin/team", "manage_team"],
   ["/admin/performance", "manage_cooks"],
+  ["/admin/analytics", "manage_cooks"],
 ] as const;
 
 export const allowedPages = (user: SessionUser): string[] => PAGES.filter(([, a]) => can(user, a)).map(([href]) => href);
