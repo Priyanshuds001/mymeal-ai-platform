@@ -3,13 +3,13 @@ import { Pressable, Switch, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { DELETE_CONFIRM, DELETE_UNDONE, EXPORT_DONE, EXPORT_NOTE, PRIVACY_CHOICES, STORED_TEXT, deleteDateLine, type ChoiceKey } from "@core/support/support";
 import { AI_CONSENT_TEXT, AI_CONSENT_TITLE } from "@core/ai/model/consent";
-import { cancelDelete, requestDelete, requestExport, setAiPlanning, setHealthData, setPhotosOrNotes, loadSupport, downloadExport } from "../../support-data";
+import { cancelDelete, requestDelete, requestExport, setAiPlanning, setHealthData, setPhotosOrNotes, loadSupport, downloadExport, saveCookNote } from "../../support-data";
 import { saveFile } from "../../save-file";
 import { Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
-import { Text } from "../../ui";
+import { Text, TextInput } from "../../ui";
 import { fresh } from "../../fresh";
 
 /** The design's "Privacy and data" board (spec 013 AC-ACC-24 to 30): the consent switches (spec 020 adds AI planning), what is stored, export, and delete with a second step. */
@@ -24,6 +24,10 @@ function Privacy() {
   const inFlight = useRef(false);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<{ kind: "notice" | "error"; text: string } | null>(null);
+
+  // null until the customer types, so a reload shows what is saved
+  const [draft, setDraft] = useState<string | null>(null);
+  const note = draft ?? data?.cookNote ?? "";
 
   const value = (k: ChoiceKey | "ai_planning") => (!data ? false : k === "ai_planning" ? data.aiPlanning : k === "health_data" ? data.healthData : k === "meal_photos" ? data.photos : data.notes);
   const del = data?.requests.find((r) => r.kind === "delete");
@@ -62,13 +66,28 @@ function Privacy() {
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 12, marginTop: 12 }}>
             <Text accessibilityRole="header" style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>YOUR CONSENT</Text>
             {ROWS.map((c, i) => (
-              <View key={c.key} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, marginTop: i ? 0 : 6 }}>
+              <View key={c.key}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, marginTop: i ? 0 : 6 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{c.title}</Text>
                   <Text style={{ fontSize: 12, color: colors.muted }}>{c.note}</Text>
                 </View>
                 <Switch accessibilityLabel={c.title} accessibilityHint={c.note} value={value(c.key)} disabled={busy || !data.householdId} onValueChange={(on) => toggle(c.key, on)}
                   trackColor={{ false: "#CFD3E0", true: colors.limeDark }} thumbColor="#fff" />
+              </View>
+              {c.key === "share_notes" && value(c.key) && data.householdId ? (
+                <View style={{ paddingBottom: 10, gap: 8 }}>
+                  <TextInput accessibilityLabel="Note for your cook" value={note} onChangeText={setDraft} maxLength={200} multiline placeholder="A note for your cook, for example: less chilli please" placeholderTextColor={colors.muted}
+                    style={{ minHeight: 64, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 12, fontSize: 13, color: colors.text, textAlignVertical: "top" }} />
+                  {draft !== null && draft !== data.cookNote ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Save note" disabled={busy}
+                      onPress={() => void run(async () => { const r = await saveCookNote(data.householdId!, draft); if (r.ok) setDraft(null); return r; }, "Note saved.")}
+                      style={{ minHeight: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>
+                      <Text style={{ fontSize: 14, fontWeight: "800", color: "#fff" }}>Save note</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
               </View>
             ))}
           </View>

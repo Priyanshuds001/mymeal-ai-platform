@@ -606,3 +606,18 @@ new row flag and has not been rerun.
 
 Migration 0065 is applied. Not yet done: no real export or deletion has been run from a screen, and the removal of stored photos
 has not been tried against a real file.
+
+## Controls that do what they say (spec 023)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-ACP-01 to 03, AC-CHO-01 to 05, AC-NOTE-01, 02, 04, AC-MSG-01 | `db/tests/controls.test.sql` (22 checks passed on 2026-12-22, made-up home, rolled back; the erase check was added after and confirmed on its own) |
+| AC-MSG-01 wording | `lib/plan-review/told.test.ts` |
+| A closed choice on the family page | `lib/family/family.test.ts` |
+| AC-NOTE-03 | unchanged, `avoid` list in `cook_visit` |
+| AC-MSG-02 | no test: read from the current plan in `apps/customer/src/truth.ts` |
+
+Migration 0066 is applied. The note was saved, reloaded and cleared on the customer Privacy screen. The admin card was seen with
+a made-up meal. Not yet done: no home has a confirmed plan with open meals, so finding dishes, sending them and a family choosing
+have not been run from the screens; Accept and the cook visit note have not been tried on a screen. Dish choices are not offered
+on plans flagged for a dietitian.

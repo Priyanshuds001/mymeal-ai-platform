@@ -1,3 +1,4 @@
+import { plannedPeople } from "../../truth";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Platform, Pressable, View } from "react-native";
 import { Link, useFocusEffect, useRouter } from "expo-router";
@@ -25,6 +26,8 @@ function ChoosePlan() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadBilling);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  const [planned, setPlanned] = useState(false);
+  useEffect(() => { void plannedPeople(data?.householdId).then((p) => setPlanned(p.size > 0)); }, [data]);
   const [choice, setChoice] = useState<Choice>("trial");
   const [method, setMethod] = useState<"upi" | "card">("upi");
   const [busy, setBusy] = useState(false);
@@ -92,7 +95,7 @@ function ChoosePlan() {
               <Text style={{ fontSize: 12, color: "#C9CCDB" }}>{data.mealsADay} meals a day · {data.peopleCount} {data.peopleCount === 1 ? "person" : "people"}</Text>
             </View>
             <View style={{ backgroundColor: colors.limeTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text style={{ fontSize: 11, fontWeight: "700", color: colors.limeDark }}>{data.householdId && data.peopleCount ? "Plan ready" : "No plan yet"}</Text>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: colors.limeDark }}>{planned ? "Plan ready" : "No plan yet"}</Text>
             </View>
           </View>
 

@@ -1,3 +1,5 @@
+import { withCookTold } from "@core/plan-review/told";
+import { hasCook } from "../../truth";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -112,7 +114,7 @@ function Today() {
       if (!data?.base.ctx.planId) return { kind: "error", text: NO_PLAN };
       const r = await data.base.ctx.actions.skip(data.base.ctx.planId, key);
       if (!r.ok) return { kind: "error", text: planWords(r.error) };
-      return { kind: "notice", text: "Meal skipped. Your cook has been told." };
+      return { kind: "notice", text: withCookTold("Meal skipped.", await hasCook(data.base.ctx.householdId)) };
     });
 
   const answer = (m: MealState) => (e: EaterState, outcome: "full" | "partial" | "skipped", share?: PartialShare) =>

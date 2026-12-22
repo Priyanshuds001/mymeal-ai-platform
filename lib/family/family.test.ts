@@ -91,6 +91,7 @@ describe("AC-FAM-04 choosing a menu", () => {
     const d = (code: string) => deps(vi.fn(async () => ({ data: null, error: { code } })));
     const body = { action: "choose", token: TOKEN, mealId: MEAL, option: "A" };
     expect(await call(d("23514"), body)).toEqual({ status: 409, body: { status: "cook_started" } });
+    expect(await call(d("55000"), body)).toEqual({ status: 409, body: { status: "choice_closed" } });
     expect(await call(d("22023"), body)).toEqual({ status: 400, body: { status: "not_offered" } });
     expect((await call(d("P0002"), body)).body).toEqual({ status: "link_not_working" });
   });
@@ -213,7 +214,7 @@ describe("AC-FAM-03, 04, 06, 07 the family page's view", () => {
   });
   it("says every failure in plain words, and the dead-link sentence exactly as the spec words it", () => {
     expect(familyWords("link_not_working")).toBe("This link is not working. Ask your family for a new one.");
-    for (const s of ["slow_down", "try_again", "cook_started", "not_offered", "too_many_open", "bad_request", "anything_else"]) expect(familyWords(s).length).toBeGreaterThan(10);
+    for (const s of ["slow_down", "try_again", "cook_started", "choice_closed", "not_offered", "too_many_open", "bad_request", "anything_else"]) expect(familyWords(s).length).toBeGreaterThan(10);
     expect(familyWords("anything_else")).toBe(familyWords("try_again"));
   });
 });

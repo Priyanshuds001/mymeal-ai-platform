@@ -1,4 +1,6 @@
-import { useCallback, useRef } from "react";
+import { withCookTold } from "@core/plan-review/told";
+import { hasCook } from "../../truth";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Link, useFocusEffect } from "expo-router";
 import type { GroceryItemView } from "@core/groceries/view";
@@ -20,6 +22,8 @@ function Groceries() {
   useFocusEffect(useCallback(() => { if (first.current) { first.current = false; return; } void reload(); }, [reload]));
   const { message, busy, run } = useRunner(reload);
   const list = data?.kind === "list" ? data : null;
+  const [cook, setCook] = useState(false);
+  useEffect(() => { void hasCook(list?.householdId).then(setCook); }, [list?.householdId]);
 
   const toggle = (item: GroceryItemView) => run(async () => {
     const r = await setItem(item.id, item.state === "ready" ? "undo" : "mark_ready");
@@ -39,7 +43,7 @@ function Groceries() {
     if (!list) return { kind: "error", text: "" };
     const r = await sendToCook(list.householdId);
     if (!r.ok) return { kind: "error", text: r.text };
-    return { kind: "notice", text: r.value > 0 ? "Your cook has been told what is ready." : "Nothing new to send yet. Tick what you have bought first." };
+    return { kind: "notice", text: r.value === 0 ? "Nothing new to send yet. Tick what you have bought first." : cook ? "Your cook has been told what is ready." : "Saved. No cook is assigned yet." };
   });
 
   return (
@@ -48,7 +52,7 @@ function Groceries() {
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{list.view.leftLine}</Text>
-        <Text style={{ fontSize: 12, color: colors.muted }}>Your cook is told what is ready</Text>
+        <Text style={{ fontSize: 12, color: colors.muted }}>{cook ? "Your cook is told what is ready" : "No cook is assigned yet"}</Text>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Send list to cook" accessibilityState={{ disabled: busy || !list.view.anyReady }} disabled={busy || !list.view.anyReady} onPress={() => void send()}
         style={{ height: 52, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", opacity: busy || !list.view.anyReady ? 0.45 : 1 }}>

@@ -32,7 +32,7 @@ function Meal({ m, skipAction }: { m: MealCard; skipAction: Action }) {
       <p className="mt-2 text-sm text-neutral-700">
         {m.eaters.map((e) => `${e.name} ${Math.round(e.portion * 10) / 10}×`).join(" · ")}
       </p>
-      {m.changedAfterConfirm ? <p className="mt-1 text-sm text-neutral-700">Changed after you confirmed. Your cook has been told.</p> : null}
+      {m.changedAfterConfirm ? <p className="mt-1 text-sm text-neutral-700">Changed after you confirmed.</p> : null}
       {m.lockedReason && !m.skipped ? <p className="mt-2 text-sm text-neutral-700">{m.lockedReason}</p> : null}
       {m.canSkip || m.canSwap ? (
         <div className="mt-3 flex flex-wrap gap-2">

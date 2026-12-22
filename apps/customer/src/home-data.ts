@@ -21,7 +21,8 @@ export async function loadHome() {
   const day = await loadDay();
   const householdId = day.base.ctx.householdId;
 
-  const [cookR, groceryR, fasting] = await Promise.all([
+  const [acceptR, cookR, groceryR, fasting] = await Promise.all([
+    supabase.from("meal_accepts").select("meal_id"),
     supabase.rpc("my_cook"),
     householdId ? supabase.rpc("my_grocery", { p_household: householdId }) : Promise.resolve({ data: [], error: null }),
     (async () => {
@@ -44,6 +45,8 @@ export async function loadHome() {
   const items = ((groceryR.data ?? []) as { state: string }[]);
   return {
     day,
+    /** AC-ACP-01: the meals this home has kept, on every device. */
+    accepted: new Set(((acceptR.data ?? []) as { meal_id: string }[]).map((r) => r.meal_id)),
     cook: cook && cook.cook_name ? { name: cook.cook_name, visits: cook.visit_times } : null,
     groceryLine: groceryR.error ? null : groceryChip(items),
     /** True when the cook could not be read, so the chip does not claim no cook is assigned. */

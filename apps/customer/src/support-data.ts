@@ -29,17 +29,18 @@ export async function loadSupport() {
   const holderId = (await onboardingFrom(supabase)).holderId;
   const loaded = plan.ctx.loaded;
   const todayMealNames = loaded ? todaysMeals(loaded.plan, { now: plan.ctx.now(), hasConsent: loaded.hasConsent }).meals.filter((m) => !m.skipped).map((m) => `${m.slot[0].toUpperCase()}${m.slot.slice(1)} today · ${m.name}`) : [];
-  if (!householdId) return { userId: u.user.id, householdId: null, holderId, todayMealNames, tickets: [] as Ticket[], photos: false, notes: true, healthData: false, aiPlanning: false, requests: [] as OpenRequest[] };
+  if (!householdId) return { userId: u.user.id, householdId: null, holderId, todayMealNames, tickets: [] as Ticket[], photos: false, notes: true, healthData: false, aiPlanning: false, cookNote: "", requests: [] as OpenRequest[] };
 
-  const [tickets, priv, consent, requests, people, aiAnswers] = await Promise.all([
+  const [tickets, priv, consent, requests, people, aiAnswers, note] = await Promise.all([
     supabase.rpc("my_complaints", { p_household: householdId }),
     supabase.rpc("my_privacy", { p_household: householdId }),
     holderId ? supabase.from("consent_records").select("action").eq("profile_id", holderId).order("seq", { ascending: false }).limit(1) : Promise.resolve({ data: [], error: null }),
     supabase.from("data_requests").select("kind,run_after").eq("household_id", householdId).eq("status", "requested"),
     supabase.from("health_profiles").select("id").eq("household_id", householdId),
     supabase.from("ai_consents").select("profile_id,action,version").eq("household_id", householdId).order("seq", { ascending: false }),
+    supabase.rpc("my_cook_note", { p_household: householdId }),
   ]);
-  if (tickets.error || priv.error || consent.error || requests.error || people.error || aiAnswers.error) throw new Error("support_unavailable");
+  if (tickets.error || priv.error || consent.error || requests.error || people.error || aiAnswers.error || note.error) throw new Error("support_unavailable");
   const p = ((priv.data ?? []) as { meal_photos: boolean; share_notes: boolean }[])[0] ?? { meal_photos: false, share_notes: true };
   return {
     userId: u.user.id,
@@ -51,6 +52,7 @@ export async function loadSupport() {
     })),
     photos: p.meal_photos,
     notes: p.share_notes,
+    cookNote: (note.data as string | null) ?? "",
     healthData: ((consent.data ?? []) as { action: string }[])[0]?.action === "given",
     // on only when every person at home has said yes to the current wording
     aiPlanning: ((people.data ?? []) as { id: string }[]).every((person) => {
@@ -94,6 +96,7 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Result<u
 }
 
 export const setPhotosOrNotes = (householdId: string, choice: "meal_photos" | "share_notes", on: boolean) => call("set_privacy_choice", { p_household: householdId, p_choice: choice, p_on: on });
+export const saveCookNote = (householdId: string, note: string) => call("set_cook_note", { p_household: householdId, p_note: note });
 export const setAiPlanning = (householdId: string, on: boolean) => call("set_household_ai_consent", { p_household: householdId, p_given: on, p_version: AI_CONSENT_VERSION });
 export const requestExport = (householdId: string) => call("request_export", { p_household: householdId });
 /** The file is built by the database when asked for, and nothing of it is kept (spec 022). */

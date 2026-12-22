@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { withCookTold } from "@core/plan-review/told";
+import { hasCook } from "../../truth";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { indiaToday } from "@core/plan-review/cutoff";
 import { planWords } from "@core/plan-review/error-words";
@@ -40,6 +42,8 @@ function PauseRow({ p, busy, onEnd }: { p: Pause; busy: boolean; onEnd: (pauseId
 /** AC-NAT-07: the design's "Pause service": pick the days on a month calendar. Meals before their 6 pm cut-off are skipped; the cook hears once. */
 function PauseScreen() {
   const { data, error, loading, reload } = useLoad(loadPlan);
+  const [cook, setCook] = useState(false);
+  useEffect(() => { void hasCook(data?.ctx.householdId).then(setCook); }, [data]);
   const { message, busy, run } = useRunner(reload);
   const [range, setRange] = useState<DayRange>({ start: null, end: null });
 
@@ -76,7 +80,7 @@ function PauseScreen() {
           <Calendar start={today} min={today} today={today} range={range} onPick={(iso) => setRange((r) => pickRange(r, iso))} />
           <View style={{ backgroundColor: colors.limeTint, borderRadius: 18, padding: 12, marginTop: 12 }}>
             <Text accessibilityRole="alert" style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{rangeSummary(range.start, range.end)}</Text>
-            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{`Meals on these days are not cooked or charged. Your cook is told.${range.end ? ` Service resumes ${resumeOn(range.end)}.` : ""}`}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{`${withCookTold("Meals on these days are not cooked or charged.", cook, "Your cook is told.")}${range.end ? ` Service resumes ${resumeOn(range.end)}.` : ""}`}</Text>
           </View>
         </>
       ) : null}

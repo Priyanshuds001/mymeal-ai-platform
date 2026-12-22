@@ -7,6 +7,7 @@ import { remainingLine } from "@core/consumption/intake";
 import { Button, Chip, Loading, Notice, card } from "../../components";
 import { Icon } from "../../icons";
 import { loadHome } from "../../home-data";
+import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
@@ -64,7 +65,8 @@ function nextVisit(visits: string | null, now: Date): string | null {
 function Home() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadHome);
-  const [accepted, setAccepted] = useState<string | null>(null);
+  const [keeping, setKeeping] = useState(false);
+  const [keepError, setKeepError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
 
@@ -75,6 +77,17 @@ function Home() {
   const head = homeHeadline(person?.intake.eaten ?? 0);
   const left = person ? remainingLine(person.goalKcal, person.intake.kcal) : null;
   const nextEater = next?.eaters.find((e) => e.personId === person?.personId) ?? next?.eaters[0];
+  const nextId = next && loaded ? loaded.mealIds[next.card.key] : undefined;
+  const kept = !!nextId && !!data?.accepted.has(nextId);
+  async function accept() {
+    if (!nextId || kept || keeping) return;
+    setKeeping(true);
+    setKeepError(null);
+    const r = await supabase.rpc("accept_meal", { p_meal: nextId });
+    if (r.error) setKeepError("We could not save that. Please try again.");
+    else await reload();
+    setKeeping(false);
+  }
   const firstName = data?.cook?.name.split(" ")[0] ?? null;
   const visit = data?.cook && day ? nextVisit(data.cook.visits, day.base.ctx.now()) : null;
 
@@ -94,6 +107,7 @@ function Home() {
 
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
+      {keepError ? <Notice kind="error" text={keepError} /> : null}
 
       <Text accessibilityRole="header" style={[ui.title, { fontSize: 36, lineHeight: 40, marginTop: 14 }]}>{head.lead}</Text>
       <Text style={{ fontSize: 26, lineHeight: 33, fontWeight: "700", color: SOFT, letterSpacing: -0.5, marginTop: 2 }}>
@@ -148,11 +162,11 @@ function Home() {
             </View>
           </View>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={accepted === next.card.key ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: accepted === next.card.key }}
-              onPress={() => setAccepted(next.card.key)}
+            <Pressable accessibilityRole="button" accessibilityLabel={kept ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: kept }}
+              onPress={() => void accept()}
               style={{ flex: 1.1, height: 44, borderRadius: 22, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
-              {accepted === next.card.key ? <Icon name="check" size={16} color="#fff" /> : null}
-              <Text style={{ fontSize: 14, fontWeight: "800", color: "#fff" }}>{accepted === next.card.key ? "Kept" : "Accept"}</Text>
+              {kept ? <Icon name="check" size={16} color="#fff" /> : null}
+              <Text style={{ fontSize: 14, fontWeight: "800", color: "#fff" }}>{kept ? "Kept" : "Accept"}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={`Change ${next.card.name}`} accessibilityState={{ disabled: !next.card.canChange }} disabled={!next.card.canChange}
               onPress={() => router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } })}

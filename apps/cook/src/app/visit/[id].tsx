@@ -85,6 +85,7 @@ export default function Visit() {
         </View>
       </Card>
       {data.avoid.length ? <Warning tone="red" bold={`Allergy: ${data.avoid.join(", ")}.`} text="Separate utensils, no shared oil." /> : null}
+          {data.note ? <Warning tone="amber" bold="Note from the home:" text={data.note} /> : null}
       <LinkCard title="Ingredients" note="Confirm what is ready" pill={`${ready.done} of ${ready.total}`} onPress={() => router.push("/ingredients")} />
       <LinkCard title="Check stock" note="Tell the family what is low" pill="Open" tone="green" onPress={() => router.push("/stock-check")} />
       <LinkCard title="Hygiene checklist" note="Before you start cooking" pill={`${checks.done} of ${checks.total}`} onPress={() => router.push("/hygiene")} />

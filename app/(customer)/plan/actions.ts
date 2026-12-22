@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { withCookTold } from "@/lib/plan-review/told";
+import { userClient } from "@/lib/supabase/server";
 import { generateMyPlan } from "@/lib/plan-review/generate-live";
 import { liveContext } from "@/lib/plan-review/live-context";
 import { makePlanWords, planWords } from "@/lib/plan-review/error-words";
@@ -37,7 +39,8 @@ export async function skipMeal(form: FormData): Promise<void> {
   if (!ctx.planId) back("/plan", "error", NO_PLAN);
   const r = await ctx.actions.skip(ctx.planId!, text(form, "key"));
   if (!r.ok) back("/plan", "error", words(r.error));
-  back("/plan", "notice", "Meal skipped. Your cook has been told.");
+  const cook = await (await userClient()).rpc("has_cook", { p_household: ctx.householdId });
+  back("/plan", "notice", withCookTold("Meal skipped.", cook.data === true));
 }
 
 export async function chooseSwap(form: FormData): Promise<void> {

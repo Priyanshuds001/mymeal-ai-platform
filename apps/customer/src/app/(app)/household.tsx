@@ -1,3 +1,4 @@
+import { plannedPeople } from "../../truth";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
@@ -16,7 +17,8 @@ async function loadHousehold() {
   const cook = await supabase.rpc("my_cook");
   const cookName = ((cook.data as { cook_name: string | null }[] | null) ?? [])[0]?.cook_name ?? null;
   const goals = new Map(h.members.map((m) => [m.id, m.goal ? String(m.goal).replace(/_/g, " ") : ""]));
-  return { ...buildHouseholdView(h, ctx.today()), mealCount: h.mealsWanted.length, cookName, goals };
+  const planned = await plannedPeople(ctx.householdId);
+  return { ...buildHouseholdView(h, ctx.today()), mealCount: h.mealsWanted.length, cookName, goals, planned };
 }
 
 // round initials in the design's soft colours, one per person
@@ -46,10 +48,10 @@ function fastChip(rule: string): string {
 }
 
 /** One person as the design's Household board draws them: a round initial, name and who they are, a status tag, then their figures as chips. */
-function Person({ row, i, goal, onEdit }: { row: MemberRow; i: number; goal: string; onEdit: (id: string) => void }) {
+function Person({ row, i, goal, planned, onEdit }: { row: MemberRow; i: number; goal: string; planned: boolean; onEdit: (id: string) => void }) {
   const ready = row.status === "ready";
   const extra = ready && row.dietitianCheck;
-  const label = ready ? (extra ? "Extra checks" : "Plan ready") : row.statusLabel;
+  const label = ready ? (extra ? "Extra checks" : planned ? "Plan ready" : row.statusLabel) : row.statusLabel;
   const good = ready && !extra;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${row.name}${row.isAccountHolder ? ", you" : ""}, ${label}. Open details`} onPress={() => onEdit(row.id)}
@@ -97,7 +99,7 @@ function Household() {
             <Text style={{ fontSize: 12, color: "#C9CCDB", marginTop: 4 }}>Shared meals are checked against all allergies.</Text>
           </View>
 
-          {data.rows.map((r, i) => <Person key={r.id} row={r} i={i} goal={data.goals.get(r.id) ?? ""} onEdit={(id) => router.push({ pathname: "/member/[id]", params: { id } })} />)}
+          {data.rows.map((r, i) => <Person key={r.id} row={r} i={i} goal={data.goals.get(r.id) ?? ""} planned={data.planned.has(r.id)} onEdit={(id) => router.push({ pathname: "/member/[id]", params: { id } })} />)}
 
           <View style={{ marginTop: 14 }}>
             <Button label="Add a person" onPress={() => router.push({ pathname: "/person/[id]", params: { id: "new" } })} />

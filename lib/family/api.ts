@@ -85,6 +85,7 @@ export async function handleFamily(deps: FamilyDeps, req: { ip: string; body: un
       if (!error) return { status: 200, body: { status: "ok" } };
       if (error.code === "P0002") return NOT_WORKING;
       if (error.code === "23514") return { status: 409, body: { status: "cook_started" } };
+      if (error.code === "55000") return { status: 409, body: { status: "choice_closed" } };
       if (error.code === "22023") return { status: 400, body: { status: "not_offered" } };
       return TRY_AGAIN;
     }

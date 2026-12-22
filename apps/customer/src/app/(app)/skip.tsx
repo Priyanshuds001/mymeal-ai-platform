@@ -1,3 +1,5 @@
+import { withCookTold } from "@core/plan-review/told";
+import { hasCook } from "../../truth";
 import { useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -47,7 +49,7 @@ function Skip() {
         done++;
       }
       setMarked([]);
-      return { kind: "notice", text: `${done} ${done === 1 ? "meal" : "meals"} skipped. Your cook has been told.` };
+      return { kind: "notice", text: withCookTold(`${done} ${done === 1 ? "meal" : "meals"} skipped.`, await hasCook(data.ctx.householdId)) };
     });
 
   return (

@@ -19,7 +19,7 @@ export type Visit = {
   code: string; householdName: string; area: string | null; address: { line: string; notes: string | null } | null;
   recipe: { name: string; method: string | null; minutes: number | null; prep: string | null; oil: string; spice: string; packed: boolean } | null;
   ingredients: { id: string; name: string; grams: number }[]; eaters: (Person & { portion: number })[]; members: Person[];
-  previous: { slot: string; dish: string } | null; avoid: string[]; fasting: Fast[]; logged: boolean;
+  previous: { slot: string; dish: string } | null; avoid: string[]; note: string | null; fasting: Fast[]; logged: boolean;
 };
 export type Job = {
   id: string; status: string; code: string; area: string | null; name: string | null; people: number; meals: string[]; start: string; end: string | null;

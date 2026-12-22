@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddHomeScreen, DeleteHomeScreen, EditHomeScreen, FamilyLinkScreen, HomeScreen, MemberScreen, type HomeView, type LinkView } from "@/components/admin/customer-screens";
+import { DishChoices } from "@/components/admin/dish-choices";
 import { capital, dayMonth, indiaDate } from "@/lib/admin/screens/format";
 import {
   addMember, changeHomeService, createHome, deleteHome, makeFamilyLink, removeMember, revealMember, saveHome, saveMember, setFamilyLink,
 } from "../../customer-actions";
+import { findDishes, sendDishes, type ChoiceMeal } from "../../dish-actions";
 import { Frame, NoAccess, one, signedIn, type Query } from "../../load";
 
 export const metadata: Metadata = { title: "Home · Admin" };
@@ -56,6 +58,9 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     active: d.link.active, expired: indiaDate(d.link.expiresAt) < today, until: dayMonth(indiaDate(d.link.expiresAt)),
     view: d.link.view, choose: d.link.choose, rate: d.link.rate, report: d.link.report,
   } : null;
+  // AC-CHO-01: only where the family may choose on a working link
+  const choosing = view === "family" && !!link?.choose && link.active && !link.expired;
+  const choices = choosing ? await s.db.rpc("admin_choice_meals", { p_household: id }) : null;
   const given = d.members.filter((m) => m.consent).length;
   const home: HomeView = {
     id: d.householdId, code: d.code, name: d.name, flat: d.flat ?? "", area: d.area ?? "", whatsapp: d.whatsapp ?? "",
@@ -74,7 +79,9 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
       ) : view === "edit" && canEdit ? (
         <EditHomeScreen home={home} save={saveHome} />
       ) : view === "family" ? (
-        <FamilyLinkScreen key={home.id} home={home} link={link} act={{ make: makeFamilyLink, set: setFamilyLink }} />
+        <FamilyLinkScreen key={home.id} home={home} link={link} act={{ make: makeFamilyLink, set: setFamilyLink }}>
+          {choices && !choices.error ? <DishChoices householdId={home.id} meals={(choices.data ?? []) as ChoiceMeal[]} act={{ find: findDishes, send: sendDishes }} /> : null}
+        </FamilyLinkScreen>
       ) : view === "remove" ? (
         <DeleteHomeScreen home={home} remove={deleteHome} />
       ) : (

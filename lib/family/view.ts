@@ -105,6 +105,7 @@ const WORDS: Record<string, string> = {
   slow_down: "Too many tries. Please wait a minute and try again.",
   try_again: "Something went wrong. Nothing was sent. Please try again.",
   cook_started: "The cook has already started this meal, so the choice cannot be changed.",
+  choice_closed: "This choice has closed. The dish stays as it is.",
   not_offered: "That choice is not on the list. Please pick one of the options.",
   too_many_open: "You already have several reports open. We will answer those first.",
   bad_request: "Please check what you wrote and try again.",

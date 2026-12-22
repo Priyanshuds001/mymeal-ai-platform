@@ -1,3 +1,5 @@
+import { withCookTold } from "@core/plan-review/told";
+import { hasCook } from "../../truth";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -78,7 +80,7 @@ function Plan() {
       if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
       const r = await data.ctx.actions.skip(data.ctx.planId, key);
       if (!r.ok) return { kind: "error", text: planWords(r.error) };
-      return { kind: "notice", text: "Meal skipped. Your cook has been told." };
+      return { kind: "notice", text: withCookTold("Meal skipped.", await hasCook(data.ctx.householdId)) };
     });
 
   // removing a weekly fast also removes the rule, so the first press only asks

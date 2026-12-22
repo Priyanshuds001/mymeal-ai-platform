@@ -360,7 +360,8 @@ function MemberForm({ member, health: h, reason, save }: { member: { id: string 
 
 export interface LinkView { active: boolean; expired: boolean; until: string; view: boolean; choose: boolean; rate: boolean; report: boolean }
 
-export function FamilyLinkScreen({ home, link, act }: {
+export function FamilyLinkScreen({ home, link, act, children }: {
+  children?: ReactNode;
   home: { id: string; name: string }; link: LinkView | null;
   act: { make: (householdId: string) => Promise<{ token?: string; error?: string }>; set: Action };
 }) {
@@ -416,6 +417,7 @@ export function FamilyLinkScreen({ home, link, act }: {
           </div>
         </ActionForm>
       ) : null}
+      {children}
     </Page>
   );
 }
