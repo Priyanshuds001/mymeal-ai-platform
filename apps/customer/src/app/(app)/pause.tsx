@@ -11,6 +11,10 @@ import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
 
+const DAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+/** The day after the last paused day, e.g. "Mon 28 Dec". */
+const resumeOn = (end: string) => DAY.format(new Date(Date.parse(`${end}T00:00:00Z`) + 86400000)).replace(",", "");
+
 /** One existing pause: shorten it by tapping its new last day on a calendar, or cancel it. */
 function PauseRow({ p, busy, onEnd }: { p: Pause; busy: boolean; onEnd: (pauseId: string, newEnd: string | null) => void }) {
   const [open, setOpen] = useState(false);
@@ -60,19 +64,19 @@ export default function PauseScreen() {
 
   const pauses = data?.ctx.pauses ?? [];
   return (
-    <Screen title="Pause service" subtitle="Pick the days you will be away. You can resume earlier any time." back={{ href: "/plan", label: "Your week" }}>
+    <Screen title="Pause service" header="bar" subtitle="Pick the days you will be away. You can resume earlier any time." back={{ href: "/plan", label: "Your week" }}
+      footer={data?.ctx.householdId && today ? <Button label="Pause these days" disabled={busy || !range.start || !range.end} onPress={() => void pause()} /> : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {message ? <Notice kind={message.kind} text={message.text} /> : null}
       {data && !data.ctx.householdId ? <Text style={ui.body}>{NO_PLAN}</Text> : null}
       {data?.ctx.householdId && today ? (
         <>
-          <Calendar start={today} min={today} range={range} onPick={(iso) => setRange((r) => pickRange(r, iso))} />
+          <Calendar start={today} min={today} today={today} range={range} onPick={(iso) => setRange((r) => pickRange(r, iso))} />
           <View style={{ backgroundColor: colors.limeTint, borderRadius: 18, padding: 12, marginTop: 12 }}>
             <Text accessibilityRole="alert" style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{rangeSummary(range.start, range.end)}</Text>
-            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>Meals on these days are not cooked and not charged. Your cook is told.</Text>
+            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{`Meals on these days are not cooked or charged. Your cook is told.${range.end ? ` Service resumes ${resumeOn(range.end)}.` : ""}`}</Text>
           </View>
-          <Button label="Pause these days" disabled={busy || !range.start || !range.end} onPress={() => void pause()} />
         </>
       ) : null}
       {pauses.length > 0 ? <Text accessibilityRole="header" style={ui.caps}>{"\n"}Your pauses</Text> : null}

@@ -9,7 +9,7 @@ import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
 
-const TOPIC_ICON: Record<string, IconName> = { late: "calendar", quality: "bag", billing: "card", allergy: "alert" };
+const TOPIC_ICON: Record<string, IconName> = { late: "clock", quality: "bag", billing: "card", allergy: "alert" };
 const PILL: Record<string, { bg: string; fg: string }> = {
   New: { bg: "#FFF1D6", fg: "#8A5A00" },
   "In review": { bg: colors.limeTint, fg: colors.limeDark },
@@ -26,7 +26,7 @@ export default function Help() {
   const topics = searchTopics(query);
 
   return (
-    <Screen title="Help and support" header="bar" back={{ href: "/profile", label: "Profile" }}>
+    <Screen title="Help and support" header="bar" back={{ href: "/profile", label: "Profile" }} footer={<Button label="Raise a complaint" onPress={() => router.push("/complaint" as never)} />}>
       <View style={{ marginTop: 12, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 }}>
         <Icon name="search" size={18} color={colors.muted} />
         <TextInput accessibilityLabel="Search help" placeholder="Search help" placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} maxLength={60} style={{ flex: 1, fontSize: 14, color: colors.text, minHeight: 44 }} />
@@ -63,7 +63,6 @@ export default function Help() {
         ))}
       </View>
 
-      <View style={{ marginTop: 18 }}><Button label="Raise a complaint" onPress={() => router.push("/complaint" as never)} /></View>
     </Screen>
   );
 }

@@ -189,7 +189,9 @@ const RELATIONS: Option[] = [
 const pick = (fields: Field[], ...names: string[]) => names.map((n) => fields.find((f) => f.name === n)!);
 const without = (fields: Field[], ...names: string[]) => fields.filter((f) => !names.includes(f.name));
 const them = (f: Field): Field => {
-  if (f.name === "goal" && "legend" in f) return { ...f, legend: "Their goal" };
+  // board 34: the legend is plain "Goal" and "Stay where I am" reads "Stay where they are"; the sex question has no calorie hint
+  if (f.name === "goal" && "legend" in f && "options" in f) return { ...f, legend: "Goal", options: f.options.map((o) => (o.value === "maintain" ? { ...o, label: "Stay where they are" } : o)) };
+  if (f.name === "sex" && "legend" in f) return { ...f, legend: "Sex", hint: undefined };
   if (f.name === "fastMode" && "legend" in f) return { ...f, legend: "Do they fast" };
   if (f.name === "fastType" && "legend" in f) return { ...f, legend: "What they eat that day" };
   return f;

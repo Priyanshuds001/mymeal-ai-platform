@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { makePlanWords, planWords } from "@core/plan-review/error-words";
 import { calculateTargets } from "@core/domain/targets";
 import { dayTotals, personTab } from "@core/plan-review/views";
-import { Button, Chip, Loading, Notice, Screen } from "../../components";
+import { planName } from "@core/account/my-plan";
+import { Button, Loading, Notice, Screen } from "../../components";
+import { Icon } from "../../icons";
 import { makePlanOnServer } from "../../api";
 import { MealRow } from "../../meal-row";
 import { dayLabel, loadPlan, NO_PLAN, useRunner } from "../../plan-data";
@@ -15,10 +17,30 @@ import { Text } from "../../ui";
 const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" });
 const WEEKDAY_LONG = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "long" });
 const spoken = (date: string) => dayLabel(date);
+const SHORT = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "long" });
+/** "21 to 27 December" (the design's line under the plan name). */
+const rangeOf = (dates: string[]) => {
+  if (dates.length === 0) return "";
+  const a = new Date(`${dates[0]}T00:00:00Z`), b = new Date(`${dates[dates.length - 1]}T00:00:00Z`);
+  return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()} to ${SHORT.format(b)}` : `${SHORT.format(a)} to ${SHORT.format(b)}`;
+};
+
+/** A round-cornered button with a small icon in front, as the design draws "Skip or pause" and "Fasting day". */
+function IconButton({ label, icon, onPress }: { label: string; icon: "pause" | "moon"; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={{ flex: 1, minHeight: 48, borderRadius: 24, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
+      <Icon name={icon} size={16} />
+      <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{label}</Text>
+    </Pressable>
+  );
+}
 
 /** The design's "Weekly plan review": a row of day chips (the picked day solid green), that day's meals, then Confirm week. */
 export default function Plan() {
-  const { data, error, loading, reload } = useLoad(loadPlan);
+  // `?plan=<id>` opens one named plan (for example the running week); with none it is the newest plan, the one waiting for review.
+  const { plan: planParam } = useLocalSearchParams<{ plan?: string }>();
+  const { data, error, loading, reload } = useLoad(() => loadPlan("latest", planParam || undefined));
   const { message, busy, run } = useRunner(reload);
   const router = useRouter();
   const [picked, setPicked] = useState(0);
@@ -67,7 +89,14 @@ export default function Plan() {
   const safe = !!plan && plan.unsafeFlags.length === 0;
   const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: "center" as const, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong });
   return (
-    <Screen title="Weekly plan" header="tab" subtitle={view?.status}>
+    <Screen title={people.length ? planName(people.map((p) => p.goal)) : "Weekly plan"} header="bar" back={{ href: "/today", label: "Today's meals" }}
+      titleSub={view ? `${rangeOf(view.days.map((d) => d.date))} · ${view.confirmed ? "confirmed" : view.status === "Ready to confirm" ? "draft" : view.status.toLowerCase()}` : undefined}
+      footer={view && !view.confirmed ? (
+        <>
+          <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
+          <Text style={[ui.body, { textAlign: "center", marginTop: 6 }]}>{!view.confirm.enabled ? `Not ready: ${view.confirm.reasons.join("; ")}.` : "Our team assigns your cook. A cook only sees the plan after you confirm it."}</Text>
+        </>
+      ) : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {message ? <Notice kind={message.kind} text={message.text} /> : null}
@@ -126,8 +155,9 @@ export default function Plan() {
         </View>
       ) : null}
       {view && safe ? (
-        <View style={{ backgroundColor: colors.limeTint, borderRadius: 16, padding: 12, marginTop: 12 }}>
-          <Text style={{ fontSize: 12, color: colors.text }}>
+        <View style={{ backgroundColor: colors.limeTint, borderRadius: 16, padding: 12, marginTop: 12, flexDirection: "row", gap: 10, alignItems: "center" }}>
+          <Icon name="check" size={18} color={colors.limeDark} />
+          <Text style={{ flex: 1, fontSize: 12, color: colors.text }}>
             <Text style={{ fontWeight: "800" }}>Safety checks passed. </Text>
             {allergens.length ? `No ${allergens.join(" or ")} in any dish.` : "Every dish was checked against your health details."}
           </Text>
@@ -138,17 +168,9 @@ export default function Plan() {
       ))}
       {view ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
-          <View style={{ flex: 1 }}><Button label="Skip or pause" secondary onPress={() => router.push("/pause")} /></View>
-          <View style={{ flex: 1 }}><Button label="Fasting day" secondary onPress={() => router.push("/onboarding/2")} /></View>
+          <IconButton label="Skip or pause" icon="pause" onPress={() => router.push("/pause")} />
+          <IconButton label="Fasting day" icon="moon" onPress={() => router.push("/onboarding/2")} />
         </View>
-      ) : null}
-      {view && !view.confirmed ? (
-        <>
-          <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
-          {!view.confirm.enabled ? <Text style={[ui.body, { textAlign: "center" }]}>Not ready: {view.confirm.reasons.join("; ")}.</Text> : (
-            <Text style={[ui.body, { textAlign: "center" }]}>Our team assigns your cook. A cook only sees the plan after you confirm it.</Text>
-          )}
-        </>
       ) : null}
     </Screen>
   );

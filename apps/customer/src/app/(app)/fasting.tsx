@@ -7,6 +7,7 @@ import { loadPerson, runPerson } from "@core/onboarding/person-flow";
 import type { Values } from "@core/onboarding/values";
 import { fastingSummary, nextFastDate } from "@core/account/fasting";
 import { Button, Chip, Loading, Notice, Screen } from "../../components";
+import { Icon } from "../../icons";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
@@ -97,7 +98,16 @@ export default function Fasting() {
   const label = (t: string) => <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5, marginTop: 20, marginBottom: 8 }}>{t}</Text>;
 
   return (
-    <Screen title="Fasting day" subtitle="Each person has their own fasting days. Pick a person, then set when and what they eat." back={{ href: "/profile", label: "Profile" }}>
+    <Screen title="Fasting day" header="bar" back={{ href: "/profile", label: "Profile" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.limeTint, borderRadius: 20, padding: 12, marginTop: 14 }}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="moon" size={18} color="#fff" />
+        </View>
+        <Text style={{ flex: 1, fontSize: 13, color: colors.text }}>
+          <Text style={{ fontWeight: "800" }}>Each person has their own fasting days. </Text>
+          Pick a person, then set when and what they eat.
+        </Text>
+      </View>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {Object.entries(errors).map(([field, p]) => <Notice key={field} kind="error" text={p} />)}
@@ -115,9 +125,9 @@ export default function Fasting() {
                   <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{name} fasts</Text>
                   <Text style={{ fontSize: 12, color: colors.muted }}>Turn off if they do not fast</Text>
                 </View>
-                <Pressable accessibilityRole="switch" accessibilityLabel={`${name} fasts`} accessibilityState={{ checked: mode !== "none" }} onPress={() => set("fastMode", [mode === "none" ? "weekly" : "none"])}
-                  style={{ height: 40, minWidth: 64, borderRadius: 20, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: mode !== "none" ? colors.ink : colors.card, borderWidth: 1.5, borderColor: mode !== "none" ? colors.ink : colors.borderStrong }}>
-                  <Text style={{ fontSize: 13, fontWeight: "700", color: mode !== "none" ? "#fff" : colors.text }}>{mode === "none" ? "Off" : "On"}</Text>
+                <Pressable accessibilityRole="switch" accessibilityLabel={`${name} fasts`} accessibilityState={{ checked: mode !== "none" }} hitSlop={8} onPress={() => set("fastMode", [mode === "none" ? "weekly" : "none"])}
+                  style={{ width: 56, height: 32, borderRadius: 16, padding: 3, backgroundColor: mode !== "none" ? colors.limeDark : "#CFD3E0", alignItems: mode !== "none" ? "flex-end" : "flex-start", justifyContent: "center" }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#fff" }} />
                 </Pressable>
               </View>
 
@@ -137,7 +147,7 @@ export default function Fasting() {
                           <Chip key={d} label={d} on={days.includes(i)} onPress={() => set("fastWeekdays", (days.includes(i) ? days.filter((x) => x !== i) : [...days, i]).sort((a, b) => a - b).map(String))} />
                         ))}
                       </View>
-                      {nextLabel ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 10 }}>Next fast: {nextLabel}.</Text> : null}
+                      {nextLabel ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 10 }}>Next fast: <Text style={{ fontWeight: "800", color: colors.text }}>{nextLabel}</Text></Text> : null}
                     </>
                   ) : (
                     <>
