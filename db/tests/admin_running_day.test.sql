@@ -1,4 +1,4 @@
--- Spec 017 part A (AC-ADS-02, 03, 10). Needs migrations 0001..0047. Rolls back: ends by raising PASSED.
+-- Spec 017 part A (AC-ADS-02, 03, 10). Needs migrations 0001..0057. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; c int; t text; r text;
@@ -20,7 +20,7 @@ BEGIN
     WHERE id IN (ops, sup, ai, boss);
   UPDATE mymeal.users SET role = 'cook' WHERE id = ck;
   INSERT INTO mymeal.households (id, owner_id, name) VALUES (hh, cust, 'TEST home');
-  INSERT INTO mymeal.health_profiles (id, household_id, name) VALUES (gen_random_uuid(), hh, 'TEST person');
+  INSERT INTO mymeal.health_profiles (id, household_id, name, age_years) VALUES (gen_random_uuid(), hh, 'TEST person', 9);
   INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, status, medical_flag, engine_version, prompt_version)
     VALUES (pl, hh, current_date, current_date + 6, 'pending_dietitian_review', true, 't', 't');
   INSERT INTO mymeal.cook_reports (id, cook_id, topic, detail) VALUES (rep, ck, 'app', 'TEST report');
@@ -39,6 +39,7 @@ BEGIN
   IF t NOT LIKE 'ERR 42501%' THEN RAISE EXCEPTION 'FAIL operations opened a plan %', t; END IF; n := n + 1;
   t := pg_temp.run(ai, format('select mymeal.admin_review_plan(%L)::text', pl));
   IF t NOT LIKE '%TEST person%' THEN RAISE EXCEPTION 'FAIL reviewer open %', t; END IF; n := n + 1;
+  IF t::jsonb->'people'->0->>'ageYears' IS DISTINCT FROM '9' THEN RAISE EXCEPTION 'FAIL reviewer cannot see a typed age %', t; END IF; n := n + 1;
   SELECT count(*) INTO c FROM mymeal.audit_log WHERE actor_id = ai AND action = 'review_plan' AND subject_household_id = hh;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL opening was not audited'; END IF; n := n + 1;
   t := pg_temp.run(boss, 'select mymeal.admin_safety()::text');
