@@ -1,5 +1,6 @@
 /** Visit logs written without a connection, kept on the phone until the database takes them. Storage and sending are passed in. */
-export type Pending = { clientId: string; mealId: string; cookId: string; label: string; payload: unknown; failed?: string };
+/** `kind` is absent for a meal log. `at` is when the cook did it, for actions queued without a connection. */
+export type Pending = { clientId: string; mealId: string; cookId: string; label: string; payload: unknown; failed?: string; kind?: "start" | "served"; at?: string };
 export type Outcome = { ok: true } | { ok: false; refused: boolean; message: string };
 export type Store = { read(): Promise<Pending[]>; write(list: Pending[]): Promise<void> };
 

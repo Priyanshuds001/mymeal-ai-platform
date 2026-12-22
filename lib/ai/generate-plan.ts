@@ -371,6 +371,9 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
     return f ? { ...p, fastingToday: f.type } : p;
   });
   const review = requiresDietitianReview(reviewPeople);
+  // Nobody has given dates for festival fasts, so the planner cannot place them: a dietitian checks the week instead.
+  if (people.some((p) => draft.festivalFasters?.includes(p.id))) review.reasons.push("festival fast to be placed");
+  review.required = review.reasons.length > 0;
 
   const meals = [...accepted].sort((a, b) => a.day - b.day || SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || a.personIds[0].localeCompare(b.personIds[0]));
   const plan: StoredPlan = {

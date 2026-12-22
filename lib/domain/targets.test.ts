@@ -91,3 +91,13 @@ describe("an underweight adult asking to lose weight", () => {
     expect(isMedicallyFlagged({ ...thin, goal: "gain" })).toBe(false);
   });
 });
+
+describe("a child or teenager asking to lose weight", () => {
+  const teen = { ...basePerson, ageYears: 14, heightCm: 160, weightKg: 70, goal: "lose" as const, paceKgPerWeek: 0.5 };
+
+  it("gets no automatic calorie cut and is checked by a dietitian", () => {
+    const t = calculateTargets(teen);
+    expect(t.kcal).toBe(calculateTargets({ ...teen, goal: "maintain" }).kcal);
+    expect(t.medicalFlag).toBe(true);
+  });
+});

@@ -63,7 +63,9 @@ describe("fasting becomes plan days (AC-ONB-22)", () => {
   });
   it("a festival with no date yet adds nothing", () => {
     const m = holder({ fasting: [{ kind: "festival", festival: "ekadashi", type: "upvas_food" }] });
-    expect(toHouseholdDraft(household([m]), TODAY, PLAN_START).fasting).toEqual([]);
+    const draft = toHouseholdDraft(household([m]), TODAY, PLAN_START);
+    expect(draft.fasting).toEqual([]);
+    expect(draft.festivalFasters).toEqual(["asha"]);
   });
 });
 

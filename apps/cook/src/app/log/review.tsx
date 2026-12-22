@@ -4,7 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { logPayload, review } from "@core/cook/log";
 import { title as cap } from "@core/cook/visit";
 import { saveLog } from "../../cook-data";
-import { keepLog } from "../../outbox";
+import { sendOrKeep } from "../../outbox";
 import { useVisit } from "../../visit-state";
 import { Button, Message, Page } from "../../components";
 import { useLog } from "../../log-state";
@@ -28,11 +28,10 @@ export default function Review() {
     if (busy) return;
     setBusy(true);
     const payload = logPayload(log);
-    const r = await saveLog(job.clientId, job.mealId, payload);
-    const kept = !r.ok && !r.refused && (await keepLog({ clientId: job.clientId, mealId: job.mealId, label: `${cap(visit.slot)} · ${visit.householdName}`, payload }).catch(() => false));
+    const r = await sendOrKeep({ clientId: job.clientId, mealId: job.mealId, label: `${cap(visit.slot)} · ${visit.householdName}`, payload }, () => saveLog(job.clientId, job.mealId, payload));
     setBusy(false);
-    if (!r.ok && !kept) return setNote(`Not sent. ${r.message} Your answers are still here.`);
-    done(r.ok ? r.data : { unchecked: [], stockNotSaved: [], onPhone: true });
+    if (!r.ok) return setNote(`Not sent. ${r.message} Your answers are still here.`);
+    done("kept" in r ? { unchecked: [], stockNotSaved: [], onPhone: true } : r.data);
     router.replace("/log/saved");
   };
   return (

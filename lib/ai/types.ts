@@ -46,6 +46,8 @@ export interface HouseholdDraft {
   mealsWanted: MealSlot[];
   cuisines: string[];
   fasting?: FastingDay[];
+  /** Members who fast on festivals. No dates are known, so their plan waits for a dietitian. */
+  festivalFasters?: string[];
   /** Members whose lunch is eaten away from home (member_meals.packed_lunch). */
   packedLunchMemberIds?: string[];
   spice?: Spice;

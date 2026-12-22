@@ -633,3 +633,22 @@ on plans flagged for a dietitian.
 | Security headers; lint clean of errors | `next.config.ts`, `eslint.config.mjs` | `npm run lint` |
 
 Still open: festival fast dates, child calorie minimums (dietitian), trial lost on an abandoned checkout and renewal (with the gateway), offline cook saving, admin view of homes needing a replacement and of unchecked/leftover entries (no design screen).
+
+| What | Where | Test |
+|---|---|---|
+| An unfinished checkout keeps the remaining trial days (spec 010) | `db/migrations/0070_trial_checkout.sql` | `db/tests/trial_checkout.test.sql` (5) |
+| Under-18s get no automatic calorie cut | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
+| Festival fasts send the plan to a dietitian | `lib/ai/generate-plan.ts`, `lib/onboarding/to-household-draft.ts` | `generate-plan.test.ts`, `to-household-draft.test.ts` |
+| Cook meal photos only when the home allows them | `db/migrations/0071_meal_photo_consent.sql`, `apps/cook/src/files.ts` | `db/tests/cook_files.test.sql` |
+| "Homes needing a new cook" on the admin dashboard | `db/migrations/0072_homes_needing_cook.sql`, `app/admin/(screens)/[screen]/page.tsx` | `db/tests/handoffs.test.sql` (17) |
+
+## Spec 024: cook app without a network
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-OFF-01 to 03 | `lib/cook/offline.ts`, `apps/cook/src/saved-day.ts`, `cook-data.ts`, `app/index.tsx` | `lib/cook/offline.test.ts`; tried in the web preview with requests blocked |
+| AC-OFF-04 | `apps/cook/src/outbox.ts`, visit, finish and review screens | `offline.test.ts`, `outbox.test.ts` |
+| AC-OFF-05 | `db/migrations/0073_offline_start.sql` | `db/tests/cook_offline.test.sql` (7) |
+| AC-OFF-06 | `apps/cook/src/components.tsx` (`Page offline`) | compared with the design's offline board |
+
+Not tried on a real phone, including closing and reopening with no signal.

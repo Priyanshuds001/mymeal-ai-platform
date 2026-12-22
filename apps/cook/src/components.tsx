@@ -9,9 +9,15 @@ import { colors } from "./theme";
 /** Sizes below are measured from the Cook App boards in the design file. */
 
 /** A scrolling page with an optional button pinned to the bottom. */
-export function Page({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+export function Page({ children, footer, offline }: { children: ReactNode; footer?: ReactNode; offline?: boolean }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.page }}>
+      {offline ? (
+        // the strip from the design's offline board
+        <View accessibilityLiveRegion="polite" style={{ backgroundColor: "#1C1F36", padding: 6 }}>
+          <Text style={{ fontSize: 12, fontWeight: "700", color: "#fff", textAlign: "center" }}>No internet. Your logs are safe on this phone.</Text>
+        </View>
+      ) : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 24 }}>{children}</ScrollView>
       {footer ? <View style={{ paddingHorizontal: 20, paddingVertical: 16 }}>{footer}</View> : null}
     </SafeAreaView>

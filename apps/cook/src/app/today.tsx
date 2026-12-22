@@ -1,5 +1,6 @@
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
+import { savedLine, withWaiting } from "@core/cook/offline";
 import { clock, dayLabel, nextVisit, title } from "@core/cook/visit";
 import { Card, Message, Page } from "../components";
 import { Icon } from "../icons";
@@ -12,15 +13,16 @@ import { colors } from "../theme";
 /** Board 41, Cook App: Today. No address and no health details here (AC-COOK-15, 19). */
 export default function Today() {
   const router = useRouter();
-  const { data, error, loading } = useCook(readToday);
   const waiting = useWaiting();
-  const visits = data?.visits ?? [];
+  // read again when something waiting has been sent
+  const { data, error, loading, savedAt } = useCook(readToday, String(waiting.length));
+  const visits = (data?.visits ?? []).map((v) => withWaiting(v, waiting));
   const next = nextVisit(visits);
   const later = visits.filter((v) => v !== next);
   const open = (v: VisitRow) => router.push(`/visit/${v.mealId}`);
   const count = (v: VisitRow) => `${title(v.slot)} for ${v.members.length}`;
   return (
-    <Page footer={<TabBar active="Today" />}>
+    <Page offline={!!savedAt} footer={<TabBar active="Today" />}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 }}>
         <Round icon="user" tone="grey" label="Profile" onPress={() => router.push("/profile")} />
         <View style={{ flex: 1 }}>
@@ -29,10 +31,11 @@ export default function Today() {
         </View>
         <Round icon="bell" tone="yellow" label="Notifications" onPress={() => router.push("/notifications")} />
       </View>
-      <Message text={error ?? (loading ? "Loading your day…" : null)} />
-      {waiting.map((w) => (
-        <Message key={w.clientId} text={w.failed ? `${w.label} log: not sent. ${w.failed}` : `${w.label} log: saved on this phone.`} />
-      ))}
+      <Message text={error ?? (loading ? "Loading your day…" : savedAt ? savedLine(savedAt) : null)} />
+      {waiting.map((w) => {
+        const what = `${w.label} ${w.kind ?? "log"}`;
+        return <Message key={w.clientId} text={w.failed ? `${what}: not sent. ${w.failed} Call the admin team.` : `${what}: saved on this phone.`} />;
+      })}
       {data?.newRequests ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/jobs")}
           style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.limeTint, borderWidth: 1, borderColor: colors.lime, borderRadius: 18, padding: 10, marginBottom: 10 }}>
@@ -85,6 +88,7 @@ export default function Today() {
           </Card>
         </Pressable>
       ))}
+      {savedAt && !waiting.some((w) => w.failed) ? <Text style={{ fontSize: 11, color: "#5E637A", textAlign: "center", marginTop: 10 }}>All saved</Text> : null}
     </Page>
   );
 }

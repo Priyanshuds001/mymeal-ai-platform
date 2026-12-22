@@ -342,6 +342,12 @@ describe("dietitian gate (AC-AI-21, 22)", () => {
     if (result.status !== "pending_dietitian_review") throw new Error(result.status);
     expect(result.monitoring.reasons).toContain("fasting with a medical flag");
   });
+
+  it("a plan for someone who fasts on festivals waits for a dietitian, as no dates are known", async () => {
+    const { result } = await run(household({ festivalFasters: ["asha"] }));
+    if (result.status !== "pending_dietitian_review") throw new Error(result.status);
+    expect(result.monitoring.reasons).toContain("festival fast to be placed");
+  });
 });
 
 describe("resilience (AC-AI-23, 24)", () => {

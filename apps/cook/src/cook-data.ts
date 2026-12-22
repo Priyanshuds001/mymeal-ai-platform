@@ -2,9 +2,12 @@ import type { CookStatus } from "@core/admin/verification";
 import type { Application } from "@core/cook/application";
 import type { Idea } from "@core/cook/dish-service";
 import type { DishCheck } from "@core/cook/log";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
+import { forgetDay, indiaToday, saved } from "./saved-day";
 import { supabase } from "./supabase";
+
+export { indiaToday };
 
 /** Everything the cook app reads and writes (spec 008). The database decides what this cook may see; the app only asks. */
 export type VisitRow = {
@@ -49,8 +52,8 @@ export type Home = { id: string; code: string; area: string | null };
 export type Report = { no: number; topic: string; detail: string; area: string | null; closed: boolean };
 export type Notice = { id: string; message: string; created_at: string; read_at: string | null };
 
-/** `refused` means the database said no, so trying again cannot help. */
-export type Done<T = unknown> = { ok: true; data: T } | { ok: false; message: string; refused?: boolean };
+/** `refused` means the database said no, so trying again cannot help. `offline` means the server was not reached; `savedAt` marks a saved copy. */
+export type Done<T = unknown> = { ok: true; data: T; savedAt?: string } | { ok: false; message: string; refused?: boolean; offline?: boolean };
 
 const FAILED = "That did not work. Check your connection and try again.";
 
@@ -61,18 +64,25 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<Do
     const { data, error } = await supabase.rpc(name, args);
     if (!error) return { ok: true, data: data as T };
     const refused = READABLE.includes(error.code);
-    return { ok: false, refused, message: refused ? `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.` : FAILED };
+    // an answer from the server always carries a code; a request that never arrived has none
+    return { ok: false, refused, offline: !error.code, message: refused ? `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.` : FAILED };
   } catch {
-    return { ok: false, message: FAILED };
+    return { ok: false, offline: true, message: FAILED };
   }
 }
 
-export const readToday = () => call<Today>("cook_today");
-export const readVisit = (meal: string) => call<Visit>("cook_visit", { p_meal: meal });
+export const readVisit = (meal: string) => saved<Visit>(`visit:${meal}`, () => call<Visit>("cook_visit", { p_meal: meal }));
+export async function readToday() {
+  const today = await saved<Today>("today", () => call<Today>("cook_today"));
+  // fetched ahead, so each visit and its recipe open later without a connection
+  if (today.ok && !today.savedAt) void (async () => { for (const v of today.data.visits) await readVisit(v.mealId); })().catch(() => {});
+  return today;
+}
 export const readJobs = () => call<Job[]>("cook_jobs");
 export const readMe = () => call<Me>("cook_me");
 export const answerJob = (id: string, accept: boolean, reason?: string) => call("respond_assignment", { p_assignment: id, p_accept: accept, p_reason: reason ?? null });
-export const startMeal = (meal: string) => call("cook_start_meal", { p_meal: meal });
+/** `at` is given only when the press is being sent later (spec 024). */
+export const startMeal = (meal: string, at?: string) => call("cook_start_meal", at ? { p_meal: meal, p_at: at } : { p_meal: meal });
 export type DishAnswer = { suggestions?: Idea[]; results: DishCheck[] };
 /** AC-CKR-11: the server checks dishes against health details the phone never holds. */
 export async function askDishes(body: { mealId: string; turn?: number; check?: string[] }): Promise<Done<DishAnswer>> {
@@ -118,9 +128,6 @@ export const readPayouts = () => call<Payouts>("cook_payouts");
 export type CookFile = { kind: "meal_photo" | "photo_id" | "address_proof" | "hygiene" | "reference"; mealId: string | null };
 export const readFiles = () => call<CookFile[]>("cook_file_list");
 export const addFile = (kind: CookFile["kind"], path: string, meal: string | null) => call<string>("add_cook_file", { p_kind: kind, p_path: path, p_meal: meal });
-/** The date in India, where the visits happen. */
-export const indiaToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-
 export async function readNotices(): Promise<Done<Notice[]>> {
   const { data, error } = await supabase.from("notifications").select("id, message, created_at, read_at").order("created_at", { ascending: false }).limit(50);
   return error ? { ok: false, message: FAILED } : { ok: true, data: data as Notice[] };
@@ -155,21 +162,31 @@ export async function signIn(name: string, pin: string): Promise<Done> {
   }
 }
 
-export const signOut = () => supabase.auth.signOut();
+export const signOut = async () => {
+  await forgetDay().catch(() => {});
+  return supabase.auth.signOut();
+};
 
 /** Reads again each time the screen comes to the front. Someone who is not signed in is sent to the sign-in screen. */
 export function useCook<T>(read: () => Promise<Done<T>>, key = "") {
   const router = useRouter();
-  const [state, set] = useState<{ data?: T; error?: string; loading: boolean }>({ loading: true });
+  const [state, set] = useState<{ data?: T; error?: string; loading: boolean; savedAt?: string }>({ loading: true });
   const [again, setAgain] = useState(0);
+  // a saved copy is on screen: keep asking until the server answers
+  useEffect(() => {
+    if (!state.savedAt) return;
+    const timer = setTimeout(() => setAgain((n) => n + 1), 30_000);
+    return () => clearTimeout(timer);
+  }, [state]);
   useFocusEffect(
     useCallback(() => {
       let live = true;
       void (async () => {
-        const { data } = await supabase.auth.getSession();
-        if (!data.session) return void (live && router.replace("/sign-in"));
+        const { data, error } = await supabase.auth.getSession();
+        // with no connection an old session cannot be renewed; that is not a sign-out
+        if (!data.session && error?.name !== "AuthRetryableFetchError") return void (live && router.replace("/sign-in"));
         const r = await read();
-        if (live) set(r.ok ? { data: r.data, loading: false } : { error: r.message, loading: false });
+        if (live) set(r.ok ? { data: r.data, savedAt: r.savedAt, loading: false } : { error: r.message, loading: false });
       })();
       return () => {
         live = false;

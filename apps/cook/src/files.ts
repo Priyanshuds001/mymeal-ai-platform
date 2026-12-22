@@ -11,6 +11,12 @@ export async function sendPhoto(kind: CookFile["kind"], from: "camera" | "librar
   try {
     const cook = (await supabase.auth.getSession()).data.session?.user.id;
     if (!cook) return { ok: false, message: "Sign in to upload." };
+    // asked first, so no photo leaves the phone for a home that has not allowed it
+    if (meal) {
+      const allowed = await supabase.rpc("meal_photo_allowed", { p_meal: meal });
+      if (allowed.error) return { ok: false, message: "That did not upload. Check your connection and try again." };
+      if (allowed.data !== true) return { ok: false, message: "This home has not allowed meal photos." };
+    }
     // a browser has no camera screen of its own, so it picks a file
     const camera = from === "camera" && Platform.OS !== "web";
     if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return { ok: false, message: "Allow the camera in your phone's settings." };

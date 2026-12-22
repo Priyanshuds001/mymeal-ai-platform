@@ -74,7 +74,8 @@ export function calculateTargets(p: Person): Targets {
   const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.ageYears + (p.sex === "male" ? 5 : p.sex === "female" ? -161 : (5 - 161) / 2);
   const tdee = bmr * ACTIVITY[p.activity];
   const daily = (Math.min(p.paceKgPerWeek, active.maxPace) * CONFIG.kcalPerKg) / 7;
-  let kcal = p.goal === "lose" && !underweightAndLosing(p) ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
+  // a cut for someone still growing is for a dietitian to set, never automatic
+  let kcal = p.goal === "lose" && p.ageYears >= CONFIG.adultAge && !underweightAndLosing(p) ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
   // when the sex is not known the higher minimum applies: eating too little is the risk to avoid
   const floor = p.sex === "female" ? active.minKcalFemale : active.minKcalMale;
   const flooredAtMinimum = kcal < floor;

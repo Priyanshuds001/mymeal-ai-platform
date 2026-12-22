@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { savedLine, withWaiting } from "@core/cook/offline";
 import { clock, dayLabel, readyCount, title, portions } from "@core/cook/visit";
+import { sendOrKeep, useWaiting } from "../../outbox";
 import { Button, Card, Message, Page } from "../../components";
 import { Icon } from "../../icons";
 import { readVisit, startMeal, useCook } from "../../cook-data";
@@ -18,9 +20,11 @@ export default function Visit() {
   const router = useRouter();
   const [state, , open] = useVisit();
   const [, , { begin }] = useLog();
-  const { data, error, loading, reload } = useCook(() => readVisit(id), id);
+  const waiting = useWaiting();
+  const { data: read, error, loading, reload, savedAt } = useCook(() => readVisit(id), `${id}:${waiting.length}`);
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => { if (data) open(data); }, [data, open]);
+  useEffect(() => { if (read) open(read); }, [read, open]);
+  const data = read ? withWaiting(read, waiting) : undefined;
 
   if (!data) return <Page><Header title="Visit details" /><Message text={error ?? (loading ? "Loading the visit…" : "This visit could not be opened.")} /></Page>;
   const ready = readyCount(data.ingredients.map((i) => i.id), state.ingredients);
@@ -28,9 +32,11 @@ export default function Visit() {
   const upvas = data.fasting.length > 0;
   const log = () => { begin(data.mealId); router.push("/log/leftovers"); };
   const startNow = async () => {
-    const r = await startMeal(data.mealId);
-    setNote(r.ok ? "Started. Log the meal when it is ready." : r.message);
-    if (r.ok) reload();
+    const at = new Date().toISOString();
+    const r = await sendOrKeep({ clientId: `start-${data.mealId}`, mealId: data.mealId, label: `${title(data.slot)} · ${data.householdName}`, payload: {}, kind: "start", at }, () => startMeal(data.mealId));
+    if (!r.ok) return setNote(r.message);
+    setNote("kept" in r ? "Saved on this phone. Log the meal when it is ready." : "Started. Log the meal when it is ready.");
+    if (!("kept" in r)) reload();
   };
   const footer =
     data.status === "served" ? <Message text="This meal is served." />
@@ -39,9 +45,9 @@ export default function Visit() {
       ? <Button label={data.logged ? "Finish visit" : "Log this meal"} onPress={data.logged ? () => router.push("/finish") : log} />
       : <Button label="Start preparing" onPress={() => void startNow()} />;
   return (
-    <Page footer={footer}>
+    <Page offline={!!savedAt} footer={footer}>
       <Header title="Visit details" />
-      <Message text={note ?? error ?? (data.changed ? "The family changed this meal after confirming it. Check the recipe again." : null)} />
+      <Message text={note ?? error ?? (savedAt ? savedLine(savedAt) : data.changed ? "The family changed this meal after confirming it. Check the recipe again." : null)} />
       <Dark>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={{ fontSize: 12, color: "#B9BDD0" }}>{dayLabel(data.day)} · {clock(data.visitStart)} to {clock(data.visitEnd)}</Text>

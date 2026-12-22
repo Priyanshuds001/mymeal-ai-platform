@@ -5,6 +5,7 @@ import { missingToServe, title } from "@core/cook/visit";
 import { Button, Card, Message, Page } from "../components";
 import { readFiles, serveMeal } from "../cook-data";
 import { sendPhoto } from "../files";
+import { sendOrKeep } from "../outbox";
 import { useVisit } from "../visit-state";
 import { Dark, Header, Pill, Round, Tick } from "../visit-ui";
 import { Text, TextInput } from "../ui";
@@ -33,7 +34,8 @@ export default function Finish() {
     if (missing.length) return setNote(`Please confirm ${missing.join(", ")}.`);
     if (busy) return;
     setBusy(true);
-    const r = await serveMeal(meal.mealId, text.trim());
+    const note = text.trim();
+    const r = await sendOrKeep({ clientId: `served-${meal.mealId}`, mealId: meal.mealId, label: `${title(meal.slot)} · ${meal.householdName}`, payload: { note }, kind: "served" }, () => serveMeal(meal.mealId, note));
     setBusy(false);
     if (!r.ok) return setNote(r.message);
     router.replace("/today");

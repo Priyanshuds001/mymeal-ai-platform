@@ -76,6 +76,13 @@ BEGIN
   t := pg_temp.run(boss, format('select mymeal.suspend_cook(%L, ''MOCK reason'', null)::text', ck));
   IF pg_temp.told(cu, 'Your cook is not available%') THEN n := n + 1; ELSE bad := bad || ' [suspend ' || t || ']'; END IF;
 
+  -- the dashboard lists a home until its suspended cook is replaced
+  t := pg_temp.run(boss, 'select (mymeal.admin_queue() -> ''needNewCook'')::text');
+  IF t NOT LIKE '%' || h::text || '%' THEN n := n + 1; ELSE bad := bad || ' [already replaced but listed]'; END IF;
+  PERFORM pg_temp.run(boss, format('select mymeal.suspend_cook(%L, ''MOCK reason'', null)::text', ck2));
+  t := pg_temp.run(boss, 'select (mymeal.admin_queue() -> ''needNewCook'')::text');
+  IF t LIKE '%' || h::text || '%' THEN n := n + 1; ELSE bad := bad || ' [needs a cook ' || t || ']'; END IF;
+
   -- a reviewed plan is announced and leaves the queue
   UPDATE mymeal.meal_plans SET status = 'pending_dietitian_review', medical_flag = true WHERE id = pl;
   t := pg_temp.run(boss, format('select mymeal.admin_review_decide(%L, ''approved'', null, %L::timestamptz)::text', pl, (SELECT last_change_at FROM mymeal.meal_plans WHERE id = pl)));

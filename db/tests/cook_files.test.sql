@@ -35,6 +35,9 @@ BEGIN
   IF pg_temp.run(cust, format('select count(*)::text from storage.objects where bucket_id = %L and name like %L', 'cook-files', ck || '/%')) <> '0' THEN RAISE EXCEPTION 'FAIL a customer can read'; END IF; n := n + 1;
   IF pg_temp.run(ops, format('select count(*)::text from storage.objects where bucket_id = %L and name like %L', 'cook-files', ck || '/%')) <> '3' THEN RAISE EXCEPTION 'FAIL admin cannot read'; END IF; n := n + 1;
 
+  -- "Keep my meal photos" is off until the home turns it on
+  IF pg_temp.run(ck, format('select mymeal.add_cook_file(%L, %L, %L)::text', 'meal_photo', p1, m1)) <> 'ERR 42501' THEN RAISE EXCEPTION 'FAIL photo kept without consent'; END IF; n := n + 1;
+  INSERT INTO mymeal.privacy_choices (household_id, choice, is_on, recorded_by) VALUES (h, 'meal_photos', true, cust);
   t := pg_temp.run(ck, format('select mymeal.add_cook_file(%L, %L, %L)::text', 'meal_photo', p1, m1));
   IF t LIKE 'ERR%' THEN RAISE EXCEPTION 'FAIL meal photo %', t; END IF; n := n + 1;
   IF pg_temp.run(ck, format('select mymeal.add_cook_file(%L, %L, %L)::text', 'meal_photo', p2, m1)) <> 'ERR 23505' THEN RAISE EXCEPTION 'FAIL second photo'; END IF; n := n + 1;

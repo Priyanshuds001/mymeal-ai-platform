@@ -34,7 +34,7 @@ function toMemberDraft(m: MemberAnswers, today: string): MemberDraft {
   return draft;
 }
 
-/** Fasting rules become days of the plan week (day 0 is the start date). Festivals without a date add nothing yet. */
+/** Fasting rules become days of the plan week (day 0 is the start date). Festivals have no date, so they add no day (see festivalFasters). */
 function fastingDays(members: MemberAnswers[], planStart: string): FastingDay[] {
   const start = parseIsoDate(planStart);
   if (!start) return [];
@@ -62,6 +62,7 @@ export function toHouseholdDraft(h: HouseholdAnswers, today: string, planStart: 
     mealsWanted: h.mealsWanted,
     cuisines: h.cuisines,
     fasting: fastingDays(h.members, planStart),
+    festivalFasters: h.members.filter((m) => m.consentGiven === true && m.fasting?.some((r) => r.kind === "festival")).map((m) => m.id),
     packedLunchMemberIds: h.members.filter((m) => m.packedLunch === true).map((m) => m.id),
   };
   if (h.spice) draft.spice = h.spice;
