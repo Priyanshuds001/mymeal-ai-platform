@@ -48,13 +48,15 @@ BEGIN
     (a1, h1, ck1, 'active', today - 3, '{lunch}', '12:00', '13:00');
 
   -- ===== AC-ADM-28 complaints: the type sets priority and the clock =====
-  t := pg_temp.as_user(cust1, format('insert into mymeal.complaints (household_id, cook_id, type, priority, due_at, status, in_safety_log) values (%L, %L, %L, %L, now() + interval ''30 days'', %L, true)', h1, ck1, 'allergy_safety', 'normal', 'closed'));
-  IF t <> 'ok' THEN RAISE EXCEPTION 'FAIL AC-ADM-28 the owner could not report (%)', t; END IF;  n := n + 1;
-  SELECT * INTO r FROM mymeal.complaints WHERE household_id = h1 AND opened_by = cust1;
+  t := pg_temp.as_user(cust1, format('insert into mymeal.complaints (household_id, type) values (%L, %L)', h1, 'billing'));
+  IF t <> '42501' THEN RAISE EXCEPTION 'FAIL AC-ADM-28 a customer wrote a complaint directly (%)', t; END IF;  n := n + 1;
+  t := pg_temp.as_user(support, format('insert into mymeal.complaints (household_id, cook_id, type, priority, due_at, status, in_safety_log) values (%L, %L, %L, %L, now() + interval ''30 days'', %L, true)', h1, ck1, 'allergy_safety', 'normal', 'closed'));
+  IF t <> 'ok' THEN RAISE EXCEPTION 'FAIL AC-ADM-28 support could not add a complaint (%)', t; END IF;  n := n + 1;
+  SELECT * INTO r FROM mymeal.complaints WHERE household_id = h1 AND opened_by = support;
   IF r.priority <> 'safety' OR r.status <> 'open' OR r.in_safety_log THEN RAISE EXCEPTION 'FAIL AC-ADM-28 the caller set priority, status or log flag'; END IF;  n := n + 1;
   IF r.due_at <> r.opened_at + interval '1 hour' THEN RAISE EXCEPTION 'FAIL AC-ADM-28 safety clock is not 1 hour'; END IF;  n := n + 1;
   k1 := r.id;
-  t := pg_temp.as_user(cust1, format('insert into mymeal.complaints (household_id, type) values (%L, %L)', h1, 'billing'));
+  t := pg_temp.as_user(support, format('insert into mymeal.complaints (household_id, type) values (%L, %L)', h1, 'billing'));
   SELECT * INTO r FROM mymeal.complaints WHERE household_id = h1 AND type = 'billing';
   IF r.priority <> 'normal' OR r.due_at <> r.opened_at + interval '24 hours' THEN RAISE EXCEPTION 'FAIL AC-ADM-28 normal clock is not 24 hours'; END IF;  n := n + 1;
   t := pg_temp.as_user(cust2, format('insert into mymeal.complaints (household_id, type) values (%L, %L)', h1, 'other'));

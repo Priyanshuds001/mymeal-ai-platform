@@ -1,3 +1,5 @@
+import { paceToKg } from "../onboarding/member";
+import type { Pace } from "../onboarding/types";
 import type { Defaults, FastingDay, InputCheck, MealSlot, OilLevel, Spice } from "../ai/types";
 import { computeNutrition } from "../domain/nutrition";
 import type { Activity, Diet, Ingredient, Person, RecipeLine, Severity, Sex } from "../domain/types";
@@ -56,6 +58,7 @@ export interface PlanRows {
     target_weight_kg: number | null;
     goal: string | null;
     pace_kg_per_week: number | null;
+    pace?: string | null;
     activity: Activity | null;
     diet: Diet | null;
     conditions: string[];
@@ -96,7 +99,7 @@ function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"
     weightKg: p.weight_kg,
     targetWeightKg: p.target_weight_kg ?? p.weight_kg,
     goal: toDomainGoal(p.goal as Parameters<typeof toDomainGoal>[0]),
-    paceKgPerWeek: p.pace_kg_per_week ?? 0,
+    paceKgPerWeek: paceOf(p),
     activity: p.activity,
     diet: p.diet,
     allergies: mine.filter((a) => a.confirmed).map((a) => ({ allergen: a.allergen, severity: a.severity })),
@@ -202,3 +205,7 @@ export function fromRows(rows: PlanRows, ingredients: Record<string, Ingredient>
     mealIds,
   };
 }
+
+/** Onboarding saves the pace as a word; only an admin edit writes the figure. */
+export const paceOf = (p: { pace?: string | null; pace_kg_per_week: number | null }): number =>
+  p.pace ? paceToKg(p.pace as Pace) : p.pace_kg_per_week ?? 0;

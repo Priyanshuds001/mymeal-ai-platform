@@ -8,6 +8,7 @@ import { Icon, type IconName } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
+import { fresh } from "../../fresh";
 
 const TOPIC_ICON: Record<string, IconName> = { late: "clock", quality: "bag", billing: "card", allergy: "alert" };
 const PILL: Record<string, { bg: string; fg: string }> = {
@@ -17,7 +18,7 @@ const PILL: Record<string, { bg: string; fg: string }> = {
 };
 
 /** The design's "Help and support" board (spec 013 AC-ACC-19, 23): search, four topics, My tickets, Raise a complaint. Chat is P3 and not shown. */
-export default function Help() {
+function Help() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadSupport);
   const first = useRef(true);
@@ -66,3 +67,5 @@ export default function Help() {
     </Screen>
   );
 }
+
+export default fresh(Help);

@@ -14,6 +14,7 @@ import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { colors, ui } from "../../../theme";
 import { Text } from "../../../ui";
+import { fresh } from "../../../fresh";
 
 async function loadPeople() {
   const ctx = await onboardingFrom(supabase);
@@ -52,7 +53,7 @@ function PlanningFor({ rows, busy, onOpen }: { rows: MemberRow[]; busy: boolean;
 }
 
 /** One onboarding step (AC-NAT-07): the same questions, rules and saving as the web, drawn natively. */
-export default function OnboardingStep() {
+function OnboardingStep() {
   const { step: raw } = useLocalSearchParams<{ step: string }>();
   const n = Number(raw);
   const step = (Number.isInteger(n) && n >= 1 && n <= 4 ? n : 1) as StepNumber;
@@ -128,3 +129,5 @@ export default function OnboardingStep() {
     </Screen>
   );
 }
+
+export default fresh(OnboardingStep);

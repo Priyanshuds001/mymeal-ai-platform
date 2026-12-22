@@ -13,6 +13,7 @@ import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
+import { fresh } from "../../fresh";
 
 const NEXT_FAST = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -50,7 +51,7 @@ function lineFor(rules: { kind: string; weekday?: number; festival?: string; onD
  * The design's Fasting day board (FR-CUS-04): pick a person, turn fasting on, say when (every week or on festivals), which day and what they eat.
  * It reads and saves through the same steps as onboarding (step 2 for you, the person form for others), so the safety checks are the same.
  */
-export default function Fasting() {
+function Fasting() {
   const { who: startWith } = useLocalSearchParams<{ who?: string }>();
   const { data, error, loading, reload } = useLoad(loadWho);
   const [picked, setPicked] = useState<string | null>(null);
@@ -218,3 +219,5 @@ export default function Fasting() {
     </Screen>
   );
 }
+
+export default fresh(Fasting);

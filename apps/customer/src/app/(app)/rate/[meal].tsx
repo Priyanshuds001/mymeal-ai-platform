@@ -9,6 +9,7 @@ import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { colors } from "../../../theme";
 import { Text, TextInput } from "../../../ui";
+import { fresh } from "../../../fresh";
 
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 const QUANTITY_LABEL: Record<Quantity, string> = { too_little: "Too little", just_right: "Just right", too_much: "Too much" };
@@ -38,7 +39,7 @@ function Stars({ label, value, onPick }: { label: string; value: number; onPick:
 }
 
 /** The design's "Rate your meal" board (AC-EAT-09 to 12): taste stars, quantity, the cook's tags, a comment. Rating does not need a confirmation. */
-export default function Rate() {
+function Rate() {
   const { meal: raw } = useLocalSearchParams<{ meal: string }>();
   const mealId = String(raw);
   const router = useRouter();
@@ -152,3 +153,5 @@ export default function Rate() {
     </Screen>
   );
 }
+
+export default fresh(Rate);

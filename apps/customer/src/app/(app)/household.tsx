@@ -7,6 +7,7 @@ import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 async function loadHousehold() {
   const ctx = await onboardingFrom(supabase);
@@ -78,7 +79,7 @@ function Person({ row, i, goal, onEdit }: { row: MemberRow; i: number; goal: str
 }
 
 /** The Household screen (AC-NAT-07): the same view builder as the web, drawn like the design's Household board. */
-export default function Household() {
+function Household() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadHousehold);
   const slots = ["Breakfast", "Lunch", "Snack", "Dinner"];
@@ -127,3 +128,5 @@ export default function Household() {
     </Screen>
   );
 }
+
+export default fresh(Household);

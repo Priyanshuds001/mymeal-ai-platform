@@ -10,6 +10,7 @@ import { loadPlan, NO_PLAN, useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const DAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 /** The day after the last paused day, e.g. "Mon 28 Dec". */
@@ -37,7 +38,7 @@ function PauseRow({ p, busy, onEnd }: { p: Pause; busy: boolean; onEnd: (pauseId
 }
 
 /** AC-NAT-07: the design's "Pause service": pick the days on a month calendar. Meals before their 6 pm cut-off are skipped; the cook hears once. */
-export default function PauseScreen() {
+function PauseScreen() {
   const { data, error, loading, reload } = useLoad(loadPlan);
   const { message, busy, run } = useRunner(reload);
   const [range, setRange] = useState<DayRange>({ start: null, end: null });
@@ -84,3 +85,5 @@ export default function PauseScreen() {
     </Screen>
   );
 }
+
+export default fresh(PauseScreen);

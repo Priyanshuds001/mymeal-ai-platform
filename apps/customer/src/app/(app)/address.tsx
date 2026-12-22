@@ -7,6 +7,7 @@ import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text, TextInput } from "../../ui";
+import { fresh } from "../../fresh";
 
 async function loadAddress() {
   const { householdId } = await onboardingFrom(supabase);
@@ -16,7 +17,7 @@ async function loadAddress() {
 }
 
 /** Where the cook comes (AC-GAP-06). Only the household owner can change it; a cook reads it only after accepting the household. */
-export default function Address() {
+function Address() {
   const router = useRouter();
   const { data, error, loading } = useLoad(loadAddress);
   const [line, setLine] = useState("");
@@ -68,3 +69,5 @@ export default function Address() {
     </Screen>
   );
 }
+
+export default fresh(Address);

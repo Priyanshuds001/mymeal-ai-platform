@@ -8,6 +8,7 @@ import { swapOffersOnServer, type SwapOffersResult } from "../../../api";
 import { loadPlan, NO_PLAN, useRunner } from "../../../plan-data";
 import { useLoad } from "../../../useLoad";
 import { colors, ui } from "../../../theme";
+import { fresh } from "../../../fresh";
 
 const SIZES: PortionSize[] = ["smaller", "normal", "larger"];
 const cap = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
@@ -28,7 +29,7 @@ function offersWords(o: SwapOffersResult): string | null {
 }
 
 /** AC-NAT-07: swap a dish for a checked alternative, or change one person's portion. The database re-checks every choice (AC-NAT-09). */
-export default function Meal() {
+function Meal() {
   const { key, plan } = useLocalSearchParams<{ key: string; plan?: string }>();
   const { data, error, loading, reload } = useLoad(() => loadMeal(String(key), plan ? String(plan) : undefined));
   const { message, busy, run } = useRunner(reload);
@@ -97,3 +98,5 @@ export default function Meal() {
     </Screen>
   );
 }
+
+export default fresh(Meal);

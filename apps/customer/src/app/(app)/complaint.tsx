@@ -8,9 +8,10 @@ import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
+import { fresh } from "../../fresh";
 
 /** The design's "Raise a complaint" board (spec 013 AC-ACC-20 to 22): category, which meal, what happened, photo buttons, the allergy banner. */
-export default function Complaint() {
+function Complaint() {
   const router = useRouter();
   const params = useLocalSearchParams<{ category?: string }>();
   const { data, error, loading } = useLoad(loadSupport);
@@ -120,3 +121,5 @@ export default function Complaint() {
     </Screen>
   );
 }
+
+export default fresh(Complaint);

@@ -10,6 +10,7 @@ import { dayLabel, loadPlan, NO_PLAN, useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" });
@@ -18,7 +19,7 @@ const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "sh
  * The design's "Skip meals" board: a day strip, that day's meals each with a switch, then Save changes. A saved skip cannot be
  * turned back on (there is no action for it), so a skipped meal's switch is on and locked, and the note says so.
  */
-export default function Skip() {
+function Skip() {
   // `?plan=<id>` skips from one named plan (the one on the Weekly plan screen); with none it is the running week.
   const { plan: planParam } = useLocalSearchParams<{ plan?: string }>();
   const { data, error, loading, reload } = useLoad(() => loadPlan("current", planParam || undefined));
@@ -104,3 +105,5 @@ export default function Skip() {
     </Screen>
   );
 }
+
+export default fresh(Skip);

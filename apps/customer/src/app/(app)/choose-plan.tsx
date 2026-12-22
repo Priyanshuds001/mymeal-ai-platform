@@ -9,6 +9,7 @@ import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const SERVER_SAYS: Record<string, string> = {
   payments_not_ready: "Payments are not set up yet. Please try again soon. You can start your free trial meanwhile.",
@@ -20,7 +21,7 @@ const SERVER_SAYS: Record<string, string> = {
 };
 
 /** The design's "Choose your plan" board (spec 010 AC-SUB-01 to 04, 08): plan card, Free trial, Daily, Weekly and Monthly, Pay with, Total today. */
-export default function ChoosePlan() {
+function ChoosePlan() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadBilling);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
@@ -161,3 +162,5 @@ export default function ChoosePlan() {
     </Screen>
   );
 }
+
+export default fresh(ChoosePlan);

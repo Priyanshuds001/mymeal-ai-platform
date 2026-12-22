@@ -45,12 +45,17 @@ const ABOUT_KEYS = ["sex", "ageYears", "birthDate", "heightCm", "weightKg", "tar
 const withoutAbout = (m: MemberAnswers): MemberAnswers =>
   Object.fromEntries(Object.entries(m).filter(([k]) => !ABOUT_KEYS.includes(k))) as unknown as MemberAnswers;
 
+/** The phone's JavaScript engine has no `crypto.randomUUID`; a row id is not a secret, so a plain random one is enough there. */
+export const randomId = (): string =>
+  globalThis.crypto?.randomUUID?.() ??
+  "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+
 /**
  * What happens when a customer presses Next or Save (spec 004, part 2). The screens pass a form in and get either the next place to go
  * or one plain message per refused field. Everything is checked before anything is saved, so a refused form changes nothing
  * (consent aside: a ticked box is a decision, and it is recorded even when another field is wrong).
  */
-export function createSubmit({ service, port, today = indiaToday, newId = () => crypto.randomUUID() }: SubmitDeps) {
+export function createSubmit({ service, port, today = indiaToday, newId = randomId }: SubmitDeps) {
   async function hasConsent(householdId: string, memberId: string): Promise<boolean> {
     return (await port.consentRecords(householdId, memberId)).at(-1)?.action === "given";
   }

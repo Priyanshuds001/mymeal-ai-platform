@@ -49,3 +49,13 @@ export function fromStoredPlan(stored: StoredPlan, draft: HouseholdDraft): Revie
     promptVersion: stored.promptVersion,
   };
 }
+
+/**
+ * AC-PLN-04: "Safety checks passed" may only be shown when it is still true: no open flag, no allergy waiting to be matched,
+ * and every meal that is still going to be cooked was checked after the latest change to the people who eat it.
+ */
+export function safetyShown(plan: ReviewPlan, hasConsent: (personId: string) => boolean): boolean {
+  if (plan.status === "rejected" || plan.status === "pending_dietitian_review") return false;
+  if (plan.unsafeFlags.length > 0 || plan.people.some((p) => (p.unmappedAllergies?.length ?? 0) > 0)) return false;
+  return plan.meals.every((m) => m.skip !== undefined || !mealIsStale(plan, m, hasConsent));
+}

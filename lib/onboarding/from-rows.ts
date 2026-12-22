@@ -139,6 +139,8 @@ export function toAnswersPayload(h: HouseholdAnswers): { household: Record<strin
   const members = h.members.map((m) => {
     const { consentGiven: _consent, ...rest } = m;
     void _consent;
+    // an unticked "rock salt only" is absent here, and the database reads absent as ticked, so say it outright
+    if (rest.fasting) rest.fasting = rest.fasting.map((r) => ({ ...r, rockSalt: r.rockSalt === true }));
     return Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
   });
   return { household, members };

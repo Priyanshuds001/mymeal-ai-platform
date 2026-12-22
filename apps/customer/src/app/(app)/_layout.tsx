@@ -35,7 +35,7 @@ export default function AppLayout() {
   }
   // Expo Router shows only the screens declared here. The five tabs show in the bar; every other screen is reached by a link and has no bar.
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+    <Tabs backBehavior="history" tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="today" />
       <Tabs.Screen name="assistant" />

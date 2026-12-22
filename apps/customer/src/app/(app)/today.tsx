@@ -12,6 +12,7 @@ import { dayLabel, NO_PLAN, useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
@@ -99,7 +100,7 @@ function RatePill({ on, rated, label, onPress }: { on: boolean; rated: boolean; 
 }
 
 /** Today's meals in the design's board: date over the title, the dark calories card, then each meal (spec 009 AC-EAT-01 to 08, 13, 14). */
-export default function Today() {
+function Today() {
   const { data, error, loading, reload } = useLoad(loadDay);
   const { message, busy, run } = useRunner(reload);
   const router = useRouter();
@@ -214,3 +215,5 @@ export default function Today() {
     </Screen>
   );
 }
+
+export default fresh(Today);

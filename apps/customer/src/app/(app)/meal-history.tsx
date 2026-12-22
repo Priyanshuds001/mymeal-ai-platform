@@ -8,6 +8,7 @@ import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
@@ -23,7 +24,7 @@ const PILL: Record<HistoryWord, { label: string; bg: string; fg: string }> = {
  * Meal history (spec 009 part C, AC-EAT-23): past days by week or month, each meal as Eaten, Partly, Skipped or Not logged. Board 11 of the
  * design. Meals nobody confirmed show as not logged and are not counted. The download button of the board waits for the report (AC-EAT-24).
  */
-export default function MealHistory() {
+function MealHistory() {
   const { data, error, loading, reload } = useLoad(loadNutrition);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const [range, setRange] = useState<"week" | "month">("week");
@@ -104,3 +105,5 @@ export default function MealHistory() {
     </Screen>
   );
 }
+
+export default fresh(MealHistory);

@@ -9,6 +9,7 @@ import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { colors } from "../../../theme";
 import { Text } from "../../../ui";
+import { fresh } from "../../../fresh";
 
 async function loadMember(id: string) {
   const ctx = await onboardingFrom(supabase);
@@ -17,7 +18,15 @@ async function loadMember(id: string) {
   const idx = h.members.findIndex((m) => m.id === id);
   const profile = buildPersonProfile(h, id, ctx.today());
   if (!profile) throw new Error("not_found");
-  return { profile, idx, householdId: ctx.householdId, remove: (memberId: string) => ctx.submit.remove(ctx.householdId, memberId) };
+  return { profile, idx, householdId: ctx.householdId, isHolder: h.members[idx]?.isAccountHolder === true, remove };
+}
+
+/** A new context for each press: one context makes one save, and nothing is written until `finish()`. */
+async function remove(memberId: string) {
+  const ctx = await onboardingFrom(supabase);
+  const r = await ctx.submit.remove(ctx.householdId, memberId);
+  const saved = await ctx.finish();
+  return { ok: r.ok && saved.ok };
 }
 
 const TINTS = [{ bg: "#DDEBC9", fg: "#4C8A0E" }, { bg: "#DCE9F9", fg: "#2F6DB5" }, { bg: "#F7E3C7", fg: "#A35E00" }, { bg: "#F4D9E3", fg: "#A3365F" }];
@@ -48,7 +57,7 @@ const Line = ({ label, value, last }: { label: string; value: string; last?: boo
 const Rows = ({ rows }: { rows: { label: string; value: string }[] }) => <>{rows.map((r, i) => <Line key={r.label} label={r.label} value={r.value} last={i === rows.length - 1} />)}</>;
 
 /** The design's "Person profile" board (AC-NAT-07): one person's answers by section, an Edit link on each, and Remove from household. */
-export default function Member() {
+function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { data, error, loading } = useLoad(() => loadMember(String(id)));
@@ -57,7 +66,8 @@ export default function Member() {
   const [failed, setFailed] = useState<string | null>(null);
   const p = data?.profile;
   const t = TINTS[Math.max(0, data?.idx ?? 0) % TINTS.length];
-  const edit = () => router.push({ pathname: "/person/[id]", params: { id: String(id) } });
+  // the account holder's own answers are edited in the onboarding steps; the person form refuses them
+  const edit = () => router.push(data?.isHolder ? "/onboarding/1" : { pathname: "/person/[id]", params: { id: String(id) } });
 
   async function remove() {
     if (!data || !p) return;
@@ -138,3 +148,5 @@ export default function Member() {
     </Screen>
   );
 }
+
+export default fresh(Member);

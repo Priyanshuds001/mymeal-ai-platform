@@ -143,3 +143,18 @@ describe("design gaps (spec 015)", () => {
     expect(parseAbout(fd({ sex: "undisclosed" })).sex).toBe("undisclosed");
   });
 });
+
+describe("audit fixes: emptying an answer is saved", () => {
+  const person = (extra: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ name: "A", relation: "child", diet: "vegetarian", allergyNone: "on", allergyTyped: "", conditionTyped: "", ...extra })) f.append(k, v);
+    return parsePerson(f).member;
+  };
+  it("AC-ONB-06 an emptied typed allergy or condition is sent as an empty list, so the old value goes", () => {
+    expect(person({})).toMatchObject({ typedAllergies: [], typedConditions: [] });
+  });
+  it("AC-ONB-06 an unticked packed lunch is saved as no", () => {
+    expect(person({}).packedLunch).toBe(false);
+    expect(person({ packedLunch: "on" }).packedLunch).toBe(true);
+  });
+});

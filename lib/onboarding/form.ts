@@ -127,10 +127,10 @@ export function parseFood(f: FormLike): { member: Partial<MemberAnswers>; consen
     diet,
     allergiesDeclared,
     allergies: allergiesDeclared ? allergies : undefined,
-    typedAllergies: typedAllergies.length ? typedAllergies : undefined,
+    typedAllergies: typedAllergies.length || f.has("allergyTyped") ? typedAllergies : undefined,
     conditionsDeclared,
     conditions: conditionsDeclared ? conditions : undefined,
-    typedConditions: typedConditions.length ? typedConditions : undefined,
+    typedConditions: typedConditions.length || f.has("conditionTyped") ? typedConditions : undefined,
     pregnant: conditionsDeclared ? pregnant : undefined,
     breastfeeding: conditionsDeclared ? breastfeeding : undefined,
     medicines: split(text(f, "medicines")),
@@ -165,6 +165,7 @@ export function parsePerson(f: FormLike): { name: string; relation?: Relation; m
   }
   if (f.has("fastMode")) member.fasting = parseFasting(f);
   if (checked(f, "packedLunch")) member.packedLunch = true;
+  else if (f.has("diet")) member.packedLunch = false;
   // the dislikes box is always sent with the tastes part, so its presence tells an emptied list from a form without these questions
   if (f.has("dislikes")) {
     member.cuisines = unique(list(f, "cuisines"));

@@ -8,12 +8,13 @@ import { Button, Loading, Notice, Screen } from "../../../components";
 import { FieldList } from "../../../fields";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
+import { fresh } from "../../../fresh";
 
 /**
  * Add a person, or edit one (AC-NAT-07), in the two steps the design draws: "Add a person, 1 of 2" then "Food and health, 2 of 2".
  * The route id is "new" or the person's id. Everything typed stays while moving between the steps; Save runs the same rules as the web.
  */
-export default function PersonScreen() {
+function PersonScreen() {
   const { id: raw } = useLocalSearchParams<{ id: string }>();
   const memberId = raw && raw !== "new" ? String(raw) : undefined;
   const router = useRouter();
@@ -92,3 +93,5 @@ export default function PersonScreen() {
     </Screen>
   );
 }
+
+export default fresh(PersonScreen);

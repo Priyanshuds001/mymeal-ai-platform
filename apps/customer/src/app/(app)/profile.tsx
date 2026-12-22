@@ -12,6 +12,7 @@ import { useSession } from "../../session";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 async function loadProfile() {
   const ctx = await onboardingFrom(supabase);
@@ -67,7 +68,7 @@ const Line = ({ row, last }: { row: ProfileRow; last?: boolean }) => (
 const Rows = ({ rows }: { rows: ProfileRow[] }) => <>{rows.map((r, i) => <Line key={r.label} row={r} last={i === rows.length - 1} />)}</>;
 
 /** The design's Profile board (FR-CUS-14): who you are, your answers by section, the household, home and cook, shortcuts, and Log out. */
-export default function Profile() {
+function Profile() {
   const router = useRouter();
   const { signOut } = useSession();
   const { data, error, loading } = useLoad(loadProfile);
@@ -76,7 +77,7 @@ export default function Profile() {
   return (
     <Screen title="Profile" header="bar" back={{ href: "/", label: "Home" }}
       right={data?.household.rows.find((r) => r.isAccountHolder) ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Edit your details" hitSlop={4} onPress={() => router.push({ pathname: "/person/[id]", params: { id: data.household.rows.find((r) => r.isAccountHolder)!.id } })}
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit your details" hitSlop={4} onPress={() => router.push("/onboarding/1")}
           style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
           <Icon name="edit" size={18} />
         </Pressable>
@@ -181,3 +182,5 @@ export default function Profile() {
     </Screen>
   );
 }
+
+export default fresh(Profile);

@@ -5,6 +5,7 @@ import { makePlanWords, planWords } from "@core/plan-review/error-words";
 import { calculateTargets } from "@core/domain/targets";
 import { dayTotals, personTab } from "@core/plan-review/views";
 import { planName } from "@core/account/my-plan";
+import { safetyShown } from "@core/plan-review/plan";
 import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { makePlanOnServer } from "../../api";
@@ -14,6 +15,7 @@ import { useLoad } from "../../useLoad";
 import { supabase } from "../../supabase";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" });
 const WEEKDAY_LONG = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "long" });
@@ -43,7 +45,7 @@ function IconButton({ label, icon, onPress }: { label: string; icon: "pause" | "
 }
 
 /** The design's "Weekly plan review": a row of day chips (the picked day solid green), that day's meals, then Confirm week. */
-export default function Plan() {
+function Plan() {
   // `?plan=<id>` opens one named plan (for example the running week); with none it is the newest plan, the one waiting for review.
   const { plan: planParam } = useLocalSearchParams<{ plan?: string }>();
   const { data, error, loading, reload } = useLoad(() => loadPlan("latest", planParam || undefined));
@@ -88,7 +90,7 @@ export default function Plan() {
         const r = await supabase.rpc("remove_fast_day", { p_plan: data.ctx.planId, p_member: member, p_day: n });
         if (r.error) return { kind: "error", text: r.error.code === "23514" ? "It is past the cut-off for that day, so the fast stays." : "We could not remove that fasting day. Please try again." };
       }
-      return { kind: "notice", text: "Fasting day removed and your cook told. The dishes were not replanned: use Swap if you want different food that day." };
+      return { kind: "notice", text: "Fasting day removed and your cook told. A weekly fast is now removed for every week. The dishes were not replanned: use Swap for different food." };
     });
 
   const view = data?.view ?? null;
@@ -109,7 +111,7 @@ export default function Plan() {
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
   const fasts = day ? fastsOn(day.day) : [];
   const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
-  const safe = !!plan && plan.unsafeFlags.length === 0;
+  const safe = !!plan && safetyShown(plan, data!.ctx.loaded!.hasConsent);
   const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: "center" as const, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong });
   return (
     <Screen title={people.length ? planName(people.map((p) => p.goal)) : "Weekly plan"} header="bar" back={{ href: "/today", label: "Today's meals" }}
@@ -220,9 +222,11 @@ export default function Plan() {
       {view ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
           <IconButton label="Skip or pause" icon="pause" onPress={() => router.push({ pathname: "/skip", params: { plan: data?.ctx.planId ?? "" } })} />
-          <IconButton label="Fasting day" icon="moon" onPress={() => router.push("/onboarding/2")} />
+          <IconButton label="Fasting day" icon="moon" onPress={() => router.push("/fasting")} />
         </View>
       ) : null}
     </Screen>
   );
 }
+
+export default fresh(Plan);
