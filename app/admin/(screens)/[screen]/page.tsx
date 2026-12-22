@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { TypedAllergies, type WaitingAllergy } from "@/components/admin/typed-allergies";
+import { sampleIngredients } from "@/lib/domain/sample-ingredients";
+import { matchAllergy } from "../day-actions";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -229,7 +232,10 @@ async function safety(s: Session, days: 1 | 7 | 30) {
 
 async function plans(s: Session) {
   const list = await read<{ planId: string; code: string; startDate: string; reasons: string[] }[]>(s, "admin_review_queue");
-  return <PlansScreen plans={list.map((p) => ({ id: p.planId, plan: `Week of ${dayMonth(p.startDate)}`, home: `#${p.code}`, why: p.reasons.join(". ") || "Medical condition" }))} />;
+  // the database answers only a dietitian or the super admin (spec 021 AC-ALG-01); everyone else sees no card
+  const waiting = await s.db.rpc("admin_pending_allergies");
+  const ingredients = Object.values(sampleIngredients).map((i) => ({ id: i.id, name: i.name })).sort((a, b) => a.name.localeCompare(b.name));
+  return <PlansScreen allergies={<TypedAllergies waiting={(waiting.data ?? []) as WaitingAllergy[]} ingredients={ingredients} match={matchAllergy} />} plans={list.map((p) => ({ id: p.planId, plan: `Week of ${dayMonth(p.startDate)}`, home: `#${p.code}`, why: p.reasons.join(". ") || "Medical condition" }))} />;
 }
 
 const LEAVE_STATUS = {

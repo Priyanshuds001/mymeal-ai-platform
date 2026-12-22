@@ -7,7 +7,7 @@ import type { HouseholdAnswers, MemberAnswers } from "./types";
 /** The only fields a caller may send for a person. Anything else is refused, never stored. */
 export const MEMBER_KEYS: ReadonlySet<string> = new Set([
   "id", "name", "isAccountHolder", "relation", "sex", "birthDate", "ageYears", "heightCm", "weightKg", "targetWeightKg", "goal", "pace",
-  "activity", "diet", "allergiesDeclared", "allergies", "typedAllergies", "conditionsDeclared", "conditions", "typedConditions",
+  "activity", "diet", "allergiesDeclared", "allergies", "typedAllergies", "blocked", "conditionsDeclared", "conditions", "typedConditions",
   "medicines", "pregnant", "breastfeeding", "packedLunch", "fasting", "consentGiven",
   "workType", "exerciseTime", "cuisines", "dislikes", "spice", "mealsAtHome",
 ]);

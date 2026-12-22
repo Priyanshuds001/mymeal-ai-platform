@@ -34,7 +34,7 @@ export function buildProfile(h: HouseholdAnswers, today: string): ProfileView {
   const age = m ? ageOf(m, today) : null;
   const shown = m?.consentGiven === true;
   const allergies = shown
-    ? [...(m?.allergies ?? []).map((a) => (a.severity === "severe" ? `${own({}, a.allergen)} (severe)` : own({}, a.allergen))), ...(m?.typedAllergies ?? [])]
+    ? [...(m?.allergies ?? []).map((a) => (a.severity === "severe" ? `${own({}, a.allergen)} (severe)` : own({}, a.allergen))), ...(m?.blocked ?? []).map((b) => b.words), ...(m?.typedAllergies ?? [])]
     : [];
   const conditions = shown ? [...(m?.conditions ?? []).map((c) => own(CONDITION, c)), ...(m?.typedConditions ?? [])] : [];
 

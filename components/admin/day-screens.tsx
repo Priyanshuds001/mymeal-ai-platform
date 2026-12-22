@@ -200,7 +200,7 @@ export function SafetyScreen({ stats, days, blocks, views }: {
   );
 }
 
-export function PlansScreen({ plans }: { plans: { id: string; plan: string; home: string; why: string }[] }) {
+export function PlansScreen({ plans, allergies }: { plans: { id: string; plan: string; home: string; why: string }[]; allergies?: ReactNode }) {
   return (
     <Page title="AI monitoring" sub="Plans flagged for extra checks. A plan reaches the customer only after it is approved here.">
       <div style={card}>
@@ -209,6 +209,7 @@ export function PlansScreen({ plans }: { plans: { id: string; plan: string; home
           rows={plans.map((p) => ({ key: p.id, cells: [<b key="p">{p.plan}</b>, p.home, p.why, <Link key="r" href={`/admin/plans/${p.id}`} style={{ ...button.plain, ...small }}>Review</Link>] }))} />
         <div style={note}>Weekly figures and charts are not available yet.</div>
       </div>
+      {allergies}
     </Page>
   );
 }

@@ -88,7 +88,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
     targets,
     ...(targetsNote ? { targetsNote } : {}),
     diet: shown && m.diet ? own(DIET, m.diet) : "",
-    allergies: shown ? [...(m.allergies ?? []).map((a) => own(ALLERGEN, a.allergen)), ...(m.typedAllergies ?? []).map((t) => `${t} (we will check this with you)`)] : [],
+    allergies: shown ? [...(m.allergies ?? []).map((a) => own(ALLERGEN, a.allergen)), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? []).map((t) => `${t} (we will check this with you)`)] : [],
     conditions: shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? []), ...(m.pregnant ? ["Pregnancy"] : []), ...(m.breastfeeding ? ["Breastfeeding"] : [])] : [],
     fasting: shown ? (m.fasting ?? []).map(fastingLine) : [],
     meals,

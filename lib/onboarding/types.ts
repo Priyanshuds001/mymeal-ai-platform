@@ -41,6 +41,8 @@ export interface MemberAnswers {
   allergies?: { allergen: string; severity: Severity }[];
   /** Typed allergies the lists could not map; an admin maps them (AC-ONB-13). */
   typedAllergies?: string[];
+  /** Allergies a clinician matched to single ingredients (spec 021). Read only: no save writes or removes them. */
+  blocked?: { allergen: string; severity: "mild" | "moderate" | "severe"; words: string }[];
   conditionsDeclared?: boolean;
   conditions?: string[];
   typedConditions?: string[];

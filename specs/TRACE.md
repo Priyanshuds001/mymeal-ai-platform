@@ -578,3 +578,22 @@ notes yet.
 New plans (web and phone) ask `lib/plan-review/planner.ts` who plans. Meal swaps still use the rule-based engine. No real model
 call has been made and no plan has been generated with it on the live database. AC-MOD-16 (the run on made-up households) is still
 to do and comes before switching it on. The consent wording is now version `ai-draft-2`.
+
+### AC-MOD-16, first trial run (2026-12-22, `lib/ai/model/report.test.ts`), not complete
+
+Groq free tier (8,000 tokens a minute). A full week was refused as too large (13,029 tokens), so the rule-based engine planned.
+With short plans, the model's meals were used for diabetes, peanut and dairy allergy, Jain (1 day each), and in part for vegan
+(1 day) and fasting (3 days). No meal was blocked by the safety checks. The child household was not sent. Seen: a jaggery mix in a
+diabetic plan (that plan is flagged for the dietitian). Still to do: full weeks on a paid tier, and a dietitian reading a sample.
+
+## Typed allergies (spec 021)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-ALG-01 to 04, 06, 07, 09 | `db/tests/typed_allergies.test.sql` (PASSED 16 on 2026-12-22) |
+| AC-ALG-05, 08 (words carried), 10 | `lib/domain/blocked-ingredient.test.ts` |
+
+Migration 0063 is applied. Migration 0064 is a security fix found by these tests: `is_clinical()` returned NULL for a customer, so
+since 0009 a customer could call `admin_map_allergy`. The audit log showed no use of it. The card on Flagged plans was seen in the
+browser with a made-up entry, and no real match has been made from the screen. `db/tests/onboarding.test.sql` was edited for the
+new row flag and has not been rerun.

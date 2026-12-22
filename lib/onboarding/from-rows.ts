@@ -1,3 +1,4 @@
+import { allergenName } from "../domain/safety";
 import type { Activity, Diet, Severity, Sex } from "../domain/types";
 import type { MealSlot, OilLevel, Spice } from "../ai/types";
 import type { FastingRule, HouseholdAnswers, MemberAnswers, OnboardingGoal, Pace, Relation, VisitWindow, ExerciseTime, WorkType } from "./types";
@@ -35,7 +36,7 @@ export interface OnboardingRows {
     spice?: string | null;
     meals_at_home?: string[] | null;
   }[];
-  allergies: { profile_id: string; allergen: string; severity: string; typed: boolean; confirmed: boolean }[];
+  allergies: { profile_id: string; allergen: string; severity: string; typed: boolean; confirmed: boolean; typed_text?: string | null }[];
   fasting: {
     profile_id: string;
     kind: string;
@@ -85,7 +86,11 @@ function member(p: OnboardingRows["profiles"][number], rows: OnboardingRows): Me
   if (p.diet) m.diet = p.diet as Diet;
   if (p.allergies_declared) m.allergiesDeclared = true;
   const mine = rows.allergies.filter((a) => a.profile_id === p.id);
-  const picked = mine.filter((a) => a.confirmed).map((a) => ({ allergen: a.allergen, severity: a.severity as Severity }));
+  // spec 021: an ingredient match is kept apart from the picks, so a re-save neither refuses nor loses it
+  const isIngredient = (a: { allergen: string }) => a.allergen.startsWith("ingredient:");
+  const blocked = mine.filter((a) => a.confirmed && isIngredient(a)).map((a) => ({ allergen: a.allergen, severity: a.severity as Severity, words: a.typed_text ?? allergenName(a.allergen) }));
+  if (blocked.length) m.blocked = blocked;
+  const picked = mine.filter((a) => a.confirmed && !isIngredient(a)).map((a) => ({ allergen: a.allergen, severity: a.severity as Severity }));
   const typed = mine.filter((a) => !a.confirmed).map((a) => a.allergen);
   if (picked.length) m.allergies = picked;
   if (typed.length) m.typedAllergies = typed;

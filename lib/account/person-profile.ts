@@ -40,7 +40,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
   const shown = m.consentGiven === true;
   const row = buildHouseholdView(h, today).rows.find((r) => r.id === memberId);
 
-  const allergies = shown ? [...(m.allergies ?? []).map((a) => (a.severity === "severe" ? `${words(a.allergen)} (severe)` : words(a.allergen))), ...(m.typedAllergies ?? [])] : [];
+  const allergies = shown ? [...(m.allergies ?? []).map((a) => (a.severity === "severe" ? `${words(a.allergen)} (severe)` : words(a.allergen))), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? [])] : [];
   const conditions = shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? [])] : [];
   const target = row?.targets ? `${row.targets.kcal.toLocaleString("en-IN")} kcal · ${row.targets.proteinG} g protein` : row?.targetsNote ?? NOT_SET;
 

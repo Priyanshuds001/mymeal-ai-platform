@@ -23,7 +23,7 @@ function toMemberDraft(m: MemberAnswers, today: string): MemberDraft {
   if (m.activity) draft.activity = m.activity;
   if (m.diet) draft.diet = m.diet;
   draft.allergiesDeclared = m.allergiesDeclared === true;
-  draft.allergies = m.allergies ?? [];
+  draft.allergies = [...(m.allergies ?? []), ...(m.blocked ?? []).map(({ allergen, severity }) => ({ allergen, severity }))];
   draft.unmappedAllergies = m.typedAllergies ?? [];
   draft.conditionsDeclared = m.conditionsDeclared === true;
   draft.conditions = m.conditions ?? [];
