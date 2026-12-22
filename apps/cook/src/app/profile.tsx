@@ -3,7 +3,9 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Card, Message, Page } from "../components";
 import { Row, Small, Tags } from "../account-ui";
-import { readMe, signOut, useCook } from "../cook-data";
+import { availableDaysText } from "@core/cook/schedule";
+import { payAmount } from "@core/cook/pay";
+import { readEarnings, readMe, signOut, useCook } from "../cook-data";
 import { Dark, Header, Round } from "../visit-ui";
 import { Icon } from "../icons";
 import { Text } from "../ui";
@@ -14,6 +16,8 @@ export default function Profile() {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
   const { data: me, error, loading } = useCook(readMe);
+  const { data: pay } = useCook(readEarnings);
+  const thisMonth = pay?.amountPaise == null ? "–" : payAmount(pay.amountPaise);
   return (
     <Page>
       <Header title="Profile" right={<Round icon="edit" label="Edit profile" onPress={() => setNote("Editing your profile is not switched on yet.")} />} />
@@ -32,7 +36,7 @@ export default function Profile() {
         </View>
       </Dark>
       <View style={{ flexDirection: "row", gap: 6 }}>
-        {[[String(me?.homesToday ?? "–"), "Homes today"], [String(me?.mealsThisWeek ?? "–"), "Meals this week"], ["–", "This month"]].map(([n, what]) => (
+        {[[String(me?.homesToday ?? "–"), "Homes today"], [String(me?.mealsThisWeek ?? "–"), "Meals this week"], [thisMonth, "This month"]].map(([n, what]) => (
           <View key={what} style={{ flex: 1 }}>
             <Card>
               <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{n}</Text>
@@ -44,10 +48,10 @@ export default function Profile() {
       <Card><Small>Skills</Small><Tags items={[...(me?.cuisines ?? []), ...(me?.skills ?? []), ...(me?.languages ?? [])]} /></Card>
       <View style={{ marginTop: 12 }}><Small>Work</Small></View>
       <Card>
-        <Row icon="calendar" title="Availability and leave" note="Not switched on yet" onPress={() => router.push("/availability")} />
-        <Row icon="star" title="Ratings and reviews" note="Not switched on yet" onPress={() => router.push("/ratings")} />
+        <Row icon="calendar" title="Availability and leave" note={me ? `${availableDaysText(me.availableDays)} · ${me.leaveRequests} time-off request${me.leaveRequests === 1 ? "" : "s"}` : undefined} onPress={() => router.push("/availability")} />
+        <Row icon="star" title="Ratings and reviews" note={me ? (me.reviews ? `${me.rating} from ${me.reviews} review${me.reviews === 1 ? "" : "s"}` : "No reviews yet") : undefined} onPress={() => router.push("/ratings")} />
         <Row icon="plan" title="Documents and verification" note="Uploading is not switched on yet" onPress={() => router.push("/apply/2")} />
-        <Row icon="card" title="Payout details" note="Not switched on yet" onPress={() => router.push("/payouts")} />
+        <Row icon="card" title="Payout details" note="Payments from our team" onPress={() => router.push("/payouts")} />
       </Card>
       <View style={{ marginTop: 12 }}><Small>Account</Small></View>
       <Card>

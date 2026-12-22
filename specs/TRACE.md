@@ -332,3 +332,26 @@ Leave date rules: `lib/cook/jobs.test.ts`. All 12 screens show labelled example 
 
 Not built: offline outbox (AC-COOK-34, 36), safety re-check for dishes other than the planned one (AC-COOK-29: no dish library with
 ingredients, so they are saved as "not checked"), applying to join (AC-COOK-05 to 07), voice notes, photos, and the P2 screens.
+
+## Spec 016, cook app: part A (schedule, availability, leave, ratings, help, profile)
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-CKR-01 to 06 | `db/migrations/0040_cook_app_rest.sql`, `0041_cook_safety_report_log.sql` | `db/tests/cook_app_rest.test.sql` |
+| AC-CKR-01, 03, 04, 06 dates and counts | `lib/cook/schedule.ts` | `lib/cook/schedule.test.ts` |
+
+Differences from the spec: "most homes a day" is not on the Availability board, so it is saved with the application (part D). Pay and
+app-problem reports have no family attached, so they are kept in `cook_reports` and not filed in the complaints queue.
+Parts B to D are not built.
+
+Spec 009 AC-EAT-11 fix: `db/migrations/0042_rating_reaction_safety_log.sql` puts a reaction written in a rating in the safety log; checked by `db/tests/consumption.test.sql`.
+
+## Spec 016, cook app: part B (earnings, payouts)
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-CKR-07, 08 | `db/migrations/0043_cook_pay.sql` | `db/tests/cook_pay.test.sql` |
+| AC-CKR-07 amounts and weeks | `lib/cook/pay.ts` | `lib/cook/pay.test.ts` |
+
+A visit is one served meal. The payouts board shows a bank account; the app keeps none. Admins set the rate and record payments with
+`set_cook_pay_rate`, `record_cook_payout` and `mark_cook_payout_paid`; no admin screen calls them yet.

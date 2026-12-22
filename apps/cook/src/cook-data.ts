@@ -24,7 +24,25 @@ export type Job = {
 export type Me = {
   name: string; area: string | null; experienceYears: number | null; languages: string[]; skills: string[]; cuisines: string[];
   status: string; homesToday: number; mealsThisWeek: number;
+  availableDays: number[]; leaveRequests: number; rating: number | null; reviews: number;
 };
+export type ScheduleVisit = {
+  mealId: string | null; jobId: string | null; slot: string; visitStart: string; code: string; area: string | null; accepted: boolean; people: number; upvas: boolean;
+};
+export type ScheduleDay = { day: string; leave: string | null; visits: ScheduleVisit[] };
+export type Ratings = {
+  count: number; average: number | null; taste: number | null; stars: number[]; recent: { code: string; stars: number; tags: string[] }[];
+};
+export type Earnings = {
+  month: string; visits: number; homes: number; amountPaise: number | null; weeks: number[];
+  days: { day: string; areas: string; visits: number; amountPaise: number | null }[]; nextPayoutOn: string | null;
+};
+export type Payouts = {
+  next: { amountPaise: number; on: string } | null;
+  history: { id: string; amountPaise: number; on: string; status: "processing" | "paid" }[];
+};
+export type Home = { id: string; code: string; area: string | null };
+export type Report = { no: number; topic: string; detail: string; area: string | null; closed: boolean };
 export type Notice = { id: string; message: string; created_at: string; read_at: string | null };
 
 export type Done<T = unknown> = { ok: true; data: T } | { ok: false; message: string };
@@ -53,6 +71,23 @@ export const saveLog = (clientId: string, meal: string, log: unknown) =>
   call<{ unchecked: string[]; stockNotSaved: string[] }>("cook_save_log", { p_client_id: clientId, p_meal: meal, p_log: log });
 export const serveMeal = (meal: string, note: string) => call("cook_serve_meal", { p_meal: meal, p_served: true, p_portions: true, p_kitchen: true, p_note: note || null });
 export const saveStockCheck = (meal: string, levels: { item: string; level: string }[]) => call<number>("cook_stock_check", { p_meal: meal, p_levels: levels });
+
+export const readSchedule = (from: string, to: string) => call<ScheduleDay[]>("cook_schedule", { p_from: from, p_to: to });
+export const readAvailability = () => call<string[]>("cook_availability");
+export const saveAvailability = (slots: string[]) => call<number>("set_cook_availability", { p_slots: slots });
+export const readLeave = () => call<import("@core/cook/schedule").LeaveRow[]>("cook_leave_list");
+export const requestLeave = (days: string[], reason: string) => call<number>("request_cook_leave", { p_days: days, p_reason: reason });
+export const readRatings = () => call<Ratings>("cook_ratings");
+export const readReports = async (): Promise<Done<{ reports: Report[]; homes: Home[] }>> => {
+  const [reports, homes] = await Promise.all([call<Report[]>("cook_report_list"), call<Home[]>("cook_homes")]);
+  if (!reports.ok) return reports;
+  return homes.ok ? { ok: true, data: { reports: reports.data, homes: homes.data } } : homes;
+};
+export const raiseReport = (topic: string, detail: string, home: string | null) => call<number>("raise_cook_report", { p_topic: topic, p_detail: detail, p_household: home });
+export const readEarnings = () => call<Earnings>("cook_earnings");
+export const readPayouts = () => call<Payouts>("cook_payouts");
+/** The date in India, where the visits happen. */
+export const indiaToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 export async function readNotices(): Promise<Done<Notice[]>> {
   const { data, error } = await supabase.from("notifications").select("id, message, created_at, read_at").order("created_at", { ascending: false }).limit(50);
