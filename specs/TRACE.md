@@ -529,3 +529,12 @@ advice line; the spec adds them.
 
 Migration 0059 is applied. On 2026-12-22 `cook_hold.test.sql` PASSED 8, `cook_app.test.sql` PASSED 25 and `cook_dishes.test.sql`
 PASSED 6. Not covered: the cook gets no message about a held meal, and nothing checked this in the cook app screens.
+
+## A subscription pause stops cooking (22 December audit, item 5)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-SUB-16 pausing stops meals and tells the cook; resuming restarts them | `db/tests/subscription_pause.test.sql` |
+
+Migration 0060 is applied. On 2026-12-22 `subscription_pause.test.sql` PASSED 7. `billing`, `admin_oversight` and `plan_review`
+were not rerun. Meals past the 6 pm cut-off are still cooked, although credit days count from the day of the pause.
