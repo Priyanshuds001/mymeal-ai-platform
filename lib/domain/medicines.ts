@@ -1,3 +1,4 @@
+import { allergenName } from "./safety";
 // Spec 019 AC-MED-04. The box is free text, so "none" typed there must not read as a medicine. Whole entry only: anything else,
 // in any script, counts. `mymeal.listed_medicines` in the database is the same rule.
 const NONE = new Set(["", "none", "nil", "no", "na"]);
@@ -15,7 +16,7 @@ export const MEDICINE_ADVICE = "Ask your doctor or pharmacist about food with yo
 /** The safety line of a plan that passed. No medicine list is signed, so it never says medicines were checked. */
 export function customerSafetyWords(people: { medicines?: string[] | null; allergies: { allergen: string }[] }[]) {
   const taking = people.some((p) => listedMedicines(p.medicines).length > 0);
-  const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
+  const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => allergenName(a.allergen))))];
   const checked = allergens.length
     ? `No ${allergens.join(" or ")} in any dish.`
     : taking ? "Every dish was checked against your diet and allergies." : "Every dish was checked against your health details.";

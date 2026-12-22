@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { DELETE_CONFIRM, DELETE_UNDONE, EXPORT_DONE, EXPORT_NOTE, PRIVACY_CHOICES, STORED_TEXT, deleteDateLine, type ChoiceKey } from "@core/support/support";
-import { cancelDelete, requestDelete, requestExport, setHealthData, setPhotosOrNotes, loadSupport } from "../../support-data";
+import { AI_CONSENT_TEXT, AI_CONSENT_TITLE } from "@core/ai/model/consent";
+import { cancelDelete, requestDelete, requestExport, setAiPlanning, setHealthData, setPhotosOrNotes, loadSupport } from "../../support-data";
 import { Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
@@ -10,7 +11,9 @@ import { colors } from "../../theme";
 import { Text } from "../../ui";
 import { fresh } from "../../fresh";
 
-/** The design's "Privacy and data" board (spec 013 AC-ACC-24 to 30): three consent switches, what is stored, export, and delete with a second step. */
+/** The design's "Privacy and data" board (spec 013 AC-ACC-24 to 30): the consent switches (spec 020 adds AI planning), what is stored, export, and delete with a second step. */
+const ROWS: { key: ChoiceKey | "ai_planning"; title: string; note: string }[] = [...PRIVACY_CHOICES, { key: "ai_planning", title: AI_CONSENT_TITLE, note: AI_CONSENT_TEXT }];
+
 function Privacy() {
   const { data, error, loading, reload } = useLoad(loadSupport);
   // reload when the screen is shown again, not on the first show (useLoad already loaded it)
@@ -21,7 +24,7 @@ function Privacy() {
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<{ kind: "notice" | "error"; text: string } | null>(null);
 
-  const value = (k: ChoiceKey) => (!data ? false : k === "health_data" ? data.healthData : k === "meal_photos" ? data.photos : data.notes);
+  const value = (k: ChoiceKey | "ai_planning") => (!data ? false : k === "ai_planning" ? data.aiPlanning : k === "health_data" ? data.healthData : k === "meal_photos" ? data.photos : data.notes);
   const del = data?.requests.find((r) => r.kind === "delete");
   const exp = data?.requests.find((r) => r.kind === "export");
 
@@ -42,10 +45,10 @@ function Privacy() {
     }
   }
 
-  const toggle = (k: ChoiceKey, on: boolean) => {
+  const toggle = (k: ChoiceKey | "ai_planning", on: boolean) => {
     if (!data?.householdId) return;
     const hh = data.householdId;
-    void run(() => (k === "health_data" ? setHealthData(data, on) : setPhotosOrNotes(hh, k, on)),
+    void run(() => (k === "ai_planning" ? setAiPlanning(hh, on) : k === "health_data" ? setHealthData(data, on) : setPhotosOrNotes(hh, k, on)),
       k === "health_data" && !on ? "Your meals will not be planned while this is off. Your details are kept until you delete them." : null);
   };
 
@@ -57,7 +60,7 @@ function Privacy() {
         <>
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 12, marginTop: 12 }}>
             <Text accessibilityRole="header" style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>YOUR CONSENT</Text>
-            {PRIVACY_CHOICES.map((c, i) => (
+            {ROWS.map((c, i) => (
               <View key={c.key} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, marginTop: i ? 0 : 6 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{c.title}</Text>

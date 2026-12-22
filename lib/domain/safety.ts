@@ -27,6 +27,9 @@ const DIET_BLOCKS: Record<Diet, string[]> = {
 /** Allergen tags that also count as the dairy food group for vegans. */
 const DAIRY_ALLERGEN = "milk";
 
+/** An allergy tag, or an ingredient match ("ingredient:wheat_flour"), in plain words. */
+export const allergenName = (a: string) => a.replace(/^ingredient:/, "").replace(/_/g, " ");
+
 export function validateMeal(input: {
   lines: RecipeLine[];
   eaters: Person[];
@@ -48,6 +51,11 @@ export function validateMeal(input: {
           violations.push({ rule: "SAF-02", personId: person.id, ingredientId: line.ingredientId, detail: "Ingredient unknown" });
         }
         continue;
+      }
+
+      // spec 021: an allergy matched to one ingredient
+      if (person.allergies.some((a) => a.allergen === `ingredient:${ing.id}`)) {
+        violations.push({ rule: "SAF-01", personId: person.id, ingredientId: ing.id, detail: `Contains ${allergenName(`ingredient:${ing.id}`)}` });
       }
 
       if (allergic) {

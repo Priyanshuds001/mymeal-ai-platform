@@ -24,6 +24,7 @@ BEGIN
   INSERT INTO mymeal.households (id, owner_id, name, area) VALUES (h,cust,'Kulkarni','Baner');
   INSERT INTO mymeal.household_addresses (household_id, address_line, access_notes) VALUES (h,'B-12 Test Towers','Ring twice');
   INSERT INTO mymeal.health_profiles (id, household_id, name, relation, is_account_holder, conditions, weight_kg) VALUES (p1,h,'Asha','self',true, ARRAY['diabetes'], 61),(p2,h,'Rohan','son',false,'{}',40);
+  INSERT INTO mymeal.consent_records (household_id, profile_id, action, version, recorded_by) VALUES (h,p1,'given','1',cust),(h,p2,'given','1',cust);
   INSERT INTO mymeal.allergies (profile_id, allergen, severity) VALUES (p1,'peanut','severe');
   INSERT INTO mymeal.recipes (id, name, method, prep_minutes, engine_version, prompt_version) VALUES (rc,'Test bhurji','Cook it.',30,'e1','p1');
   SELECT id INTO ing FROM mymeal.ingredients ORDER BY id LIMIT 1;

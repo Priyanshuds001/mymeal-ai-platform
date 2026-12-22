@@ -519,3 +519,81 @@ flag is open: a new plan is needed. Part B must count medicines as a health chan
 
 Browser, 2026-12-22: seen on a MOCK test account: the health form note, the plan held for review with Confirm week disabled, the advice on the weekly plan, and the AI configuration row. Not seen: the safety line of a passed plan and the advice on My plan (the plan is still held). The plan review label "not in our list: check by hand" was seen on the held plan. The board designs have no medicine note or
 advice line; the spec adds them.
+
+## Cook view holds meals that are not safe to cook (22 December audit, item 1)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-PLN-24 a withdrawn person's meals are not shown to the cook | `db/tests/cook_hold.test.sql` |
+| AC-ONB-26 meals changed by a health update on a flagged week are not shown until checked again | `db/tests/cook_hold.test.sql` |
+
+Migration 0059 is applied. On 2026-12-22 `cook_hold.test.sql` PASSED 8, `cook_app.test.sql` PASSED 25 and `cook_dishes.test.sql`
+PASSED 6. Not covered: the cook gets no message about a held meal, and nothing checked this in the cook app screens.
+
+## A subscription pause stops cooking (22 December audit, item 5)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-SUB-16 pausing stops meals and tells the cook; resuming restarts them | `db/tests/subscription_pause.test.sql` |
+
+Migration 0060 is applied. On 2026-12-22 `subscription_pause.test.sql` PASSED 7. `billing`, `admin_oversight` and `plan_review`
+were not rerun. Meals past the 6 pm cut-off are still cooked, although credit days count from the day of the pause.
+
+## AI model planner, part A (spec 020)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-MOD-01 to 04 what the model is told, consent | `lib/ai/model/model.test.ts` |
+| AC-MOD-06, 12, 14 ungrounded dishes and fallback | `lib/ai/model/model.test.ts` |
+| AC-MOD-05, 17 strict JSON request, key not repeated in errors | `lib/ai/model/groq.test.ts` |
+
+Not wired into plan generation. Not built: the consent wording, the switch and limit storage, usage records, dietitian notes, the
+test run on made-up households. No real call to Groq has been made.
+
+## AI model planner, part B (spec 020)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-MOD-04, 14, 15 AI consent, daily limit, switch off by default | `db/tests/model_planner.test.sql` |
+| AC-MOD-10 notes for the dietitian | `lib/ai/model/model.test.ts`, `db/tests/model_planner.test.sql` |
+
+Migration 0061 is applied; `model_planner.test.sql` PASSED 14 on 2026-12-22. The consent wording in `lib/ai/model/consent.ts` is a
+draft. No screen shows the consent, the switch or the notes (the design file has none of them), and nothing writes usage or notes
+yet because the model is not wired into plan generation.
+
+### Screens for part B
+
+Privacy and data has a "Let AI plan my meals" switch for the whole home, AI configuration has "AI model planning", and the plan
+review shows "Notes from AI, not checked" when there are any. Migration 0062 is applied; its cases in `model_planner.test.sql`
+PASSED 4 on 2026-12-22. The first two were seen in the browser, not switched. The notes block has not been seen: nothing writes
+notes yet.
+
+## AI model planner, part C: connected to plan generation (spec 020)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-MOD-04, 12, 15 nothing is sent without a key, the switch and a consent | `lib/plan-review/planner.test.ts` |
+| AC-MOD-10, 13, 14 notes, usage and call count | `lib/plan-review/planner.test.ts` |
+
+New plans (web and phone) ask `lib/plan-review/planner.ts` who plans. Meal swaps still use the rule-based engine. No real model
+call has been made and no plan has been generated with it on the live database. AC-MOD-16 (the run on made-up households) is still
+to do and comes before switching it on. The consent wording is now version `ai-draft-2`.
+
+### AC-MOD-16, first trial run (2026-12-22, `lib/ai/model/report.test.ts`), not complete
+
+Groq free tier (8,000 tokens a minute). A full week was refused as too large (13,029 tokens), so the rule-based engine planned.
+With short plans, the model's meals were used for diabetes, peanut and dairy allergy, Jain (1 day each), and in part for vegan
+(1 day) and fasting (3 days). No meal was blocked by the safety checks. The child household was not sent. Seen: a jaggery mix in a
+diabetic plan (that plan is flagged for the dietitian). Still to do: full weeks on a paid tier, and a dietitian reading a sample.
+
+## Typed allergies (spec 021)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-ALG-01 to 04, 06, 07, 09 | `db/tests/typed_allergies.test.sql` (PASSED 16 on 2026-12-22) |
+| AC-ALG-05, 08 (words carried), 10 | `lib/domain/blocked-ingredient.test.ts` |
+
+Migration 0063 is applied. Migration 0064 is a security fix found by these tests: `is_clinical()` returned NULL for a customer, so
+since 0009 a customer could call `admin_map_allergy`. The audit log showed no use of it. The card on Flagged plans was seen in the
+browser with a made-up entry, and no real match has been made from the screen. `db/tests/onboarding.test.sql` was edited for the
+new row flag and has not been rerun.

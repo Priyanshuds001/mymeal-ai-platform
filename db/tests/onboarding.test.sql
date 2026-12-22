@@ -370,7 +370,7 @@ BEGIN
   RESET ROLE;
   SELECT allergen || ':' || confirmed::text || ':' || typed_text INTO txt FROM mymeal.allergies WHERE id = al;
   IF txt <> 'tree_nut:true:kiwi' THEN RAISE EXCEPTION 'FAIL AC-ONB-13 allergy not mapped: %', txt; END IF; n := n + 1;
-  SELECT count(*) INTO c FROM mymeal.allergies WHERE profile_id = p1 AND allergen = 'peanut' AND typed_text = 'kiwi' AND confirmed AND NOT typed;
+  SELECT count(*) INTO c FROM mymeal.allergies WHERE profile_id = p1 AND allergen = 'peanut' AND typed_text = 'kiwi' AND confirmed AND typed;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-ONB-13 second tag not added %', c; END IF; n := n + 1;
   SELECT count(*) INTO c FROM mymeal.audit_log WHERE action = 'admin_map_allergy' AND actor_id = diet AND subject_profile_id = p1;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-ONB-13 audit row missing %', c; END IF; n := n + 1;

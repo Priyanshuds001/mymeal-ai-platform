@@ -1,3 +1,4 @@
+import { AI_CONSENT_VERSION } from "@core/ai/model/consent";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { CONSENT_VERSION } from "@core/onboarding/service";
 import { todaysMeals } from "@core/plan-review/screen-view";
@@ -28,15 +29,17 @@ export async function loadSupport() {
   const holderId = (await onboardingFrom(supabase)).holderId;
   const loaded = plan.ctx.loaded;
   const todayMealNames = loaded ? todaysMeals(loaded.plan, { now: plan.ctx.now(), hasConsent: loaded.hasConsent }).meals.filter((m) => !m.skipped).map((m) => `${m.slot[0].toUpperCase()}${m.slot.slice(1)} today · ${m.name}`) : [];
-  if (!householdId) return { userId: u.user.id, householdId: null, holderId, todayMealNames, tickets: [] as Ticket[], photos: false, notes: true, healthData: false, requests: [] as OpenRequest[] };
+  if (!householdId) return { userId: u.user.id, householdId: null, holderId, todayMealNames, tickets: [] as Ticket[], photos: false, notes: true, healthData: false, aiPlanning: false, requests: [] as OpenRequest[] };
 
-  const [tickets, priv, consent, requests] = await Promise.all([
+  const [tickets, priv, consent, requests, people, aiAnswers] = await Promise.all([
     supabase.rpc("my_complaints", { p_household: householdId }),
     supabase.rpc("my_privacy", { p_household: householdId }),
     holderId ? supabase.from("consent_records").select("action").eq("profile_id", holderId).order("seq", { ascending: false }).limit(1) : Promise.resolve({ data: [], error: null }),
     supabase.from("data_requests").select("kind,run_after").eq("household_id", householdId).eq("status", "requested"),
+    supabase.from("health_profiles").select("id").eq("household_id", householdId),
+    supabase.from("ai_consents").select("profile_id,action,version").eq("household_id", householdId).order("seq", { ascending: false }),
   ]);
-  if (tickets.error || priv.error || consent.error || requests.error) throw new Error("support_unavailable");
+  if (tickets.error || priv.error || consent.error || requests.error || people.error || aiAnswers.error) throw new Error("support_unavailable");
   const p = ((priv.data ?? []) as { meal_photos: boolean; share_notes: boolean }[])[0] ?? { meal_photos: false, share_notes: true };
   return {
     userId: u.user.id,
@@ -49,6 +52,11 @@ export async function loadSupport() {
     photos: p.meal_photos,
     notes: p.share_notes,
     healthData: ((consent.data ?? []) as { action: string }[])[0]?.action === "given",
+    // on only when every person at home has said yes to the current wording
+    aiPlanning: ((people.data ?? []) as { id: string }[]).every((person) => {
+      const last = ((aiAnswers.data ?? []) as { profile_id: string; action: string; version: string }[]).find((a) => a.profile_id === person.id);
+      return last?.action === "given" && last.version === AI_CONSENT_VERSION;
+    }) && (people.data ?? []).length > 0,
     requests: ((requests.data ?? []) as { kind: "export" | "delete"; run_after: string | null }[]).map((r) => ({ kind: r.kind, runAfter: r.run_after })),
   };
 }
@@ -86,6 +94,7 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Result<u
 }
 
 export const setPhotosOrNotes = (householdId: string, choice: "meal_photos" | "share_notes", on: boolean) => call("set_privacy_choice", { p_household: householdId, p_choice: choice, p_on: on });
+export const setAiPlanning = (householdId: string, on: boolean) => call("set_household_ai_consent", { p_household: householdId, p_given: on, p_version: AI_CONSENT_VERSION });
 export const requestExport = (householdId: string) => call("request_export", { p_household: householdId });
 export const requestDelete = (householdId: string) => call("request_delete", { p_household: householdId });
 export const cancelDelete = (householdId: string) => call("cancel_delete", { p_household: householdId });

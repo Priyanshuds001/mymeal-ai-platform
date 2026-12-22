@@ -120,3 +120,8 @@ export async function createFromApplication(_: ActionState, form: FormData): Pro
 export async function sendCookNote(_: ActionState, form: FormData): Promise<ActionState> {
   return save("admin_send_cook_note", { p_cook: text(form, "cookId"), p_kind: text(form, "kind") }, "Sent to their app.");
 }
+
+export async function matchAllergy(_: ActionState, form: FormData): Promise<ActionState> {
+  const many = (k: string) => form.getAll(k).map(String);
+  return save("admin_match_allergy", { p_allergy_id: text(form, "allergyId"), p_allergens: many("allergen"), p_ingredients: many("ingredient"), p_reason: text(form, "reason") }, "Matched.");
+}

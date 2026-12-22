@@ -303,7 +303,7 @@ function MemberForm({ member, health: h, reason, save }: { member: { id: string 
   const [dates, setDates] = useState(() => h.fasting.filter((f) => f.kind === "date" && f.date).map((f) => f.date as string));
   const bmi = h.heightCm && h.weightKg ? Math.round((h.weightKg / (h.heightCm / 100) ** 2) * 10) / 10 : null;
   const known = <T extends string>(list: readonly (readonly [T, string])[], v: string) => list.some(([k]) => k === v);
-  const typedPending = h.allergies.filter((a) => a.typed);
+  const typedPending = h.allergies.filter((a) => a.typed && !a.allergen.startsWith("ingredient:"));
   return (
     <ActionForm action={save} fields={{ profileId: member.id, reason }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={card}>

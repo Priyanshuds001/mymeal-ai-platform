@@ -43,6 +43,8 @@ async function Screen({ params }: { params: Params }) {
     );
   }
   const d = data as Detail;
+  // row-level security returns these to reviewers only (spec 020 AC-MOD-10)
+  const notes = await s.db.from("plan_ai_notes").select("note").eq("plan_id", id).order("id");
   const age = (born: string | null, ageYears: number | null) => {
     const years = ageOf({ birthDate: born ?? undefined, ageYears: ageYears ?? undefined }, s.today);
     return years === null ? "–" : `${years} years`;
@@ -58,6 +60,7 @@ async function Screen({ params }: { params: Params }) {
           sub: `${dayMonth(d.startDate)} to ${dayMonth(d.endDate)}`,
           changedAt: d.changedAt ?? "",
           reasons: d.reasons,
+          aiNotes: ((notes.data ?? []) as { note: string }[]).map((n) => n.note),
           people: d.people.map((p) => ({
             name: p.name,
             lines: [

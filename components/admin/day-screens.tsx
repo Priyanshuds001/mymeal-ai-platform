@@ -200,7 +200,7 @@ export function SafetyScreen({ stats, days, blocks, views }: {
   );
 }
 
-export function PlansScreen({ plans }: { plans: { id: string; plan: string; home: string; why: string }[] }) {
+export function PlansScreen({ plans, allergies }: { plans: { id: string; plan: string; home: string; why: string }[]; allergies?: ReactNode }) {
   return (
     <Page title="AI monitoring" sub="Plans flagged for extra checks. A plan reaches the customer only after it is approved here.">
       <div style={card}>
@@ -209,6 +209,7 @@ export function PlansScreen({ plans }: { plans: { id: string; plan: string; home
           rows={plans.map((p) => ({ key: p.id, cells: [<b key="p">{p.plan}</b>, p.home, p.why, <Link key="r" href={`/admin/plans/${p.id}`} style={{ ...button.plain, ...small }}>Review</Link>] }))} />
         <div style={note}>Weekly figures and charts are not available yet.</div>
       </div>
+      {allergies}
     </Page>
   );
 }
@@ -218,6 +219,8 @@ export interface PlanDetail {
   people: { name: string; lines: { label: string; value: string }[] }[];
   meals: { key: string; day: string; meal: string; dish: string }[];
   flags: string[];
+  /** Written by the AI model, not checked (spec 020). */
+  aiNotes: string[];
 }
 
 export function PlanReviewScreen({ plan, decide }: { plan: PlanDetail; decide: Action }) {
@@ -234,6 +237,12 @@ export function PlanReviewScreen({ plan, decide }: { plan: PlanDetail; decide: A
             {[...plan.reasons, ...plan.flags].map((r, i) => <div key={i} style={{ fontSize: 14, padding: "6px 0", borderBottom: `1px solid ${C.rule}` }}>{r}</div>)}
             {plan.reasons.length + plan.flags.length === 0 ? <div style={{ ...muted, fontSize: 14 }}>No reason was recorded.</div> : null}
           </div>
+          {plan.aiNotes.length > 0 ? (
+            <div style={card}>
+              <CardHead title="Notes from AI, not checked" />
+              {plan.aiNotes.map((n, i) => <div key={i} style={{ fontSize: 14, padding: "6px 0", borderBottom: `1px solid ${C.rule}` }}>{n}</div>)}
+            </div>
+          ) : null}
         </div>
         <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 20 }}>
           {plan.people.map((p) => (
