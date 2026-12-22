@@ -13,7 +13,7 @@ const text = (form: FormData, k: string) => {
 };
 
 /** What the database says in our own words; anything else stays general. */
-const OURS = ["approve the", "choose ", "that cook", "that visit", "that week", "record a week", "no priced", "a new rate", "give an amount", "this account", "that PIN", "the PIN", "the sign-in", "that name", "add a note", "give a reason", "no open ", "no plan waiting", "a note is needed", "a reviewer cannot", "the plan changed", "not allowed", "no such cook", "no such message", "this message was"];
+const OURS = ["approve the", "choose ", "that cook", "that visit", "that week", "record a week", "no priced", "a new rate", "give an amount", "this account", "that PIN", "the PIN", "the sign-in", "that name", "add a note", "give a reason", "no open ", "no plan waiting", "a note is needed", "a reviewer cannot", "the plan changed", "not allowed", "no delete request", "no such cook", "no such message", "this message was"];
 
 /** The database functions check the role themselves and write the audit row. */
 async function save(fn: string, args: Record<string, unknown>, done: string): Promise<ActionState> {
@@ -124,4 +124,34 @@ export async function sendCookNote(_: ActionState, form: FormData): Promise<Acti
 export async function matchAllergy(_: ActionState, form: FormData): Promise<ActionState> {
   const many = (k: string) => form.getAll(k).map(String);
   return save("admin_match_allergy", { p_allergy_id: text(form, "allergyId"), p_allergens: many("allergen"), p_ingredients: many("ingredient"), p_reason: text(form, "reason") }, "Matched.");
+}
+
+/** Stored photos cannot be deleted by the database, so they are removed here and then taken off the list (spec 022). */
+async function removeStored(requestId: string, paths: string[]): Promise<ActionState> {
+  const s = await signedIn();
+  if (paths.length) {
+    const { error } = await s.db.storage.from("cook-files").remove(paths);
+    if (error) return { error: "The data was erased, but the photos were not removed. Use Remove photos to try again." };
+    await s.db.rpc("admin_files_removed", { p_request: requestId });
+  }
+  revalidatePath("/admin", "layout");
+  return { done: "Erased." };
+}
+
+export async function eraseHome(_: ActionState, form: FormData): Promise<ActionState> {
+  if (!form.get("sure")) return { error: "Tick the box to confirm." };
+  const s = await signedIn();
+  const requestId = text(form, "requestId");
+  const { data, error } = await s.db.rpc("admin_erase_home", { p_request: requestId });
+  if (error) return { error: OURS.some((m) => error.message?.startsWith(m)) ? error.message[0].toUpperCase() + error.message.slice(1) : plainError(error) };
+  return removeStored(requestId, (data ?? []) as string[]);
+}
+
+export async function removeErasedPhotos(_: ActionState, form: FormData): Promise<ActionState> {
+  const s = await signedIn();
+  const requestId = text(form, "requestId");
+  const { data, error } = await s.db.rpc("admin_data_requests");
+  if (error) return { error: plainError(error) };
+  const row = (data as { requestId: string; files: string[] }[]).find((r) => r.requestId === requestId);
+  return removeStored(requestId, row?.files ?? []);
 }

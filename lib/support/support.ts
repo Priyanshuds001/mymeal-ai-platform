@@ -72,10 +72,10 @@ const LONG = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric",
 /** What the customer is told once a delete is requested. It names the date and never says the data is gone everywhere at once (AC-ACC-30). */
 export const deleteDateLine = (runAfterIso: string): string => `We have your request. We plan to delete your data on ${LONG.format(new Date(`${runAfterIso}T00:00:00Z`))} unless you cancel before then.`;
 
-export const DELETE_CONFIRM = `We will record your request and end your subscription. We plan to delete your data after ${DELETE_WAIT_DAYS} days unless you cancel, and it cannot be undone after that. Copies in backups leave on the normal schedule.`;
+export const DELETE_CONFIRM = `We will record your request and end your subscription. We plan to delete your data after ${DELETE_WAIT_DAYS} days unless you cancel, and it cannot be undone after that. Payment and invoice records are kept, without your health details. Copies in backups leave on the normal schedule.`;
 
-export const EXPORT_NOTE = "Ask for a file with your own data. Our team will follow up.";
-export const EXPORT_DONE = "We have your request. Our team will follow up.";
+export const EXPORT_NOTE = "Ask for a file with your own data, then download it here.";
+export const EXPORT_DONE = "Your file is ready. Tap Download my data.";
 export const DELETE_UNDONE = `This cannot be undone after ${DELETE_WAIT_DAYS} days. Your subscription ends.`;
 
 /** The category a link asks for, or the first one when it is missing or unknown. */

@@ -597,3 +597,12 @@ Migration 0063 is applied. Migration 0064 is a security fix found by these tests
 since 0009 a customer could call `admin_map_allergy`. The audit log showed no use of it. The card on Flagged plans was seen in the
 browser with a made-up entry, and no real match has been made from the screen. `db/tests/onboarding.test.sql` was edited for the
 new row flag and has not been rerun.
+
+## Export and delete (spec 022)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-EXP-01 to 04, AC-DEL-01 to 05, 07 to 09, and 06 | `db/tests/export_delete.test.sql` (PASSED 28 on 2026-12-22, made-up homes, rolled back) |
+
+Migration 0065 is applied. Not yet done: no real export or deletion has been run from a screen, and the removal of stored photos
+has not been tried against a real file.

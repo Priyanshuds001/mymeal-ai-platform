@@ -3,7 +3,8 @@ import { Pressable, Switch, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { DELETE_CONFIRM, DELETE_UNDONE, EXPORT_DONE, EXPORT_NOTE, PRIVACY_CHOICES, STORED_TEXT, deleteDateLine, type ChoiceKey } from "@core/support/support";
 import { AI_CONSENT_TEXT, AI_CONSENT_TITLE } from "@core/ai/model/consent";
-import { cancelDelete, requestDelete, requestExport, setAiPlanning, setHealthData, setPhotosOrNotes, loadSupport } from "../../support-data";
+import { cancelDelete, requestDelete, requestExport, setAiPlanning, setHealthData, setPhotosOrNotes, loadSupport, downloadExport } from "../../support-data";
+import { saveFile } from "../../save-file";
 import { Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
@@ -79,11 +80,12 @@ function Privacy() {
 
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 10 }}>
             <Text accessibilityRole="header" style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>YOUR DATA</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Export my data" accessibilityState={{ disabled: busy || !!exp }} disabled={busy || !!exp || !data.householdId}
-              onPress={() => data.householdId && void run(() => requestExport(data.householdId!), EXPORT_DONE)}
-              style={{ marginTop: 10, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.borderStrong, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: busy || exp ? 0.55 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={exp ? "Download my data" : "Export my data"} accessibilityState={{ disabled: busy }} disabled={busy || !data.householdId}
+              onPress={() => data.householdId && void (exp ? run(async () => { const r = await downloadExport(data.householdId!); if (r.ok) await saveFile("my-mymeal-data.json", r.json); return r; }, null)
+                : run(() => requestExport(data.householdId!), EXPORT_DONE))}
+              style={{ marginTop: 10, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.borderStrong, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: busy ? 0.55 : 1 }}>
               <Icon name="download" size={18} />
-              <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{exp ? "Export requested" : "Export my data"}</Text>
+              <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{exp ? "Download my data" : "Export my data"}</Text>
             </Pressable>
             <Text style={{ fontSize: 11, color: colors.muted, marginTop: 6 }}>{exp ? EXPORT_DONE : EXPORT_NOTE}</Text>
 

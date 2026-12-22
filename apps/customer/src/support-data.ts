@@ -96,6 +96,11 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Result<u
 export const setPhotosOrNotes = (householdId: string, choice: "meal_photos" | "share_notes", on: boolean) => call("set_privacy_choice", { p_household: householdId, p_choice: choice, p_on: on });
 export const setAiPlanning = (householdId: string, on: boolean) => call("set_household_ai_consent", { p_household: householdId, p_given: on, p_version: AI_CONSENT_VERSION });
 export const requestExport = (householdId: string) => call("request_export", { p_household: householdId });
+/** The file is built by the database when asked for, and nothing of it is kept (spec 022). */
+export async function downloadExport(householdId: string): Promise<{ ok: true; json: string } | { ok: false; text: string }> {
+  const r = await call("export_my_data", { p_household: householdId });
+  return r.ok ? { ok: true, json: JSON.stringify(r.value, null, 2) } : r;
+}
 export const requestDelete = (householdId: string) => call("request_delete", { p_household: householdId });
 export const cancelDelete = (householdId: string) => call("cancel_delete", { p_household: householdId });
 

@@ -27,7 +27,7 @@ export interface CustomerLine {
 }
 
 /** Search happens here, in the page, so a name or a number never goes into the address. */
-export function CustomersScreen({ rows, canAdd }: { rows: CustomerLine[]; canAdd: boolean }) {
+export function CustomersScreen({ rows, canAdd, requests }: { rows: CustomerLine[]; canAdd: boolean; requests?: ReactNode }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("all");
   const tabs = [["all", "All"], ["active", "Active"], ["trial", "Trial"], ["paused", "Paused"], ["attention", "Needs attention"]] as const;
@@ -68,6 +68,7 @@ export function CustomersScreen({ rows, canAdd }: { rows: CustomerLine[]; canAdd
         </table>
       </div>
       <div style={note}>Opening a customer profile is logged. Health details stay hidden until you reveal them, and each reveal is written to the audit log.</div>
+      {requests}
     </Page>
   );
 }

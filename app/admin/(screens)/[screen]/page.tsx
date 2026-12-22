@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { DataRequests, type DataRequest } from "@/components/admin/data-requests";
+import { eraseHome, removeErasedPhotos } from "../day-actions";
 import { TypedAllergies, type WaitingAllergy } from "@/components/admin/typed-allergies";
 import { sampleIngredients } from "@/lib/domain/sample-ingredients";
 import { matchAllergy } from "../day-actions";
@@ -342,8 +344,11 @@ interface CustomerData {
 
 async function customers(s: Session) {
   const list = await read<CustomerData[]>(s, "admin_customers");
+  // the database answers only admins who may see requests; others get no card (spec 022)
+  const asked = await s.db.rpc("admin_data_requests");
   return (
     <CustomersScreen
+      requests={<DataRequests requests={(asked.data ?? []) as DataRequest[]} canDelete={s.me.session.adminRole === "super_admin"} erase={eraseHome} removeFiles={removeErasedPhotos} day={dayMonth} />}
       canAdd={["super_admin", "operations"].includes(s.me.session.adminRole ?? "")}
       rows={list.map((r) => {
         const trial = !!r.trialEnds && r.trialEnds >= s.today && r.status !== "cancelled";
