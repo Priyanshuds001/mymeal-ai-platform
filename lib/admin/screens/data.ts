@@ -22,6 +22,8 @@ export interface AdminCook extends Cook {
   /** ISO time the application was made. */
   createdAt: string;
   removed: boolean;
+  /** Applied through the app and has no cook account yet. */
+  applicant?: boolean;
   checks: Partial<Record<CheckKey, CheckState>>;
 }
 

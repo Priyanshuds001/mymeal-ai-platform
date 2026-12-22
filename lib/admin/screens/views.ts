@@ -188,7 +188,7 @@ const homesToday = (data: AdminData, cookId: string, today: string) =>
   new Set(data.assignments.filter((a) => a.cookId === cookId && isLiveOn(a, today)).map((a) => a.householdId)).size;
 
 export function directoryView(data: AdminData, today: string, filter: { tab: DirectoryTab; area: string; skill: string }) {
-  const cooks = data.cooks.filter((c) => c.status === "approved" && !c.removed).sort(byName);
+  const cooks = data.cooks.filter((c) => c.status === "approved" && !c.removed && !c.applicant).sort(byName);
   const counts = {
     all: cooks.length,
     active: cooks.filter((c) => stateOf(c) === "Active").length,

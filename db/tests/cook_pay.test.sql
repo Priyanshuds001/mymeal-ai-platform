@@ -1,8 +1,8 @@
--- Spec 016 part B (AC-CKR-07, 08). Needs migrations 0001..0043. Rolls back: ends by raising PASSED.
+-- Spec 016 part B (AC-CKR-07, 08). Needs migrations 0001..0048. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; j jsonb; today date := mymeal.india_today(); m0 date := date_trunc('month', mymeal.india_today())::date;
-  cust uuid := gen_random_uuid(); ck uuid := gen_random_uuid(); ck2 uuid := gen_random_uuid(); ops uuid := gen_random_uuid();
+  cust uuid := gen_random_uuid(); ck uuid := gen_random_uuid(); ck2 uuid := gen_random_uuid(); ops uuid := gen_random_uuid(); boss uuid := gen_random_uuid();
   h uuid := gen_random_uuid(); pl uuid := gen_random_uuid(); m1 uuid := gen_random_uuid(); m2 uuid := gen_random_uuid();
 BEGIN
   CREATE FUNCTION pg_temp.run(p_uid uuid, p_sql text) RETURNS text LANGUAGE plpgsql AS $f$
@@ -16,8 +16,8 @@ BEGIN
   END $f$;
   -- the real database may already hold rates; this block rolls back
   DELETE FROM mymeal.cook_pay_rates;
-  INSERT INTO auth.users (id, email) SELECT x, x || '@t.test' FROM unnest(ARRAY[cust, ck, ck2, ops]) x;
-  INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES (cust,'customer',NULL,'Cust'),(ck,'cook',NULL,'Sunita'),(ck2,'cook',NULL,'Other'),(ops,'admin','operations','Ops')
+  INSERT INTO auth.users (id, email) SELECT x, x || '@t.test' FROM unnest(ARRAY[cust, ck, ck2, ops, boss]) x;
+  INSERT INTO mymeal.users (id, role, admin_role, full_name) VALUES (cust,'customer',NULL,'Cust'),(ck,'cook',NULL,'Sunita'),(ck2,'cook',NULL,'Other'),(ops,'admin','operations','Ops'),(boss,'admin','super_admin','Boss')
     ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, admin_role = EXCLUDED.admin_role, full_name = EXCLUDED.full_name, active = true;
   INSERT INTO mymeal.cook_profiles (user_id, verification_status) VALUES (ck,'approved'),(ck2,'approved') ON CONFLICT (user_id) DO UPDATE SET verification_status = 'approved';
   INSERT INTO mymeal.households (id, owner_id, name, area) VALUES (h,cust,'Kulkarni','Baner');
@@ -36,25 +36,26 @@ BEGIN
   -- only an admin sets the rate or records a payment
   IF pg_temp.run(ck, format('select mymeal.set_cook_pay_rate(10000, %L)::text', m0)) <> 'ERR 42501' THEN RAISE EXCEPTION 'FAIL cook set the rate'; END IF; n := n + 1;
   IF pg_temp.run(ck, format('select mymeal.record_cook_payout(%L, 500, %L, ''paid'')::text', ck, today)) <> 'ERR 42501' THEN RAISE EXCEPTION 'FAIL cook recorded a payment'; END IF; n := n + 1;
-  t := pg_temp.run(ops, format('select mymeal.set_cook_pay_rate(10000, %L)::text', m0));
+  t := pg_temp.run(boss, format('select mymeal.set_cook_pay_rate(10000, %L)::text', m0));
   IF t <> 'ok' THEN RAISE EXCEPTION 'FAIL admin rate %', t; END IF; n := n + 1;
   j := pg_temp.run(ck, 'select mymeal.cook_earnings()::text')::jsonb;
   IF (j->>'amountPaise')::int <> 20000 THEN RAISE EXCEPTION 'FAIL amount %', j; END IF; n := n + 1;
 
   -- a later rate does not change earlier visits, and a rate cannot be backdated once one exists
-  t := pg_temp.run(ops, format('select mymeal.set_cook_pay_rate(15000, %L)::text', today + 1));
+  t := pg_temp.run(boss, format('select mymeal.set_cook_pay_rate(15000, %L)::text', today + 1));
   j := pg_temp.run(ck, 'select mymeal.cook_earnings()::text')::jsonb;
   IF t <> 'ok' OR (j->>'amountPaise')::int <> 20000 THEN RAISE EXCEPTION 'FAIL past visits repriced % %', t, j; END IF; n := n + 1;
-  IF pg_temp.run(ops, format('select mymeal.set_cook_pay_rate(1, %L)::text', today - 1)) <> 'ERR 22023' THEN RAISE EXCEPTION 'FAIL backdated rate'; END IF; n := n + 1;
+  IF pg_temp.run(boss, format('select mymeal.set_cook_pay_rate(1, %L)::text', today - 1)) <> 'ERR 22023' THEN RAISE EXCEPTION 'FAIL backdated rate'; END IF; n := n + 1;
 
   -- AC-CKR-08 payouts are what an admin recorded
   j := pg_temp.run(ck, 'select mymeal.cook_payouts()::text')::jsonb;
   IF j->>'next' IS NOT NULL OR jsonb_array_length(j->'history') <> 0 THEN RAISE EXCEPTION 'FAIL empty payouts %', j; END IF; n := n + 1;
-  t := pg_temp.run(ops, format('select mymeal.record_cook_payout(%L, 20000, %L, ''processing'')::text', ck, today + 2));
-  IF t LIKE 'ERR%' THEN RAISE EXCEPTION 'FAIL record %', t; END IF; n := n + 1;
+  -- since 0048 a typed amount is not accepted from the apps; the week's amount is recorded by record_week_payout (admin_cook_work test)
+  INSERT INTO mymeal.cook_payouts (cook_id, amount_paise, paid_on, status) VALUES (ck, 20000, today + 2, 'processing') RETURNING id::text INTO t;
+  n := n + 1;
   j := pg_temp.run(ck, 'select mymeal.cook_payouts()::text')::jsonb;
   IF (j->'next'->>'amountPaise')::int <> 20000 OR jsonb_array_length(j->'history') <> 1 THEN RAISE EXCEPTION 'FAIL next payout %', j; END IF; n := n + 1;
-  IF pg_temp.run(ops, format('select mymeal.mark_cook_payout_paid(%L)::text', t)) <> 'ok' THEN RAISE EXCEPTION 'FAIL mark paid'; END IF; n := n + 1;
+  IF pg_temp.run(boss, format('select mymeal.mark_cook_payout_paid(%L)::text', t)) <> 'ok' THEN RAISE EXCEPTION 'FAIL mark paid'; END IF; n := n + 1;
   j := pg_temp.run(ck, 'select mymeal.cook_payouts()::text')::jsonb;
   IF j->>'next' IS NOT NULL OR j->'history'->0->>'status' <> 'paid' THEN RAISE EXCEPTION 'FAIL paid %', j; END IF; n := n + 1;
   j := pg_temp.run(ck2, 'select mymeal.cook_payouts()::text')::jsonb;

@@ -403,3 +403,19 @@ Migration 0047 is applied. Checked in the browser: Overview, Operations today, C
 render. Not tried in the browser: any save, and the single plan review page (no plan was waiting).
 Not shown because nothing stores it or it is not built: complaints "Mine", report export, AI charts, and on Overview the households
 chart, safety and AI health, cooks by area and recent activity. Change requests open in part B.
+
+## 017 Admin screens, part B (cooks)
+| Criteria | Where it is checked |
+|---|---|
+| AC-ADS-10 part B pages by role | `lib/admin/screens/day.test.ts` |
+| AC-ADS-04, 05 leave and replacement | `db/tests/admin_cook_work.test.sql` |
+| AC-ADS-06, 07 pay rate and payouts, super admin only | `db/tests/admin_cook_work.test.sql`, `db/tests/cook_pay.test.sql` (PASSED 16) |
+| AC-ADM-05, 06, AC-ADS-08 documents, audit-logged | `db/tests/admin_cook_work.test.sql` (role and audit row) |
+| AC-ADS-09 account for an approved applicant | `db/tests/admin_cook_work.test.sql` (database step only) |
+| AC-ADM-17 change requests | `db/tests/admin_cook_work.test.sql` |
+
+Migrations 0048 and 0049 are applied; `admin_cook_work.test.sql` PASSED 21 on 2026-12-22. Checked in the browser: Leave and replacement,
+Cook payouts, Change requests (all render; no leave or request was waiting), and Cooks and verification. Not tried in the browser: any
+save, opening a document (none is uploaded), and making an account from an application (no applicant), so the sign-in address step
+has no test. Not stored, so shown as a dash or not built: hours, adjustments, holds, export. The customer app shows a change
+request’s status; the reason reaches the customer as a notification only.

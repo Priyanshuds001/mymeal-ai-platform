@@ -3,16 +3,17 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ComplaintsScreen, OverviewScreen, PlansScreen, SafetyScreen, TodayScreen, type Need } from "@/components/admin/day-screens";
+import { ChangesScreen, LeaveScreen, PayoutsScreen } from "@/components/admin/work-screens";
 import { buildBoard } from "@/lib/admin/board";
 import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
 import { allowedPages, complaintRows, todayVisits, visitLabel } from "@/lib/admin/screens/day";
-import { capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime } from "@/lib/admin/screens/format";
+import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
 import { loadAdminData } from "@/lib/admin/screens/port";
-import { addToSafetyLog, closeComplaint, closeReport, suspendFromComplaint } from "../day-actions";
-import { Frame, NoAccess, one, signedIn, type Query } from "../load";
+import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
+import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
-const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring" };
+const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests" };
 type Params = Promise<{ screen: string }>;
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
@@ -39,12 +40,15 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     screen === "complaints" ? await complaints(s, one(q.tab) === "safety" ? "safety" : "open", one(q.id))
     : screen === "safety" ? await safety(s, one(q.days) === "30" ? 30 : one(q.days) === "7" ? 7 : 1)
     : screen === "plans" ? await plans(s)
+    : screen === "leave" ? await leave(s)
+    : screen === "payouts" ? await payouts(s, one(q.week))
+    : screen === "changes" ? await changes(s)
     : await day(s, screen);
   return <Frame active={active}>{body}</Frame>;
 }
 
-async function read<T>(s: Session, fn: string): Promise<T> {
-  const { data, error } = await s.db.rpc(fn);
+async function read<T>(s: Session, fn: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await s.db.rpc(fn, args);
   if (error) throw new Error(`Could not read ${fn}`);
   return data as T;
 }
@@ -92,7 +96,7 @@ async function day(s: Session, screen: string) {
     { count: allergies.length, title: "Allergy reports", sub: allergies[0] ? `#${allergies[0].code}, reported ${when(allergies[0].openedAt)}` : "", href: "/admin/complaints?tab=safety", action: "Open report", urgent: true },
     { count: board.openAssignments.length, title: "Homes waiting for a cook", sub: "No cook booked yet", href: "/admin/assignments?tab=empty", action: "Assign cook", urgent: true },
     { count: board.visitsWithoutCook.length, title: "Visits without a cook", sub: "Today", href: "/admin/schedule", action: "Replace cooks" },
-    { count: board.changeRequests.length, title: "Cook change requests", sub: "Customers asked, you decide", href: "", action: "Review change requests" },
+    { count: board.changeRequests.length, title: "Cook change requests", sub: "Customers asked, you decide", href: "/admin/changes", action: "Review change requests" },
     { count: board.plansWaiting.length, title: "AI plans flagged for extra checks", sub: "Waiting for a review", href: mayReview ? "/admin/plans" : "", action: "Review plans" },
   ];
   const onShift = board.cooksOnShift.length;
@@ -203,4 +207,101 @@ async function safety(s: Session, days: 1 | 7 | 30) {
 async function plans(s: Session) {
   const list = await read<{ planId: string; code: string; startDate: string; reasons: string[] }[]>(s, "admin_review_queue");
   return <PlansScreen plans={list.map((p) => ({ id: p.planId, plan: `Week of ${dayMonth(p.startDate)}`, home: `#${p.code}`, why: p.reasons.join(". ") || "Medical condition" }))} />;
+}
+
+const LEAVE_STATUS = {
+  requested: { label: "Waiting", tone: "amber" },
+  approved: { label: "Approved", tone: "blue" },
+  replacement_found: { label: "Replacement found", tone: "green" },
+  declined: { label: "Declined", tone: "grey" },
+} as const;
+
+interface LeaveData {
+  id: string; cook: string | null; day: string; reason: string; status: keyof typeof LEAVE_STATUS;
+  visits: { assignmentId: string; code: string; area: string | null; meals: string[]; start: string; coveredBy: string | null }[];
+  spare: { id: string; name: string | null }[];
+}
+
+async function leave(s: Session) {
+  const list = await read<LeaveData[]>(s, "admin_leave");
+  const approved = list.filter((l) => l.status === "approved" || l.status === "replacement_found");
+  const date = (day: string) => `${columnDay(day).split(" ")[0]} ${dayMonth(day)}`;
+  return (
+    <LeaveScreen
+      decide={decideLeave}
+      cover={coverLeave}
+      rows={list.map((l) => ({
+        id: l.id,
+        cook: l.cook ?? "Cook",
+        dates: date(l.day),
+        detail: `${l.reason} · ${l.visits.length} ${l.visits.length === 1 ? "visit" : "visits"}`,
+        status: LEAVE_STATUS[l.status],
+        waiting: l.status === "requested",
+      }))}
+      sorted={approved.reduce((n, l) => n + l.visits.filter((v) => v.coveredBy).length, 0)}
+      open={approved.flatMap((l) => l.visits.filter((v) => !v.coveredBy).map((v) => ({
+        key: l.id + v.assignmentId,
+        leaveId: l.id,
+        assignmentId: v.assignmentId,
+        title: `#${v.code}${v.area ? ` · ${v.area}` : ""}`,
+        sub: `${date(l.day)} · ${v.meals.join(", ")} at ${visitTime(v.start)} · for ${l.cook ?? "Cook"}`,
+        spare: l.spare.map((c) => ({ id: c.id, name: c.name ?? "Cook" })),
+      })))}
+    />
+  );
+}
+
+const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+interface PayData {
+  rate: number | null;
+  rows: { cookId: string; cook: string | null; visits: number; paise: number | null; payoutId: string | null; paid: number | null; status: "processing" | "paid" | null }[];
+}
+
+/** Opens on the last week that has ended, the one that can be paid. */
+async function payouts(s: Session, asked: string) {
+  const thisWeek = weekStartOf(s.today);
+  const week = isDate(asked) && weekStartOf(asked) <= thisWeek ? weekStartOf(asked) : addDays(thisWeek, -7);
+  const d = await read<PayData>(s, "admin_payouts", { p_week: week });
+  const ended = week < thisWeek;
+  const { data: areas } = await s.db.from("cook_profiles").select("user_id,area");
+  const toPay = d.rows.reduce((n, r) => n + (r.paid ?? r.paise ?? 0), 0);
+  const paid = d.rows.filter((r) => r.status === "paid").length;
+  const unpriced = d.rows.some((r) => r.paid === null && r.paise === null);
+  const label = weekLabel(week);
+  return (
+    <PayoutsScreen
+      week={week}
+      title={week === addDays(thisWeek, -7) ? "This week" : label}
+      previous={addDays(week, -7)}
+      next={ended ? addDays(week, 7) : null}
+      rate={d.rate === null ? "not set" : `${rupees(d.rate)} a visit`}
+      firstRate={d.rate === null}
+      superAdmin={s.me.session.adminRole === "super_admin"}
+      today={s.today}
+      tiles={[
+        { label: "Week", value: label, sub: ended ? "Week ended" : "Week still running" },
+        { label: "To pay", value: unpriced ? "—" : rupees(toPay), sub: unpriced ? "Set the pay rate first" : `${d.rows.length} ${d.rows.length === 1 ? "cook" : "cooks"}, ${paid} paid` },
+        { label: "Visits", value: String(d.rows.reduce((n, r) => n + r.visits, 0)), sub: "marked served" },
+        { label: "Held", value: "—", sub: "Holds are not built yet" },
+      ]}
+      rows={d.rows.map((r) => ({
+        cookId: r.cookId,
+        cook: r.cook ?? "Cook",
+        area: (areas?.find((a) => a.user_id === r.cookId)?.area as string | null) ?? "",
+        visits: r.visits,
+        amount: r.paid !== null ? rupees(r.paid) : r.paise !== null ? rupees(r.paise) : "No rate",
+        status: r.status === "paid" ? { label: "Paid", tone: "green" } : r.status === "processing" ? { label: "Processing", tone: "amber" } : { label: !ended ? "Week running" : r.paise ? "Ready" : "No rate", tone: ended && r.paise ? "green" : "grey" },
+        payoutId: r.payoutId,
+        canRecord: ended && !r.status && !!r.paise,
+        canMarkPaid: r.status === "processing",
+      }))}
+      act={{ record: recordPayout, recordAll: recordAllPayouts, paid: markPaid, rate: setPayRate }}
+    />
+  );
+}
+
+async function changes(s: Session) {
+  const list = await read<{ id: string; code: string; home: string; reason: string; createdAt: string; cook: string | null }[]>(s, "admin_change_requests");
+  return <ChangesScreen decide={decideChange} rows={list.map((r) => ({ id: r.id, home: `#${r.code} ${r.home}`, cook: r.cook ?? "none", reason: r.reason, asked: when(r.createdAt) }))} />;
 }

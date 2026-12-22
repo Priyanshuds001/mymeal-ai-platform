@@ -28,6 +28,13 @@ describe("AC-ADS-10 a role sees only what it can open", () => {
   it("a dietitian sees reviews", () => expect(allowedPages({ role: "dietitian", active: true } as SessionUser)).toEqual(["/admin/plans"]));
 });
 
+describe("AC-ADS-10 part B pages", () => {
+  it("operations opens leave, payouts and change requests", () => expect(allowedPages(admin("operations"))).toEqual(expect.arrayContaining(["/admin/leave", "/admin/payouts", "/admin/changes"])));
+  it("support and AI quality do not", () => {
+    for (const role of ["support", "ai_quality"]) expect(allowedPages(admin(role))).not.toContain("/admin/leave");
+  });
+});
+
 describe("AC-ADM-22 today's visits", () => {
   it("has one visit per meal the home takes today, with and without a cook", () => {
     const v = todayVisits(data, "2026-12-22");

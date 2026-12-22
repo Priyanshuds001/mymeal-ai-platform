@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CheckState } from "@/lib/admin/screens/data";
 import type { directoryView, DirectoryTab, profileView } from "@/lib/admin/screens/views";
 import { ActionForm, type Action } from "./action-form";
@@ -76,7 +76,9 @@ function ChipList({ name, values, options = [], add }: { name: string; values: s
   );
 }
 
-export function ProfileScreen({ view, pinChanged, panel, others, actions }: {
+export function ProfileScreen({ view, pinChanged, panel, others, actions, extras }: {
+  /** Uploaded documents and, for an applicant, the account step. */
+  extras?: ReactNode;
   view: NonNullable<ReturnType<typeof profileView>>;
   pinChanged: string | null;
   panel: "pin" | "delete" | null;
@@ -188,6 +190,7 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions }: {
                 {view.documents.map((d) => <tr key={d.label}><td>{d.label}</td><td>n/a</td><td><Tag tone={DOC[d.state][0]}>{DOC[d.state][1]}</Tag></td></tr>)}
               </tbody>
             </table>
+            {extras}
           </div>
         </div>
       </div>

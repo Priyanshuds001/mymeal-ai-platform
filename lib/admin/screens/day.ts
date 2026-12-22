@@ -5,13 +5,16 @@ import { queue, type Complaint, type QueueRow } from "../complaints";
 import { isLiveOn } from "../overlap";
 import { MEAL_ORDER, VISIT_WINDOWS, type AdminData } from "./data";
 
-/** The part A pages and the permission each needs (spec 017, AC-ADS-10). The database checks the same ones again. */
+/** The pages of parts A and B and the permission each needs (spec 017, AC-ADS-10). The database checks the same ones again. */
 const PAGES = [
   ["/admin/overview", "assign_cooks"],
   ["/admin/today", "assign_cooks"],
   ["/admin/complaints", "manage_complaints"],
   ["/admin/safety", "view_safety_log"],
   ["/admin/plans", "read_health"],
+  ["/admin/leave", "assign_cooks"],
+  ["/admin/payouts", "assign_cooks"],
+  ["/admin/changes", "assign_cooks"],
 ] as const;
 
 export const allowedPages = (user: SessionUser): string[] => PAGES.filter(([, a]) => can(user, a)).map(([href]) => href);

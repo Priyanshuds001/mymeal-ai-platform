@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { CheckState } from "@/lib/admin/screens/data";
 import type { verificationView, VerifyTab } from "@/lib/admin/screens/views";
@@ -12,7 +13,7 @@ const CHECK: Record<CheckState, { tone: Tone; word: string; next: CheckState; do
   not_started: { tone: "grey", word: "Not started", next: "in_progress", dot: ["#ECEEF3", "2px solid #B3B8CB"] },
 };
 
-export function VerificationScreen({ view, canReopen, setCheck, review }: { view: ReturnType<typeof verificationView>; canReopen: boolean; setCheck: Action; review: Action }) {
+export function VerificationScreen({ view, canReopen, setCheck, review, extras }: { view: ReturnType<typeof verificationView>; canReopen: boolean; setCheck: Action; review: Action; extras?: ReactNode }) {
   const s = view.selected;
   return (
     <Page title="Cooks and verification" sub="Check each new cook before they can be assigned to a home.">
@@ -89,6 +90,7 @@ export function VerificationScreen({ view, canReopen, setCheck, review }: { view
                 </ActionForm>
               ) : null}
             </div>
+            {extras}
             <div style={{ ...note, marginTop: 10 }}>Approve unlocks after every check is done. A cook only appears on the Assign a cook page once approved. If you reject, the reason is sent to the cook.</div>
           </div>
         ) : null}

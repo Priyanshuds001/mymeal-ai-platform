@@ -32,7 +32,7 @@ export async function loadAdminData(db: ReadDb, from: string, to: string): Promi
     return data ?? empty;
   };
   const rows = (table: string, columns: string, where?: Record<string, string>) => take<Row[]>(table, db.select(table, columns, where), []);
-  const [profiles, users, availability, assignments, overrides, homes, logs] = await Promise.all([
+  const [profiles, users, availability, assignments, overrides, homes, logs, applicants] = await Promise.all([
     rows("cook_profiles", "user_id,area,travel_areas,cuisines,skills,languages,experience_years,verification_status,created_at,suspended,removed_at,special_dishes"),
     rows("users", "id,full_name,phone,active", { role: "cook" }),
     rows("availability", "cook_id,weekday,start_time,end_time"),
@@ -40,16 +40,20 @@ export async function loadAdminData(db: ReadDb, from: string, to: string): Promi
     rows("assignment_overrides", "assignment_id,day,cook_id"),
     take<unknown>("homes", db.rpc("admin_homes"), []),
     take<unknown>("meal logs", db.rpc("admin_logs", { p_from: from, p_to: to }), []),
+    take<unknown>("applicants", db.rpc("admin_applicants"), []),
   ]);
+  const applied = (Array.isArray(applicants) ? applicants : []) as { cookId: string; name?: string | null; phone?: string | null }[];
   const documents = await Promise.all(profiles.map((p) => take<unknown>("cook documents", db.rpc("cook_documents", { p_cook: p.user_id }), [])));
 
   return {
     cooks: profiles.map((p, i) => {
       const u = users.find((x) => x.id === p.user_id);
+      const a = applied.find((x) => x.cookId === p.user_id);
       return {
         id: text(p.user_id),
-        name: text(u?.full_name) || "Unnamed cook",
-        phone: text(u?.phone) || undefined,
+        name: text(u?.full_name) || text(a?.name) || "Unnamed cook",
+        phone: text(u?.phone) || text(a?.phone) || undefined,
+        applicant: !!a,
         active: u?.active === true,
         status: p.verification_status as CookStatus,
         suspended: p.suspended === true,
