@@ -6,25 +6,29 @@ type Source = Record<string, string | undefined>;
 
 const need = (src: Source, name: string): string => {
   const v = src[name]?.trim();
-  if (!v) throw new Error(`${name} is not set. Add it to .env.local.`);
+  if (!v) throw new Error(`${name} is not set. Add it to .env.local, or to the host's settings.`);
   return v;
 };
 
+// Hosts such as Netlify may hold the short name; .env.local uses the NEXT_PUBLIC_ one. Only server code reads these.
+const either = (src: Source, name: string): string =>
+  need(src, src[name]?.trim() ? name : `NEXT_PUBLIC_${name}`);
+
 function httpsUrl(src: Source): string {
-  const raw = need(src, "NEXT_PUBLIC_SUPABASE_URL");
+  const raw = either(src, "SUPABASE_URL");
   let u: URL;
   try {
     u = new URL(raw);
   } catch {
-    throw new Error("NEXT_PUBLIC_SUPABASE_URL is not a valid URL.");
+    throw new Error("SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) is not a valid URL.");
   }
-  if (u.protocol !== "https:") throw new Error("NEXT_PUBLIC_SUPABASE_URL must start with https.");
+  if (u.protocol !== "https:") throw new Error("SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) must start with https.");
   return u.origin;
 }
 
 /** Safe for the browser: the project address and the publishable key. */
 export function publicEnv(src: Source = process.env) {
-  return { url: httpsUrl(src), publishableKey: need(src, "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") };
+  return { url: httpsUrl(src), publishableKey: either(src, "SUPABASE_PUBLISHABLE_KEY") };
 }
 
 /** Server only: the service-role key bypasses row-level security. Never import this from a client component. */

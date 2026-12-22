@@ -12,6 +12,13 @@ describe("supabase environment", () => {
     expect(publicEnv(good)).toEqual({ url: "https://abc.supabase.co", publishableKey: "sb_publishable_abc" });
   });
 
+  it("reads the names without the NEXT_PUBLIC_ prefix, and prefers them", () => {
+    const short = { SUPABASE_URL: "https://xyz.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_xyz" };
+    const want = { url: "https://xyz.supabase.co", publishableKey: "sb_publishable_xyz" };
+    expect(publicEnv(short)).toEqual(want);
+    expect(publicEnv({ ...good, ...short })).toEqual(want);
+  });
+
   it("says which public setting is missing", () => {
     expect(() => publicEnv({ ...good, NEXT_PUBLIC_SUPABASE_URL: "" })).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
     expect(() => publicEnv({ ...good, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: undefined })).toThrow(/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);

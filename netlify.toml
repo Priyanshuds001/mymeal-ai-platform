@@ -1,0 +1,4 @@
+# The project address and the publishable key are public by design. Without this, Netlify's secret
+# scan stops the build if they are marked secret, because the address also appears in tests and specs.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY"
