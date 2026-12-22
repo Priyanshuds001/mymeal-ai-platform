@@ -2,7 +2,7 @@ import { listedMedicines } from "./medicines";
 import { isMedicallyFlagged } from "./targets";
 import type { Diet, Ingredient, Person, RecipeLine } from "./types";
 
-export type RuleId = "SAF-01" | "SAF-02" | "SAF-12" | "DIET" | "FAST";
+export type RuleId = "SAF-01" | "SAF-02" | "SAF-12" | "DIET" | "FAST" | "AMOUNT";
 
 export interface Violation {
   rule: RuleId;
@@ -27,6 +27,17 @@ const DIET_BLOCKS: Record<Diet, string[]> = {
 /** Allergen tags that also count as the dairy food group for vegans. */
 const DAIRY_ALLERGEN = "milk";
 
+/**
+ * The most of one ingredient, in grams, one serving of a dish may hold (AC-SF-04). Cautious kitchen amounts chosen by the
+ * developer, not clinical values: a dietitian has to confirm them.
+ */
+const MAX_GRAMS: Record<string, number> = {
+  salt: 5, rock_salt: 5, turmeric: 5, cumin: 10, mustard_seeds: 10, green_chilli: 20, ginger: 30, garlic: 30,
+  coriander_leaves: 60, sunflower_oil: 30, groundnut_oil: 30, ghee: 30, sugar: 30, jaggery: 30, sesame: 30,
+  peanut: 60, almond: 60, cashew: 60, coconut: 100, milk: 500, buttermilk: 500,
+};
+const DEFAULT_MAX_GRAMS = 400;
+
 /** An allergy tag, or an ingredient match ("ingredient:wheat_flour"), in plain words. */
 export const allergenName = (a: string) => a.replace(/^ingredient:/, "").replace(/_/g, " ");
 
@@ -45,6 +56,10 @@ export function validateMeal(input: {
 
     for (const line of input.lines) {
       const ing = input.ingredients[line.ingredientId];
+      const most = MAX_GRAMS[line.ingredientId] ?? DEFAULT_MAX_GRAMS;
+      if (line.grams > most) {
+        violations.push({ rule: "AMOUNT", personId: person.id, ingredientId: line.ingredientId, detail: `${line.grams} g is more than ${most} g in one serving` });
+      }
 
       if (!ing) {
         if (allergic) {

@@ -217,7 +217,7 @@ export function PlansScreen({ plans, allergies }: { plans: { id: string; plan: s
 export interface PlanDetail {
   planId: string; title: string; sub: string; changedAt: string; reasons: string[];
   people: { name: string; lines: { label: string; value: string }[] }[];
-  meals: { key: string; day: string; meal: string; dish: string }[];
+  meals: { key: string; day: string; meal: string; dish: string; amounts: string; servings: string }[];
   flags: string[];
   /** Written by the AI model, not checked (spec 020). */
   aiNotes: string[];
@@ -227,10 +227,10 @@ export function PlanReviewScreen({ plan, decide }: { plan: PlanDetail; decide: A
   return (
     <Page title={plan.title} sub={plan.sub} actions={<Link href="/admin/plans" style={button.plain}>Back to flagged plans</Link>}>
       <div style={row}>
-        <div style={{ flex: "2 1 460px", display: "flex", flexDirection: "column", gap: 20 }}>
+        <div style={{ flex: "2 1 460px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={card}>
             <CardHead title="Meals" />
-            <Table heads={["Day", "Meal", "Dish"]} empty="This plan has no meals." rows={plan.meals.map((m) => ({ key: m.key, cells: [m.day, m.meal, m.dish] }))} />
+            <Table heads={["Day", "Meal", "Dish", "In one serving", "Each person gets"]} empty="This plan has no meals." rows={plan.meals.map((m) => ({ key: m.key, cells: [m.day, m.meal, m.dish, m.amounts, m.servings] }))} />
           </div>
           <div style={card}>
             <CardHead title="Why it was flagged" />

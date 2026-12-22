@@ -1,3 +1,4 @@
+import { allergiesInText } from "../onboarding/allergens";
 import { paceToKg } from "../onboarding/member";
 import type { Pace } from "../onboarding/types";
 import type { Defaults, FastingDay, InputCheck, MealSlot, OilLevel, Spice } from "../ai/types";
@@ -63,6 +64,7 @@ export interface PlanRows {
     diet: Diet | null;
     conditions: string[];
     unmapped_conditions: string[];
+    dislikes?: string[] | null;
     medicines?: string[] | null;
     pregnant: boolean;
     breastfeeding: boolean;
@@ -91,6 +93,7 @@ function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"
   const age = p.birth_date ? ageFromBirthDate(p.birth_date, startDate) : (p.age_years ?? null);
   if (age === null) throw new Error(`${p.name}'s profile is incomplete, so this plan cannot be read`);
   const mine = allergies.filter((a) => a.profile_id === p.id);
+  const written = allergiesInText([...(p.unmapped_conditions ?? []), ...(p.dislikes ?? [])]);
   return {
     id: p.id,
     name: p.name,
@@ -103,8 +106,8 @@ function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"
     paceKgPerWeek: paceOf(p),
     activity: p.activity,
     diet: p.diet,
-    allergies: mine.filter((a) => a.confirmed).map((a) => ({ allergen: a.allergen, severity: a.severity })),
-    unmappedAllergies: mine.filter((a) => !a.confirmed).map((a) => a.allergen),
+    allergies: [...mine.filter((a) => a.confirmed).map((a) => ({ allergen: a.allergen, severity: a.severity })), ...written.allergens.map((allergen) => ({ allergen, severity: "severe" as const }))],
+    unmappedAllergies: [...mine.filter((a) => !a.confirmed).map((a) => a.allergen), ...written.unknown],
     conditions: p.conditions,
     unmappedConditions: p.unmapped_conditions,
     medicines: p.medicines ?? [],

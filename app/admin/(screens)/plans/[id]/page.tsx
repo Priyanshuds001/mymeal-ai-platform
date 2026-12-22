@@ -25,7 +25,7 @@ export default function Page({ params }: { params: Params }) {
 interface Detail {
   planId: string; code: string; startDate: string; endDate: string; changedAt: string | null; reasons: string[];
   people: { name: string; diet: string | null; born: string | null; ageYears: number | null; conditions: string[]; medicines: string[]; pregnant: boolean; breastfeeding: boolean; allergies: string[] }[];
-  meals: { date: string; meal: string; dish: string | null }[];
+  meals: { date: string; meal: string; dish: string | null; lines: { name: string; grams: number }[]; eaters: { name: string; portion: number; kcal: number }[] }[];
   flags: { rule: string; outcome: string; ingredient: string | null }[];
 }
 
@@ -71,7 +71,10 @@ async function Screen({ params }: { params: Params }) {
               { label: "Medicines", value: reviewerMedicines(p.medicines) },
             ],
           })),
-          meals: d.meals.map((m, i) => ({ key: `${m.date}-${m.meal}-${i}`, day: columnDay(m.date), meal: capital(m.meal), dish: m.dish ?? "–" })),
+          meals: d.meals.map((m, i) => ({ key: `${m.date}-${m.meal}-${i}`, day: columnDay(m.date), meal: capital(m.meal), dish: m.dish ?? "–",
+            amounts: m.lines.map((l) => `${l.name} ${l.grams} g`).join(", ") || "–",
+            servings: m.eaters.map((e) => `${e.name}: ${Math.round(e.portion * 100) / 100} servings (${e.kcal} kcal)`).join(", ") || "–",
+          })),
           flags: d.flags.map((f) => `${f.rule}: ${f.outcome}${f.ingredient ? `, ${f.ingredient}` : ""}`),
         }}
       />

@@ -1,4 +1,5 @@
 import type { FastingDay, HouseholdDraft, MemberDraft } from "../ai/types";
+import { allergiesInText } from "./allergens";
 import { daysBetween, parseIsoDate, weekdayIndex } from "./dates";
 import { ageOf, paceToKg, toDomainGoal } from "./member";
 import type { HouseholdAnswers, MemberAnswers } from "./types";
@@ -24,7 +25,12 @@ function toMemberDraft(m: MemberAnswers, today: string): MemberDraft {
   if (m.diet) draft.diet = m.diet;
   draft.allergiesDeclared = m.allergiesDeclared === true;
   draft.allergies = [...(m.allergies ?? []), ...(m.blocked ?? []).map(({ allergen, severity }) => ({ allergen, severity }))];
-  draft.unmappedAllergies = m.typedAllergies ?? [];
+  // an allergy written as a condition or a dislike counts too (AC-SF-03)
+  const written = allergiesInText([...(m.typedConditions ?? []), ...(m.dislikes ?? [])]);
+  for (const allergen of written.allergens) {
+    if (!draft.allergies.some((a) => a.allergen === allergen)) draft.allergies.push({ allergen, severity: "severe" });
+  }
+  draft.unmappedAllergies = [...(m.typedAllergies ?? []), ...written.unknown];
   draft.conditionsDeclared = m.conditionsDeclared === true;
   draft.conditions = m.conditions ?? [];
   draft.unmappedConditions = m.typedConditions ?? [];

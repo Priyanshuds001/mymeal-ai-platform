@@ -40,7 +40,7 @@ function livePort(cook: ReturnType<typeof tokenClient>, cookId: string): DishPor
     },
     async eaters(householdId, day) {
       const profiles = await read<Parameters<typeof eatersFrom>[1]>(
-        db.from("health_profiles").select("id, name, diet, conditions, unmapped_conditions, medicines, pregnant, breastfeeding").eq("household_id", householdId),
+        db.from("health_profiles").select("id, name, diet, conditions, unmapped_conditions, medicines, dislikes, pregnant, breastfeeding").eq("household_id", householdId),
       );
       const ids = profiles.map((p) => p.id);
       const [allergies, fasts, consent] = await Promise.all([

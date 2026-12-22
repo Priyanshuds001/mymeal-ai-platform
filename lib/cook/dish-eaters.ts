@@ -1,9 +1,10 @@
 /** The people of one home as the safety check needs them, from database rows. Server only: these are health details. */
 import { listedMedicines } from "../domain/medicines";
+import { allergiesInText } from "../onboarding/allergens";
 import type { Diet, FastingType } from "../domain/types";
 import type { Eater } from "./dish-check";
 
-export type ProfileRow = { id: string; name: string; diet: Diet | null; conditions: string[] | null; unmapped_conditions: string[] | null; medicines?: string[] | null; pregnant: boolean; breastfeeding: boolean };
+export type ProfileRow = { id: string; name: string; diet: Diet | null; conditions: string[] | null; unmapped_conditions: string[] | null; medicines?: string[] | null; dislikes?: string[] | null; pregnant: boolean; breastfeeding: boolean };
 export type AllergyRow = { profile_id: string; allergen: string; confirmed: boolean };
 export type FastRow = { profile_id: string; kind: string; on_date: string | null; weekday: number | null; fasting_type: FastingType; status: string };
 export type ConsentRow = { profile_id: string; action: string; seq: number | string };
@@ -12,14 +13,15 @@ export function eatersFrom(day: string, profiles: ProfileRow[], allergies: Aller
   const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday is 0, as in the database
   return profiles.map((p) => {
     const mine = allergies.filter((a) => a.profile_id === p.id);
+    const written = allergiesInText([...(p.unmapped_conditions ?? []), ...(p.dislikes ?? [])]);
     const latest = consent.filter((c) => c.profile_id === p.id).sort((a, b) => Number(b.seq) - Number(a.seq))[0];
     const fast = fasts.find((f) => f.profile_id === p.id && f.status === "active" && (f.on_date === day || (f.kind === "weekday" && f.weekday === weekday)));
     return {
       id: p.id,
       name: p.name,
       diet: p.diet,
-      allergies: mine.filter((a) => a.confirmed).map((a) => a.allergen),
-      unmappedAllergies: mine.filter((a) => !a.confirmed).map((a) => a.allergen),
+      allergies: [...mine.filter((a) => a.confirmed).map((a) => a.allergen), ...written.allergens],
+      unmappedAllergies: [...mine.filter((a) => !a.confirmed).map((a) => a.allergen), ...written.unknown],
       fastingToday: fast?.fasting_type,
       needsReview: !!(p.conditions?.length || p.unmapped_conditions?.length || listedMedicines(p.medicines).length || p.pregnant || p.breastfeeding) || (!!latest && latest.action !== "given"),
     };

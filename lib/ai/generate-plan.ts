@@ -373,6 +373,13 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
   const review = requiresDietitianReview(reviewPeople);
   // Nobody has given dates for festival fasts, so the planner cannot place them: a dietitian checks the week instead.
   if (people.some((p) => draft.festivalFasters?.includes(p.id))) review.reasons.push("festival fast to be placed");
+  // AC-SF-05: a day with far too little food does not reach the cook on a note alone. A fast is allowed to be lighter.
+  const starved = people.some((p) =>
+    Array.from({ length: days }, (_, day) => day).some(
+      (day) => accepted.some((m) => m.day === day && m.personIds.includes(p.id)) && dayKcal(p.id, day) < dayTarget(p.id) * (fastingOf(p.id, day) ? 0.5 : 0.75),
+    ),
+  );
+  if (starved) review.reasons.push("too little food");
   review.required = review.reasons.length > 0;
 
   const meals = [...accepted].sort((a, b) => a.day - b.day || SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || a.personIds[0].localeCompare(b.personIds[0]));

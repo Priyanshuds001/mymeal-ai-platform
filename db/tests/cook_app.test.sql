@@ -29,7 +29,7 @@ BEGIN
   INSERT INTO mymeal.recipes (id, name, method, prep_minutes, engine_version, prompt_version) VALUES (rc,'Test bhurji','Cook it.',30,'e1','p1');
   SELECT id INTO ing FROM mymeal.ingredients ORDER BY id LIMIT 1;
   INSERT INTO mymeal.recipe_ingredients (recipe_id, ingredient_id, grams) VALUES (rc, ing, 100);
-  INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, status, engine_version, prompt_version) VALUES (pl, h, today, today + 6, 'confirmed', 'e1', 'p1');
+  INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, status, engine_version, prompt_version, reasons) VALUES (pl, h, today, today + 6, 'confirmed', 'e1', 'p1', '{medical condition}');
   INSERT INTO mymeal.meals (id, plan_id, recipe_id, slot_date, slot, servings, engine_version, prompt_version, checked_at) VALUES
     (m1, pl, rc, today, 'breakfast', 1, 'e1', 'p1', clock_timestamp()), (m2, pl, rc, today, 'lunch', 1, 'e1', 'p1', clock_timestamp());
   INSERT INTO mymeal.meal_eaters (meal_id, profile_id, portion) VALUES (m1,p1,1),(m2,p1,1),(m2,p2,0.5);

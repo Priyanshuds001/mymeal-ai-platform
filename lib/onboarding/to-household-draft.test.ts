@@ -37,6 +37,27 @@ describe("answers become the planner's input (AC-ONB-07, 13, 17)", () => {
     expect(draft.members[0]).toMatchObject({ unmappedAllergies: ["kiwi"], unmappedConditions: ["lupus"] });
   });
 
+  const blocked = (over: Parameters<typeof holder>[0]) => {
+    const m = toHouseholdDraft(household([holder(over)]), TODAY, PLAN_START).members[0];
+    return { tags: (m.allergies ?? []).map((a) => a.allergen), unknown: m.unmappedAllergies };
+  };
+
+  it("an allergy written as a condition or a dislike blocks the food it names (AC-SF-03)", () => {
+    for (const [text, tag] of [["peanut allergy", "peanut"], ["Coeliac disease", "gluten"], ["celiac", "gluten"], ["lactose intolerant", "milk"], ["allergic to tree nuts", "tree_nut"]] as const) {
+      expect(blocked({ allergies: [], typedConditions: [text] })).toEqual({ tags: [tag], unknown: [] });
+      expect(blocked({ allergies: [], dislikes: [text] })).toEqual({ tags: [tag], unknown: [] });
+    }
+  });
+
+  it("an allergy to a food we do not know blocks every dish (AC-SF-03)", () => {
+    expect(blocked({ allergies: [], typedConditions: ["kiwi allergy"] }).unknown).toEqual(["kiwi allergy"]);
+    expect(blocked({ allergies: [], typedConditions: ["peanut and kiwi allergy"] })).toEqual({ tags: ["peanut"], unknown: ["peanut and kiwi allergy"] });
+  });
+
+  it("an ordinary condition, a plain dislike and a non-food allergy block nothing (AC-SF-03)", () => {
+    expect(blocked({ allergies: [], typedConditions: ["lupus", "dust allergy", "no allergies"], dislikes: ["brinjal", "peanuts"] })).toEqual({ tags: [], unknown: [] });
+  });
+
   it("withdrawn or missing consent leaves the person unplanned (AC-ONB-10)", () => {
     const check = checkInputs(toHouseholdDraft(household([holder({ consentGiven: false })]), TODAY, PLAN_START));
     expect(check.missing).toContain("asha.allergiesDeclared");

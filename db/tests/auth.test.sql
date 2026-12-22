@@ -183,7 +183,7 @@ BEGIN
     IF j <> '{"ok": false, "reason": "wrong"}'::jsonb THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-AUTH-17 wrong PIN % gave %', i, j; END IF;  n := n + 1;
   END LOOP;
   j := mymeal.verify_cook_pin('meena', '4821');
-  IF j <> '{"ok": false, "reason": "locked"}'::jsonb THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-AUTH-17 right PIN while locked gave %', j; END IF;  n := n + 1;
+  IF j <> '{"ok": false, "reason": "wrong"}'::jsonb THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-SF-01 right PIN while locked gave %', j; END IF;  n := n + 1;
   RESET ROLE;
   SELECT locked_until INTO ts FROM mymeal.cook_credentials WHERE user_id = cookU;
   IF ts IS NULL OR ts < now() + interval '14 minutes' OR ts > now() + interval '16 minutes' THEN RAISE EXCEPTION 'FAIL AC-AUTH-17 locked_until %', ts; END IF;  n := n + 1;
@@ -213,7 +213,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
   SET LOCAL ROLE service_role;
   j := mymeal.verify_cook_pin('meena', '4821');
-  IF j <> '{"ok": false, "reason": "admin_reset"}'::jsonb THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-AUTH-18 right PIN gave %', j; END IF;  n := n + 1;
+  IF j <> '{"ok": false, "reason": "wrong"}'::jsonb THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-SF-01 right PIN awaiting reset gave %', j; END IF;  n := n + 1;
   j := mymeal.verify_cook_pin('meena', '9999');
   IF j <> '{"ok": false, "reason": "wrong"}'::jsonb THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-AUTH-18 wrong PIN gave %', j; END IF;  n := n + 1;
   RESET ROLE;
@@ -249,7 +249,7 @@ BEGIN
   j := mymeal.verify_cook_pin('meena', '9081');
   j2 := mymeal.verify_cook_pin('meena', '9999');
   RESET ROLE;
-  IF j <> '{"ok": false, "reason": "inactive"}'::jsonb OR j2 <> '{"ok": false, "reason": "wrong"}'::jsonb THEN RAISE EXCEPTION 'FAIL AC-AUTH-20 inactive cook: % / %', j, j2; END IF;  n := n + 1;
+  IF j <> '{"ok": false, "reason": "wrong"}'::jsonb OR j2 <> '{"ok": false, "reason": "wrong"}'::jsonb THEN RAISE EXCEPTION 'FAIL AC-AUTH-20 inactive cook: % / %', j, j2; END IF;  n := n + 1;
   -- AC-AUTH-28 logs and assignments are kept
   SELECT count(*) INTO c FROM mymeal.assignments WHERE cook_id = cookU;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-AUTH-28 assignment lost'; END IF;  n := n + 1;

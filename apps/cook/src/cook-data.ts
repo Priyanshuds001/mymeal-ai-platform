@@ -138,7 +138,7 @@ export async function markAllRead(): Promise<Done> {
 }
 
 const SIGN_IN_WORDS: Record<string, string> = {
-  wrong: "That name and PIN do not match.",
+  wrong: "That name and PIN do not match. After 5 tries, wait 15 minutes or ask the admin team.",
   bad_request: "Enter your name and all 4 digits.",
   too_many: "Too many tries. Wait a few minutes.",
   locked: "Too many wrong PINs. Wait 15 minutes.",

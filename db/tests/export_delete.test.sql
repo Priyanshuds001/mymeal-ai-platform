@@ -29,7 +29,7 @@ BEGIN
   INSERT INTO mymeal.health_profiles (id, household_id, name, relation, is_account_holder, conditions) VALUES (p, h, 'Asha Rao', 'self', true, '{diabetes}'), (p2, h2, 'Other Person', 'self', true, '{}');
   INSERT INTO mymeal.consent_records (household_id, profile_id, action, version, recorded_by) VALUES (h, p, 'given', '1', cust);
   INSERT INTO mymeal.allergies (profile_id, allergen, typed, confirmed) VALUES (p, 'peanut', false, true);
-  INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, status, engine_version, prompt_version, reasons) VALUES (pl, h, d - 7, d + 6, 'confirmed', 'e', 'p', '{diabetes}');
+  INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, status, engine_version, prompt_version, reasons) VALUES (pl, h, d - 7, d + 6, 'confirmed', 'e', 'p', '{medical condition}');
   INSERT INTO mymeal.meals (id, plan_id, slot_date, slot, status, engine_version, prompt_version) VALUES (past, pl, d - 3, 'lunch', 'served', 'e', 'p'), (soon, pl, d + 3, 'lunch', 'scheduled', 'e', 'p');
   INSERT INTO mymeal.meal_eaters (meal_id, profile_id, portion) VALUES (past, p, 1), (soon, p, 1);
   INSERT INTO mymeal.meal_status_events (meal_id, status, actor_id) VALUES (past, 'served', cook), (soon, 'scheduled', cust);

@@ -668,3 +668,16 @@ Not tried on a real phone, including closing and reopening with no signal.
 | AC-VN-01 to 06 | `db/migrations/0077_admin_visit_notes.sql`, `components/admin/visit-notes-screen.tsx`, `/admin/visit-notes` | `db/tests/admin_visit_notes.test.sql` (7), `components/admin/screens.test.tsx`, `lib/admin/screens/day.test.ts` |
 | AC-AUTH-27, AC-PAN-02 | `db/migrations/0076_active_only_and_stock_time.sql` | `db/tests/auth.test.sql`, `db/tests/grocery_family.test.sql` |
 | All database tests | `db/tools/run_tests.sh` builds a throwaway Postgres from the migrations (`db/tools/supabase_shim.sql` stands in for Supabase) | 47 of 47 files |
+
+## Spec 026 safety and security fixes
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-SF-01, 02 | `db/migrations/0078_pin_same_answer.sql`, `apps/cook/src/cook-data.ts` | `db/tests/auth.test.sql` |
+| AC-SF-03 | `lib/onboarding/allergens.ts` (`allergiesInText`), `to-household-draft.ts`, `lib/plan-review/from-rows.ts`, `lib/cook/dish-eaters.ts` | `lib/onboarding/to-household-draft.test.ts` |
+| AC-SF-04 | `lib/domain/safety.ts` | `lib/domain/safety.test.ts` |
+| AC-SF-05 | `lib/ai/generate-plan.ts` | `lib/ai/generate-plan.test.ts` |
+| AC-SF-06 | `db/migrations/0079_hold_on_health_change.sql`, `0081_admin_edit_keeps_check.sql` | `db/tests/health_hold.test.sql` (10) |
+| AC-SF-07 | `db/migrations/0080_review_amounts.sql`, `app/admin/(screens)/plans/[id]/page.tsx` | `db/tests/admin_running_day.test.sql` |
+
+The amounts in AC-SF-04 and the shares in AC-SF-05 need a dietitian's sign-off.

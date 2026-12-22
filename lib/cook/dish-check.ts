@@ -25,6 +25,7 @@ function reasonFor(name: string, dish: (typeof DISHES)[number], e: Eater) {
   if (violations.some((v) => v.rule === "SAF-12" || v.rule === "SAF-02")) return `cannot be checked for ${name}'s allergy`;
   if (violations.some((v) => v.rule === "DIET")) return `does not fit ${name}'s ${diet.replace("_", "-")} food`;
   if (violations.some((v) => v.rule === "FAST")) return `is not allowed on ${name}'s fast today`;
+  if (violations.some((v) => v.rule === "AMOUNT")) return "has too much of one ingredient";
   return null;
 }
 

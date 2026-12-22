@@ -109,3 +109,17 @@ describe("dietitian gate (SAF-05, SAF-06, SAF-13, SAF-14)", () => {
     expect(requiresDietitianReview([{ ...basePerson, pregnant: true }]).reasons).toContain("pregnancy");
   });
 });
+
+describe("amount limits (AC-SF-04)", () => {
+  const amounts = (lines: { ingredientId: string; grams: number }[]) =>
+    validateMeal({ lines, eaters: [basePerson], ingredients: ingredientDb }).violations.filter((v) => v.rule === "AMOUNT").map((v) => v.ingredientId);
+
+  it("refuses more of an ingredient in one serving than its limit", () => {
+    expect(amounts([{ ingredientId: "rock_salt", grams: 50 }, { ingredientId: "potato", grams: 100 }])).toEqual(["rock_salt"]);
+    expect(amounts([{ ingredientId: "potato", grams: 401 }])).toEqual(["potato"]);
+  });
+
+  it("allows ordinary amounts", () => {
+    expect(amounts([{ ingredientId: "rock_salt", grams: 1 }, { ingredientId: "potato", grams: 400 }])).toEqual([]);
+  });
+});

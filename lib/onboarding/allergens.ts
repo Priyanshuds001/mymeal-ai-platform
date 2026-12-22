@@ -18,7 +18,38 @@ const TAGS: Record<string, string> = {
 /** Every tag a picked or typed allergy can map to; anything else is not a tag the safety rules know. */
 export const KNOWN_ALLERGENS: ReadonlySet<string> = new Set(Object.values(TAGS));
 
-export type AllergyClass = { typed: false; allergen: string } | { typed: true; text: string };
+const SPEAKS_OF_ALLERGY = /allerg|intoleran|c?oeliac|celiac|anaphyla|gluten[ -]sensitiv/i;
+// things people are allergic to that are not food
+const NOT_FOOD = /\b(dust|pollen|mites?|pets?|cats?|dogs?|animals?|insects?|bees?|latex|nickel|penicillin|sulfa|drugs?|medicines?|seasonal|skin)\b/i;
+const EXTRA: Record<string, string> = { coeliac: "gluten", celiac: "gluten", lactose: "milk" };
+const FILLER = new Set("and or to of a an the my i is am has have also with from severe severely mild allergy allergies allergic intolerance intolerant disease free food foods sensitivity sensitive anaphylaxis".split(" "));
+
+/**
+ * An allergy written somewhere else, as a condition or a dislike (AC-SF-03). `unknown` holds a text that speaks of an allergy
+ * to something we cannot name, which blocks every dish like any other unmatched allergy (SAF-12).
+ */
+export function allergiesInText(texts: string[]): { allergens: string[]; unknown: string[] } {
+  const allergens = new Set<string>();
+  const unknown: string[] = [];
+  for (const text of texts) {
+    if (!SPEAKS_OF_ALLERGY.test(text) || /^\s*(no|nil|none)\b/i.test(text)) continue;
+    let rest = ` ${text.toLowerCase().replace(/[^a-z]+/g, " ")} `;
+    let named = false;
+    // longest first, so "tree nuts" is read before anything inside it
+    for (const [word, tag] of Object.entries({ ...TAGS, ...EXTRA }).sort((a, b) => b[0].length - a[0].length)) {
+      if (!rest.includes(` ${word} `)) continue;
+      allergens.add(tag);
+      named = true;
+      rest = rest.split(` ${word} `).join(" ");
+    }
+    const left = rest.split(" ").filter((w) => w && !FILLER.has(w));
+    if (NOT_FOOD.test(text) && !named) continue;
+    if (!named || left.length) unknown.push(text);
+  }
+  return { allergens: [...allergens], unknown };
+}
+
+export type AllergyClass ={ typed: false; allergen: string } | { typed: true; text: string };
 
 /**
  * Maps what the customer picked or typed to an allergen tag the safety rules know.

@@ -142,7 +142,9 @@ describe("a week of meals (AC-AI-09, 10, 14, 15)", () => {
       meals: raw.meals.map((m: any) => (m.slot === "lunch" ? { ...m, name: `Salt ${m.day}`, lines: [{ ingredientId: "rock_salt", grams: 1 }] } : m)),
     }));
     const { result } = await run(household(), engine);
-    if (result.status !== "validated") throw new Error(result.status);
+    // AC-SF-05: so little food also waits for a dietitian
+    if (result.status !== "pending_dietitian_review") throw new Error(result.status);
+    expect(result.plan.reviewReasons).toContain("too little food");
     expect(engine.calls.length).toBeGreaterThan(1);
     expect(engine.calls.length).toBeLessThanOrEqual(3);
     for (let day = 1; day <= 7; day++) expect(result.plan.notes.some((n) => new RegExp(`Day ${day}\\b.*calorie`, "i").test(n))).toBe(true);
