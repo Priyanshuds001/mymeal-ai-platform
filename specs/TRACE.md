@@ -87,7 +87,18 @@ Still open for part 2: the Supabase adapter (needs your keys), Home next-meal ca
 | AC-ADM-19..21 (add, turn off, delete, stop after today) | `lib/admin/cooks.test.ts` (17); `admin_cooks.test.sql` |
 
 Last run: `npx vitest run` 38 files, 584 tests pass; `tsc` clean. `admin_cooks.test.sql` passed 73 assertions on the project after migrations 0013 and 0014 (0014 fixed a clash error code found by the test).
-Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active()` policy), AC-ADM-11, 17 and the screens, the clash warnings for leave, availability and area (rules only, not in the database), `change_requests` decisions. Part A screens and the Supabase adapter wait for your keys, as in 003 and 004.
+Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active()` policy), the clash warnings for leave, availability and area (rules only, not in the database), `change_requests` decisions (AC-ADM-17).
+
+### Spec 007 part A, admin web screens (`app/admin`, boards 061-064 and 099-102)
+| AC | Test or check |
+|---|---|
+| AC-ADM-04, 05, 06 (verification) | `components/admin/screens.test.tsx`, `lib/admin/screens/views.test.ts` |
+| AC-ADM-08, 09, 11, 14 (directory, assign, warnings with a reason) | `lib/admin/screens/views.test.ts`; `screens.test.tsx` |
+| AC-ADM-16, 18 (week schedule, one-day change, all assignments) | same |
+| AC-ADM-19..21 (add with name and PIN, reset, turn off, delete, stop after today, areas, dishes) | `lib/admin/screens/port.test.ts`; `screens.test.tsx` |
+| Database for the screens | `db/migrations/0039_admin_screens.sql` (applied 2026-12-22 as `admin_screens`), `db/tests/admin_screens.test.sql` (21 assertions passed on the project; rolled back) |
+
+The security advisor adds only the expected "signed-in users can call a security definer function" note for the eight new functions, each of which checks the admin role itself. On 2026-12-22 a super admin opened the screens in a browser on the live project (read only): they load with real data. No save action has been tried on live data. Not built: cook photo (part of AC-ADM-21), rating, on time, pay, message, pause, export, "ask for more". Visit times per meal are fixed in `lib/admin/screens/data.ts` (breakfast 08:00, lunch 11:00, snack 16:00, dinner 18:30) because the design has no time field.
 
 ### Spec 007 (admin operations), part B: oversight (rules and database)
 | AC | Test or check |
