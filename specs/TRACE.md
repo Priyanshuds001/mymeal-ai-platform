@@ -538,3 +538,14 @@ PASSED 6. Not covered: the cook gets no message about a held meal, and nothing c
 
 Migration 0060 is applied. On 2026-12-22 `subscription_pause.test.sql` PASSED 7. `billing`, `admin_oversight` and `plan_review`
 were not rerun. Meals past the 6 pm cut-off are still cooked, although credit days count from the day of the pause.
+
+## AI model planner, part A (spec 020)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-MOD-01 to 04 what the model is told, consent | `lib/ai/model/model.test.ts` |
+| AC-MOD-06, 12, 14 ungrounded dishes and fallback | `lib/ai/model/model.test.ts` |
+| AC-MOD-05, 17 strict JSON request, key not repeated in errors | `lib/ai/model/groq.test.ts` |
+
+Not wired into plan generation. Not built: the consent wording, the switch and limit storage, usage records, dietitian notes, the
+test run on made-up households. No real call to Groq has been made.
