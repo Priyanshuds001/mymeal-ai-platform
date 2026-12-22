@@ -1,0 +1,95 @@
+// Spec 020. No test calls a real model.
+import { describe, expect, it, vi } from "vitest";
+import { household, member } from "../ai/fixtures";
+import { AI_CONSENT_VERSION } from "../ai/model/consent";
+import { RuleBasedEngine } from "../ai/rule-based/engine";
+import { sampleIngredients } from "../domain/sample-ingredients";
+import { createPlanGeneration } from "./generation";
+import { plannerFor, type PlannerDeps } from "./planner";
+
+const draft = household({ id: "h-1", cuisines: ["Maharashtrian"], members: [member({ id: "p-1", conditions: ["diabetes"] })] });
+const answer = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+
+function setup(over: { access?: unknown; key?: string; fail?: boolean } = {}) {
+  const inserted: { table: string; rows: Record<string, unknown>[] }[] = [];
+  const asked: [string, Record<string, unknown>][] = [];
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => {
+    if (over.fail) return new Response("no", { status: 429 });
+    return answer({ model: "test-model", usage: { prompt_tokens: 5, completion_tokens: 6 }, choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ meals: [], reviewNotes: ["person 1: check carbohydrate"] }) } }] });
+  });
+  const deps: PlannerDeps = {
+    apiKey: "key" in over ? over.key : "test-key",
+    fetch,
+    ingredients: sampleIngredients,
+    fallback: new RuleBasedEngine(),
+    user: { rpc: async (fn, args) => (asked.push([fn, args]), { data: "access" in over ? over.access : { on: true, consented: ["p-1"] }, error: null }) },
+    admin: {
+      rpc: async (fn, args) => (asked.push([fn, args]), { data: true, error: null }),
+      insert: async (table, rows) => (inserted.push({ table, rows }), { data: rows, error: null }),
+    },
+  };
+  return { deps, fetch, inserted, asked };
+}
+
+const run = async (deps: PlannerDeps) => {
+  const saved: Record<string, unknown>[] = [];
+  const gen = createPlanGeneration({
+    buildDraft: async () => draft, findPlan: async () => null,
+    savePlan: async (p) => (saved.push(p), { ok: true, planId: "plan-1" }),
+    writeLog: async () => true, engine: new RuleBasedEngine(), ingredients: sampleIngredients,
+    now: () => new Date("2026-12-19T10:00:00Z"),
+    plannerFor: (id, d) => plannerFor(deps, id, d),
+  });
+  return { result: await gen.run("h-1"), saved };
+};
+
+describe("choosing the planner", () => {
+  it.each([
+    ["no key", { key: undefined }],
+    ["the switch is off", { access: { on: false, consented: ["p-1"] } }],
+    ["nobody agreed", { access: { on: true, consented: [] } }],
+    ["the access check fails", { access: null }],
+  ])("AC-MOD-04, 12, 15 sends nothing when %s", async (_why, over) => {
+    const { deps, fetch } = setup(over);
+    const { result } = await run(deps);
+    expect(result).toMatchObject({ status: "saved" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("checks consent against the current wording", async () => {
+    const { deps, asked } = setup();
+    await run(deps);
+    expect(asked[0]).toEqual(["model_access", { p_household: "h-1", p_version: AI_CONSENT_VERSION }]);
+  });
+
+  it("AC-MOD-10, 13 counts the call, records its use and keeps the notes with the saved plan", async () => {
+    const { deps, asked, inserted } = setup();
+    // the model returns no dishes, so the plan is filled by nobody and rejected: nothing to attach notes to
+    const { result } = await run(deps);
+    expect(result).toMatchObject({ status: "rejected" });
+    expect(asked.map((a) => a[0])).toContain("take_model_call");
+    expect(inserted.find((i) => i.table === "model_usage")!.rows[0]).toMatchObject({ household_id: "h-1", model: "test-model", input_tokens: 5, output_tokens: 6, outcome: "ok" });
+    expect(inserted.some((i) => i.table === "plan_ai_notes")).toBe(false);
+  });
+
+  it("AC-MOD-10 writes the notes against a flagged plan that was saved", async () => {
+    const { deps, inserted } = setup();
+    const gen = createPlanGeneration({
+      buildDraft: async () => draft, findPlan: async () => null, savePlan: async () => ({ ok: true, planId: "plan-1" }),
+      writeLog: async () => true, engine: new RuleBasedEngine(), ingredients: sampleIngredients,
+      plannerFor: async () => ({ engine: new RuleBasedEngine(), reviewNotes: ["x".repeat(1200)], saveNotes: (await plannerFor(deps, "h-1", draft))!.saveNotes }),
+    });
+    await gen.run("h-1");
+    const notes = inserted.find((i) => i.table === "plan_ai_notes")!.rows;
+    expect(notes).toEqual([{ plan_id: "plan-1", note: "x".repeat(1000) }]);
+  });
+
+  it("AC-MOD-12 falls back after a provider error and does not ask again", async () => {
+    const { deps, fetch, inserted } = setup({ fail: true });
+    const { result, saved } = await run(deps);
+    expect(result).toMatchObject({ status: "saved", planStatus: "pending_dietitian_review" });
+    expect(saved[0].engine_version).toBe(new RuleBasedEngine().engineVersion);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(inserted.find((i) => i.table === "model_usage")!.rows[0]).toMatchObject({ outcome: "error" });
+  });
+});

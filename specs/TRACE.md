@@ -567,3 +567,14 @@ Privacy and data has a "Let AI plan my meals" switch for the whole home, AI conf
 review shows "Notes from AI, not checked" when there are any. Migration 0062 is applied; its cases in `model_planner.test.sql`
 PASSED 4 on 2026-12-22. The first two were seen in the browser, not switched. The notes block has not been seen: nothing writes
 notes yet.
+
+## AI model planner, part C: connected to plan generation (spec 020)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-MOD-04, 12, 15 nothing is sent without a key, the switch and a consent | `lib/plan-review/planner.test.ts` |
+| AC-MOD-10, 13, 14 notes, usage and call count | `lib/plan-review/planner.test.ts` |
+
+New plans (web and phone) ask `lib/plan-review/planner.ts` who plans. Meal swaps still use the rule-based engine. No real model
+call has been made and no plan has been generated with it on the live database. AC-MOD-16 (the run on made-up households) is still
+to do and comes before switching it on. The consent wording is now version `ai-draft-2`.

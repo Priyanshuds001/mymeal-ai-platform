@@ -5,6 +5,7 @@ import { sampleIngredients } from "../domain/sample-ingredients";
 import { onboardingFrom } from "../onboarding/context-from-client";
 import { adminClient } from "../supabase/admin";
 import { userClient } from "../supabase/server";
+import { plannerFor } from "./planner";
 import { createPlanGeneration, type GenerationOutcome } from "./generation";
 import { createSupabasePlanStore, planDbFrom, type PlanClient } from "./supabase-port";
 
@@ -21,6 +22,7 @@ export async function generatePlanFor(client: PlanClient, userId: string): Promi
   const user = planDbFrom(client);
 
   let admin;
+  const rules = new RuleBasedEngine();
   try {
     admin = planDbFrom(adminClient());
   } catch {
@@ -42,7 +44,8 @@ export async function generatePlanFor(client: PlanClient, userId: string): Promi
       const { error } = await admin.insert("validation_log", rows.map((r) => ({ ...r })));
       return !error;
     },
-    engine: new RuleBasedEngine(),
+    engine: rules,
+    plannerFor: (householdId, draft) => plannerFor({ apiKey: process.env.GROQ_API_KEY, user, admin, fallback: rules, ingredients: sampleIngredients }, householdId, draft),
     ingredients: sampleIngredients,
   });
   return generation.run(onboarding.householdId);

@@ -16,6 +16,14 @@ export interface LogRow {
   detail: Record<string, unknown>;
 }
 
+/** A planner for one household, in place of `engine` (spec 020). */
+export interface Planner {
+  engine: AiEngine;
+  /** Filled while planning: what the reviewer should check. Written by the model, not checked. */
+  reviewNotes: string[];
+  saveNotes(planId: string, notes: string[]): Promise<void>;
+}
+
 export interface GenerationDeps {
   /** The household's answers as the planner reads them, or null if they cannot be read. */
   buildDraft(householdId: string, planStart: string): Promise<HouseholdDraft | null>;
@@ -26,6 +34,7 @@ export interface GenerationDeps {
   /** Appends rows to the validation log. Returns false if they could not be written. */
   writeLog(rows: LogRow[]): Promise<boolean>;
   engine: AiEngine;
+  plannerFor?(householdId: string, draft: HouseholdDraft): Promise<Planner | null>;
   /** True while an admin has weekly generation switched off (spec 018 AC-ADX-17). */
   switchedOff?(): Promise<boolean>;
   ingredients: Record<string, Ingredient>;
@@ -87,7 +96,9 @@ export function createPlanGeneration(deps: GenerationDeps) {
           newId: () => crypto.randomUUID(),
         };
 
-        const result = await generatePlan(draft, deps.engine, ports, { ingredients: deps.ingredients, startDate });
+        // choosing a planner must never cost the customer their plan
+        const planner = (await deps.plannerFor?.(householdId, draft).catch(() => null)) ?? null;
+        const result = await generatePlan(draft, planner?.engine ?? deps.engine, ports, { ingredients: deps.ingredients, startDate });
         if (result.status === "needs_input") return { status: "needs_input", missing: result.missing };
         if (result.status === "already_running") return { status: "already_running" };
         if (result.status === "engine_unavailable") return { status: "engine_unavailable" };
@@ -109,6 +120,8 @@ export function createPlanGeneration(deps: GenerationDeps) {
         const saved = await deps.savePlan(payload as unknown as Record<string, unknown>);
         if (!saved.ok) return { status: "save_failed" };
         const logWritten = entries.length === 0 ? true : await deps.writeLog(entries.map((e) => logRow(e, saved.planId)));
+        // only a flagged plan has a reviewer; a failed write must not undo a saved plan
+        if (planner?.reviewNotes.length && result.status === "pending_dietitian_review") await planner.saveNotes(saved.planId, planner.reviewNotes).catch(() => {});
         return { status: "saved", planId: saved.planId, planStatus: result.status, logWritten };
       } finally {
         held.delete(key);

@@ -46,6 +46,8 @@ type RawMeal = { personIds?: unknown; name?: unknown; method?: unknown; lines?: 
 
 export class ModelEngine implements AiEngine {
   private used: string | null = null;
+  /** After an error or a timeout the rest of this plan is not sent, so the customer does not wait through it again. */
+  private down = false;
   /** AC-MOD-10: written by the model, not checked, for the reviewer only. Never part of the plan. Collected across retries. */
   readonly reviewNotes: string[] = [];
   constructor(private readonly o: ModelEngineOptions) {}
@@ -61,7 +63,7 @@ export class ModelEngine implements AiEngine {
   async generatePlan(req: PlanRequest): Promise<unknown> {
     const eaters = req.slots.flatMap((s) => s.eaters);
     // children stay with the rule-based engine until a dietitian sets their limits (spec 020, decision 2)
-    if (eaters.some((e) => e.ageYears < 18 || !this.o.consented(e.id)) || !(await this.o.takeCall())) return this.o.fallback.generatePlan(req);
+    if (this.down || eaters.some((e) => e.ageYears < 18 || !this.o.consented(e.id)) || !(await this.o.takeCall())) return this.o.fallback.generatePlan(req);
 
     const built = buildModelRequest(req, this.o.ingredients, this.o.cuisines);
     const started = Date.now();
@@ -88,6 +90,7 @@ export class ModelEngine implements AiEngine {
       clearTimeout(timer);
     }
 
+    this.down = outcome === "error" || outcome === "timeout";
     const meals = outcome === "ok" ? (reply!.output as { meals?: unknown } | null)?.meals : undefined;
     if (outcome === "ok" && !Array.isArray(meals)) outcome = "bad_output";
     // a failed usage write must not lose the customer their plan

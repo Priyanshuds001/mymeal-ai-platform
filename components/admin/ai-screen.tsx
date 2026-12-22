@@ -76,7 +76,7 @@ export function AiScreen({ config, onSave }: { config: AiConfig; onSave: Action 
         <Row title="Weekly meal plan generation" sub="Creates the plan each week">
           <input form="ai" key={String(config.generation)} type="checkbox" role="switch" className="sw" name="generation" defaultChecked={config.generation} aria-label="Weekly meal plan generation" />
         </Row>
-        <Row title="AI model planning" sub="Groq drafts plans for homes that agreed. Not connected to planning yet">
+        <Row title="AI model planning" sub="Groq drafts plans for homes that agreed. Needs the Groq key on the server">
           <input form="ai" key={String(config.modelPlanner)} type="checkbox" role="switch" className="sw" name="modelPlanner" defaultChecked={config.modelPlanner} aria-label="AI model planning" />
         </Row>
         {NOT_BUILT.map(([title, sub]) => <Row key={title} title={title} sub={`${sub}. Not built yet`}><Fixed on={false} label={title} /></Row>)}
