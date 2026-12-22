@@ -32,8 +32,8 @@ export default function Saved() {
       <Card>
         <View style={{ alignItems: "center" }}>
           <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{visit.householdName} · all sections done</Text>
-          <Text style={{ fontSize: 12, color: colors.muted }}>{sent.unchecked.length ? `Saved as not checked: ${sent.unchecked.join(", ")}` : "Uploaded"}</Text>
-          <Text style={{ fontSize: 12, fontWeight: "800", color: "#8A5A00" }}>{sent.stockNotSaved.length ? `Stock not saved: ${sent.stockNotSaved.join(", ")}` : "Your log is saved"}</Text>
+          <Text style={{ fontSize: 12, color: colors.muted }}>{sent.onPhone ? "Saved on this phone" : sent.unchecked.length ? `Saved as not checked: ${sent.unchecked.join(", ")}` : "Uploaded"}</Text>
+          <Text style={{ fontSize: 12, fontWeight: "800", color: "#8A5A00" }}>{sent.onPhone ? "It uploads when you are connected again" : sent.stockNotSaved.length ? `Stock not saved: ${sent.stockNotSaved.join(", ")}` : "Your log is saved"}</Text>
         </View>
       </Card>
     </Page>

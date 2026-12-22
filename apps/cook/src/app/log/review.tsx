@@ -4,6 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { logPayload, review } from "@core/cook/log";
 import { title as cap } from "@core/cook/visit";
 import { saveLog } from "../../cook-data";
+import { keepLog } from "../../outbox";
 import { useVisit } from "../../visit-state";
 import { Button, Message, Page } from "../../components";
 import { useLog } from "../../log-state";
@@ -26,10 +27,12 @@ export default function Review() {
   const submit = async () => {
     if (busy) return;
     setBusy(true);
-    const r = await saveLog(job.clientId, job.mealId, logPayload(log));
+    const payload = logPayload(log);
+    const r = await saveLog(job.clientId, job.mealId, payload);
+    const kept = !r.ok && !r.refused && (await keepLog({ clientId: job.clientId, mealId: job.mealId, label: `${cap(visit.slot)} · ${visit.householdName}`, payload }).catch(() => false));
     setBusy(false);
-    if (!r.ok) return setNote(`Not sent. ${r.message} Your answers are still here.`);
-    done(r.data);
+    if (!r.ok && !kept) return setNote(`Not sent. ${r.message} Your answers are still here.`);
+    done(r.ok ? r.data : { unchecked: [], stockNotSaved: [], onPhone: true });
     router.replace("/log/saved");
   };
   return (

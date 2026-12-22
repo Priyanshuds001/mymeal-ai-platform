@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AREAS, CUISINES, LANGUAGES, PARTS, SKILLS, missingFor, toggle, toggleSlot, type DocumentKind } from "@core/cook/application";
 import { Button, Caps, Card, Chips, Field, Message, Page, StepBar, Stepper, Title } from "../../components";
 import { useDraft } from "../../draft";
+import { readFiles, type CookFile } from "../../cook-data";
+import { sendPhoto } from "../../files";
 import { Icon } from "../../icons";
 import { Text } from "../../ui";
 import { colors } from "../../theme";
@@ -23,8 +25,28 @@ export default function Apply() {
   const router = useRouter();
   const [a, set] = useDraft();
   const [note, setNote] = useState<string | null>(null);
+  // a signed-in cook adds documents to their record; an applicant cannot until applying is switched on
+  const [files, setFiles] = useState<CookFile[] | null>(null);
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void readFiles().then((r) => { if (live && r.ok) setFiles(r.data); });
+    return () => { live = false; };
+  }, []);
+  const stored = (kind: DocumentKind) => (kind === "experience" ? "reference" : kind);
+  const upload = async (kind: DocumentKind, from: "camera" | "library") => {
+    if (!files) return setNote("Uploading documents is not switched on yet for new applicants.");
+    if (sending) return;
+    setSending(true);
+    setNote("Sending…");
+    const r = await sendPhoto(stored(kind), from);
+    setSending(false);
+    setNote(r.ok ? "Uploaded." : r.message);
+    if (r.ok) setFiles([...files, { kind: stored(kind), mealId: null }]);
+  };
 
   const next = () => {
+    if (step === 2 && files) return router.back();
     const missing = missingFor(step, a);
     if (missing.length) return setNote(`Please add ${missing.join(", ")}.`);
     setNote(null);
@@ -33,7 +55,7 @@ export default function Apply() {
   };
 
   return (
-    <Page footer={<><Message text={note} /><Button label={step === 3 ? "Submit application" : "Next"} onPress={next} /></>}>
+    <Page footer={<><Message text={note} /><Button label={step === 3 ? "Submit application" : step === 2 && files ? "Done" : "Next"} onPress={next} /></>}>
       <StepBar step={step} of={3} />
       {step === 1 ? (
         <>
@@ -55,7 +77,7 @@ export default function Apply() {
         <>
           <Title title="Documents" note="We verify every cook before assigning homes." />
           {DOCUMENTS.map((d) => {
-            const up = a.documents.includes(d.kind);
+            const up = files ? files.some((f) => f.kind === stored(d.kind)) : a.documents.includes(d.kind);
             return (
               <Card key={d.kind}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -73,7 +95,7 @@ export default function Apply() {
                 {up ? null : (
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
                     {["Take photo", "Upload"].map((label) => (
-                      <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label}: ${d.title}`} onPress={() => setNote("Uploading documents is not switched on yet.")}
+                      <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label}: ${d.title}`} onPress={() => void upload(d.kind, label === "Take photo" ? "camera" : "library")}
                         style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.borderStrong, justifyContent: "center" }}>
                         <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{label}</Text>
                       </Pressable>
@@ -83,6 +105,7 @@ export default function Apply() {
               </Card>
             );
           })}
+          {files ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>Only our admins see your documents.</Text> : (
           <Pressable accessibilityRole="switch" accessibilityState={{ checked: a.backgroundCheck }} onPress={() => set({ backgroundCheck: !a.backgroundCheck })}>
             <Card>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -95,6 +118,7 @@ export default function Apply() {
               </View>
             </Card>
           </Pressable>
+          )}
         </>
       ) : (
         <>

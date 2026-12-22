@@ -7,8 +7,10 @@ import { DraftProvider } from "../draft";
 import { colors } from "../theme";
 import { VisitProvider } from "../visit-state";
 import { LogProvider } from "../log-state";
+import { useOutboxSync } from "../outbox";
 
 export default function RootLayout() {
+  useOutboxSync();
   const [ready] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
   if (!ready) {
     return (

@@ -45,7 +45,8 @@ export type Home = { id: string; code: string; area: string | null };
 export type Report = { no: number; topic: string; detail: string; area: string | null; closed: boolean };
 export type Notice = { id: string; message: string; created_at: string; read_at: string | null };
 
-export type Done<T = unknown> = { ok: true; data: T } | { ok: false; message: string };
+/** `refused` means the database said no, so trying again cannot help. */
+export type Done<T = unknown> = { ok: true; data: T } | { ok: false; message: string; refused?: boolean };
 
 const FAILED = "That did not work. Check your connection and try again.";
 
@@ -55,7 +56,8 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<Do
   try {
     const { data, error } = await supabase.rpc(name, args);
     if (!error) return { ok: true, data: data as T };
-    return { ok: false, message: READABLE.includes(error.code) ? `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.` : FAILED };
+    const refused = READABLE.includes(error.code);
+    return { ok: false, refused, message: refused ? `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.` : FAILED };
   } catch {
     return { ok: false, message: FAILED };
   }
@@ -86,6 +88,9 @@ export const readReports = async (): Promise<Done<{ reports: Report[]; homes: Ho
 export const raiseReport = (topic: string, detail: string, home: string | null) => call<number>("raise_cook_report", { p_topic: topic, p_detail: detail, p_household: home });
 export const readEarnings = () => call<Earnings>("cook_earnings");
 export const readPayouts = () => call<Payouts>("cook_payouts");
+export type CookFile = { kind: "meal_photo" | "photo_id" | "address_proof" | "hygiene" | "reference"; mealId: string | null };
+export const readFiles = () => call<CookFile[]>("cook_file_list");
+export const addFile = (kind: CookFile["kind"], path: string, meal: string | null) => call<string>("add_cook_file", { p_kind: kind, p_path: path, p_meal: meal });
 /** The date in India, where the visits happen. */
 export const indiaToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 

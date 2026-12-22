@@ -5,7 +5,7 @@ import { Card, Message, Page } from "../components";
 import { Row, Small, Tags } from "../account-ui";
 import { availableDaysText } from "@core/cook/schedule";
 import { payAmount } from "@core/cook/pay";
-import { readEarnings, readMe, signOut, useCook } from "../cook-data";
+import { readEarnings, readFiles, readMe, signOut, useCook } from "../cook-data";
 import { Dark, Header, Round } from "../visit-ui";
 import { Icon } from "../icons";
 import { Text } from "../ui";
@@ -17,6 +17,8 @@ export default function Profile() {
   const [note, setNote] = useState<string | null>(null);
   const { data: me, error, loading } = useCook(readMe);
   const { data: pay } = useCook(readEarnings);
+  const { data: files } = useCook(readFiles);
+  const documents = new Set(files?.filter((f) => f.kind !== "meal_photo").map((f) => f.kind)).size;
   const thisMonth = pay?.amountPaise == null ? "–" : payAmount(pay.amountPaise);
   return (
     <Page>
@@ -50,7 +52,7 @@ export default function Profile() {
       <Card>
         <Row icon="calendar" title="Availability and leave" note={me ? `${availableDaysText(me.availableDays)} · ${me.leaveRequests} time-off request${me.leaveRequests === 1 ? "" : "s"}` : undefined} onPress={() => router.push("/availability")} />
         <Row icon="star" title="Ratings and reviews" note={me ? (me.reviews ? `${me.rating} from ${me.reviews} review${me.reviews === 1 ? "" : "s"}` : "No reviews yet") : undefined} onPress={() => router.push("/ratings")} />
-        <Row icon="plan" title="Documents and verification" note="Uploading is not switched on yet" onPress={() => router.push("/apply/2")} />
+        <Row icon="plan" title="Documents and verification" note={files ? `${documents} of 4 uploaded` : undefined} onPress={() => router.push("/apply/2")} />
         <Row icon="card" title="Payout details" note="Payments from our team" onPress={() => router.push("/payouts")} />
       </Card>
       <View style={{ marginTop: 12 }}><Small>Account</Small></View>

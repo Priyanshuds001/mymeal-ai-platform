@@ -26,7 +26,15 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of a meal or a document to send to MyMeal AI.",
+          "cameraPermission": "Take a photo of a meal or a document to send to MyMeal AI.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "mymealcook"
   }

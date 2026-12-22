@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { missingToServe, title } from "@core/cook/visit";
 import { Button, Card, Message, Page } from "../components";
-import { serveMeal } from "../cook-data";
+import { readFiles, serveMeal } from "../cook-data";
+import { sendPhoto } from "../files";
 import { useVisit } from "../visit-state";
 import { Dark, Header, Pill, Round, Tick } from "../visit-ui";
 import { Text, TextInput } from "../ui";
@@ -19,6 +20,13 @@ export default function Finish() {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const meal = visit.visit;
+  const [photo, setPhoto] = useState<"none" | "sending" | "added">("none");
+  const mealId = meal?.mealId;
+  useEffect(() => {
+    let live = true;
+    void readFiles().then((r) => { if (live && r.ok) setPhoto(r.data.some((f) => f.mealId === mealId) ? "added" : "none"); });
+    return () => { live = false; };
+  }, [mealId]);
   if (!meal) return <Redirect href="/today" />;
   const serve = async () => {
     const missing = missingToServe(visit.serve);
@@ -29,6 +37,14 @@ export default function Finish() {
     setBusy(false);
     if (!r.ok) return setNote(r.message);
     router.replace("/today");
+  };
+  const addPhoto = async () => {
+    if (photo === "sending") return;
+    if (photo === "added") return setNote("This meal already has a photo.");
+    setPhoto("sending");
+    const r = await sendPhoto("meal_photo", "camera", meal.mealId);
+    setPhoto(r.ok ? "added" : "none");
+    setNote(r.ok ? "Photo added." : r.message);
   };
   const row = (key: string, label: string, sub: string) => <Tick label={label} note={sub} on={visit.serve.includes(key)} onPress={() => tick("serve", key)} />;
   return (
@@ -57,9 +73,9 @@ export default function Finish() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>Add a photo of the meal</Text>
-            <Text style={{ fontSize: 12, color: colors.muted }}>Optional. Helps if there is a complaint</Text>
+            <Text style={{ fontSize: 12, color: colors.muted }}>{photo === "added" ? "Photo added" : photo === "sending" ? "Sending…" : "Optional. Helps if there is a complaint"}</Text>
           </View>
-          <Round icon="plan" label="Add a photo" onPress={() => setNote("Adding a photo is not switched on yet.")} />
+          <Round icon="plan" label="Add a photo" onPress={() => void addPhoto()} />
         </View>
       </Card>
       <TextInput accessibilityLabel="Note for the customer, optional" value={text} onChangeText={setText} multiline maxLength={300} placeholder="Note for the customer (optional)" placeholderTextColor="#9399AE"

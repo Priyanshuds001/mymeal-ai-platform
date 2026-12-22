@@ -355,3 +355,12 @@ Spec 009 AC-EAT-11 fix: `db/migrations/0042_rating_reaction_safety_log.sql` puts
 
 A visit is one served meal. The payouts board shows a bank account; the app keeps none. Admins set the rate and record payments with
 `set_cook_pay_rate`, `record_cook_payout` and `mark_cook_payout_paid`; no admin screen calls them yet.
+
+## Spec 016, cook app: part C (offline logs, photos, documents)
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-CKR-09 | `lib/cook/outbox.ts`, `apps/cook/src/outbox.ts` | `lib/cook/outbox.test.ts` |
+| AC-CKR-10 storage rules | `db/migrations/0044_cook_files.sql` | `db/tests/cook_files.test.sql` |
+
+AC-CKR-10 screens: `apps/cook/src/files.ts`, finish visit and documents screens; upload limits in `lib/cook/upload.ts` (`upload.test.ts`). Photos only, no PDFs. Camera not tried on a real phone. AC-CKR-09 is not tried on a real phone.

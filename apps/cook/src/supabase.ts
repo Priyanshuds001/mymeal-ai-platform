@@ -12,7 +12,7 @@ const { url, publishableKey } = nativeEnv({
 });
 
 // A browser has no secure store; the browser preview (development only) uses the page's own storage.
-const secureStore =
+export const secureStore =
   Platform.OS === "web"
     ? {
         getItemAsync: async (k: string) => globalThis.localStorage?.getItem(k) ?? null,

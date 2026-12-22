@@ -6,12 +6,14 @@ import { Icon } from "../icons";
 import { readToday, useCook, type VisitRow } from "../cook-data";
 import { Dark, Plate, Round, TabBar } from "../visit-ui";
 import { Text } from "../ui";
+import { useWaiting } from "../outbox";
 import { colors } from "../theme";
 
 /** Board 41, Cook App: Today. No address and no health details here (AC-COOK-15, 19). */
 export default function Today() {
   const router = useRouter();
   const { data, error, loading } = useCook(readToday);
+  const waiting = useWaiting();
   const visits = data?.visits ?? [];
   const next = nextVisit(visits);
   const later = visits.filter((v) => v !== next);
@@ -28,6 +30,9 @@ export default function Today() {
         <Round icon="bell" tone="yellow" label="Notifications" onPress={() => router.push("/notifications")} />
       </View>
       <Message text={error ?? (loading ? "Loading your day…" : null)} />
+      {waiting.map((w) => (
+        <Message key={w.clientId} text={w.failed ? `${w.label} log: not sent. ${w.failed}` : `${w.label} log: saved on this phone.`} />
+      ))}
       {data?.newRequests ? (
         <Pressable accessibilityRole="button" onPress={() => router.push("/jobs")}
           style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.limeTint, borderWidth: 1, borderColor: colors.lime, borderRadius: 18, padding: 10, marginBottom: 10 }}>
