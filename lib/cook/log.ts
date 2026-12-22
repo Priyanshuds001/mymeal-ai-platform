@@ -36,6 +36,21 @@ export const halves = (n: number) => `${Math.floor(n / 2) || ""}${n % 2 ? "½" :
 export const toggleFor = (made: Made[], name: string, person: string) =>
   made.map((m) => (m.name === name ? { ...m, for: m.for.includes(person) ? m.for.filter((p) => p !== person) : [...m.for, person] } : m));
 
+export type DishCheck = { dish: string; profileId: string; ok: boolean | null; reason: string | null };
+
+/** Marks each dish "not checked" unless it was planned or cleared for everyone it was made for (AC-CKR-11, the database's own rule). */
+export const applyChecks = (made: Made[], planned: string, plannedFor: string[], results: DishCheck[]) =>
+  made.map((m) => ({
+    ...m,
+    typed: m.for.length
+      ? !m.for.every((p) => (m.name === planned && plannedFor.includes(p)) || results.some((r) => r.dish === m.name && r.profileId === p && r.ok === true))
+      : m.name !== planned,
+  }));
+
+/** Why the log would be refused: an unsafe dish for someone it is said to be made for. */
+export const dishProblems = (made: Made[], results: DishCheck[]) =>
+  results.filter((r) => r.ok === false && made.some((m) => m.name === r.dish && m.for.includes(r.profileId))).map((r) => `${r.dish} ${r.reason}.`);
+
 export const nextLevel = (level: Level | undefined): Level => LEVELS[level ? (LEVELS.indexOf(level) + 1) % LEVELS.length : 0];
 
 export const groceryItems = (stock: Record<string, Level>) => Object.keys(stock).filter((k) => stock[k] === "Low" || stock[k] === "Finished");

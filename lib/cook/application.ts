@@ -57,3 +57,20 @@ export function statusSteps(status: CookStatus): { title: string; note: string; 
     return { title: s.title, note: s[state], state };
   });
 }
+
+export function statusHead(status: CookStatus, reason?: string | null) {
+  if (status === "approved") return { title: "Approved", note: "Our team will set up your cook account." };
+  if (status === "rejected") return { title: "Not approved", note: `Your application was not approved.${reason ? ` ${reason}` : ""}` };
+  return { title: "Under review", note: "We will notify you. You cannot receive jobs until you are approved." };
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "Today, 10:12 am" as board 40 writes it, in India time. */
+export function sentLabel(iso: string, now = new Date()) {
+  const india = (d: Date) => new Date(d.getTime() + 330 * 60_000);
+  const at = india(new Date(iso));
+  const day = at.toISOString().slice(0, 10) === india(now).toISOString().slice(0, 10) ? "Today" : `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}`;
+  const hours = at.getUTCHours();
+  return `${day}, ${hours % 12 || 12}:${String(at.getUTCMinutes()).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
+}

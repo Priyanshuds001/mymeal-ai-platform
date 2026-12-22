@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyApplication, missingFor, statusSteps, toggle, toggleSlot } from "./application";
+import { emptyApplication, missingFor, statusSteps, toggle, toggleSlot, statusHead, sentLabel } from "./application";
 
 describe("AC-COOK-05 every application field is checked and a missing one is named", () => {
   it("names what step 1 is missing", () => {
@@ -29,5 +29,18 @@ describe("AC-COOK-07 the status is shown as four steps", () => {
   });
   it("shows a rejection as stopped after sending", () => {
     expect(statusSteps("rejected").map((s) => s.state)).toEqual(["done", "waiting", "waiting", "waiting"]);
+  });
+});
+
+describe("AC-CKR-13, AC-COOK-07 the status a person sees", () => {
+  it("says under review until a decision, then approved or not approved", () => {
+    for (const s of ["submitted", "documents_checked", "background_check"] as const) expect(statusHead(s).title).toBe("Under review");
+    expect(statusHead("approved").title).toBe("Approved");
+    expect(statusHead("rejected", "The photo is not readable")).toEqual({ title: "Not approved", note: "Your application was not approved. The photo is not readable" });
+    expect(statusHead("rejected").note).toBe("Your application was not approved.");
+  });
+  it("writes when it was sent in India time", () => {
+    expect(sentLabel("2026-12-22T04:42:00Z", new Date("2026-12-22T09:00:00Z"))).toBe("Today, 10:12 am");
+    expect(sentLabel("2026-12-20T13:05:00Z", new Date("2026-12-22T09:00:00Z"))).toBe("20 December, 6:35 pm");
   });
 });

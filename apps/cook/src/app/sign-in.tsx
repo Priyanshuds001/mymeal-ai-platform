@@ -4,13 +4,32 @@ import { useRouter } from "expo-router";
 import Svg, { Circle, Rect } from "react-native-svg";
 import { Button, Label, Message, Page, Wordmark } from "../components";
 import { Text, TextInput } from "../ui";
+import { readMe, sendCode, verifyCode } from "../cook-data";
 import { colors } from "../theme";
 
-/** Board 36, Cook App: Sign in. */
+/** Board 36, Cook App: Sign in. The code field appears after a code is sent (AC-CKR-13). */
 export default function SignIn() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (busy) return;
+    if (phone.length !== 10) return setNote("Enter your 10-digit mobile number.");
+    setBusy(true);
+    const r = sent ? await verifyCode(phone, code) : await sendCode(phone);
+    // an approved cook goes to work; everyone else to their application
+    const cook = sent && r.ok ? (await readMe()).ok : false;
+    setBusy(false);
+    if (!r.ok) return setNote(r.message);
+    if (!sent) {
+      setSent(true);
+      return setNote("We sent a code to your phone.");
+    }
+    router.replace(cook ? "/today" : "/application");
+  };
   return (
     <Page>
       <Wordmark />
@@ -34,11 +53,15 @@ export default function SignIn() {
         <View style={{ width: 52, height: "100%", alignItems: "center", justifyContent: "center", borderRightWidth: 1, borderRightColor: colors.border }}>
           <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>+91</Text>
         </View>
-        <TextInput accessibilityLabel="Mobile number, 10 digits after +91" value={phone} onChangeText={(t) => setPhone(t.replace(/\D/g, "").slice(0, 10))}
+        <TextInput accessibilityLabel="Mobile number, 10 digits after +91" value={phone} onChangeText={(t) => { setPhone(t.replace(/\D/g, "").slice(0, 10)); setSent(false); setCode(""); }}
           keyboardType="phone-pad" placeholder="Enter your number" placeholderTextColor="#9399AE" style={{ flex: 1, height: "100%", paddingHorizontal: 14, fontSize: 15, color: colors.text }} />
       </View>
+      {sent ? (
+        <TextInput accessibilityLabel="Code from the text message" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" autoComplete="sms-otp"
+          placeholder="Enter the code" placeholderTextColor="#9399AE" style={{ height: 54, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 14, marginBottom: 10, fontSize: 15, color: colors.text }} />
+      ) : null}
       <Message text={note} />
-      <Button tone="green" label="Send code" onPress={() => setNote("Codes by text message are not switched on yet. Ask the admin team.")} />
+      <Button tone="green" label={busy ? "Please wait…" : sent ? "Verify code" : "Send code"} onPress={() => void submit()} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 8 }}>
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
         <Text style={{ fontSize: 12, color: colors.muted }}>new to MyMeal AI?</Text>

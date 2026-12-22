@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyLog, groceryItems, halves, leftoversAnswered, nextLevel, review, setLeftover, toggleFor, logPayload } from "./log";
+import { emptyLog, groceryItems, halves, leftoversAnswered, nextLevel, review, setLeftover, toggleFor, logPayload, applyChecks, dishProblems } from "./log";
 
 describe("AC-COOK-24 step 1 needs food left, or Nothing left", () => {
   it("is unanswered at first, answered either way", () => {
@@ -70,5 +70,21 @@ describe("sending a log", () => {
     expect(left).toBe("½ Poha left by Asha and Not sure.");
     expect(made).toBe("2 Poha for Asha.");
     expect(stock).toBe("Rice low. Rice to buy.");
+  });
+});
+
+describe("AC-CKR-11 what the server's check means for the dishes chosen", () => {
+  const results = [
+    { dish: "Vegetable upma", profileId: "a", ok: true, reason: null },
+    { dish: "Poha with peanuts", profileId: "a", ok: false, reason: "contains peanut, which Asha avoids" },
+  ];
+  const made = (name: string, who: string[]) => ({ name, amount: 1, for: who });
+  it("counts a dish as checked only for people it was cleared or planned for", () => {
+    const out = applyChecks([made("Vegetable upma", ["a"]), made("Vegetable upma", ["a", "b"]), made("Besan chilla", ["b"]), made("Aunty special", [])], "Besan chilla", ["b"], results);
+    expect(out.map((m) => m.typed)).toEqual([false, true, false, true]);
+  });
+  it("names what is unsafe only when that person is chosen", () => {
+    expect(dishProblems([made("Poha with peanuts", ["b"])], results)).toEqual([]);
+    expect(dishProblems([made("Poha with peanuts", ["a"])], results)).toEqual(["Poha with peanuts contains peanut, which Asha avoids."]);
   });
 });

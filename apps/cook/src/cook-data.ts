@@ -1,3 +1,7 @@
+import type { CookStatus } from "@core/admin/verification";
+import type { Application } from "@core/cook/application";
+import type { Idea } from "@core/cook/dish-service";
+import type { DishCheck } from "@core/cook/log";
 import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "./supabase";
@@ -69,8 +73,31 @@ export const readJobs = () => call<Job[]>("cook_jobs");
 export const readMe = () => call<Me>("cook_me");
 export const answerJob = (id: string, accept: boolean, reason?: string) => call("respond_assignment", { p_assignment: id, p_accept: accept, p_reason: reason ?? null });
 export const startMeal = (meal: string) => call("cook_start_meal", { p_meal: meal });
-export const saveLog = (clientId: string, meal: string, log: unknown) =>
-  call<{ unchecked: string[]; stockNotSaved: string[] }>("cook_save_log", { p_client_id: clientId, p_meal: meal, p_log: log });
+export type DishAnswer = { suggestions?: Idea[]; results: DishCheck[] };
+/** AC-CKR-11: the server checks dishes against health details the phone never holds. */
+export async function askDishes(body: { mealId: string; turn?: number; check?: string[] }): Promise<Done<DishAnswer>> {
+  const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
+  if (!base || (!__DEV__ && !base.startsWith("https://"))) return { ok: false, message: FAILED };
+  try {
+    const token = (await supabase.auth.getSession()).data.session?.access_token;
+    const res = await fetch(`${base}/api/cook/dishes`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token ?? ""}` }, body: JSON.stringify(body) });
+    const reply = (await res.json()) as DishAnswer & { status?: string };
+    if (reply.status === "ok") return { ok: true, data: reply };
+    return { ok: false, refused: res.status === 403, message: FAILED };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+/** Dishes are checked before the log is saved, also when it was waiting on the phone. A refused check leaves the database to decide. */
+export async function saveLog(clientId: string, meal: string, log: unknown) {
+  const made = (log as { made?: { name: string }[] }).made?.map((m) => m.name) ?? [];
+  if (made.length) {
+    const checked = await askDishes({ mealId: meal, check: made });
+    if (!checked.ok && !checked.refused) return checked;
+  }
+  return call<{ unchecked: string[]; stockNotSaved: string[] }>("cook_save_log", { p_client_id: clientId, p_meal: meal, p_log: log });
+}
 export const serveMeal = (meal: string, note: string) => call("cook_serve_meal", { p_meal: meal, p_served: true, p_portions: true, p_kitchen: true, p_note: note || null });
 export const saveStockCheck = (meal: string, levels: { item: string; level: string }[]) => call<number>("cook_stock_check", { p_meal: meal, p_levels: levels });
 
@@ -153,3 +180,25 @@ export function useCook<T>(read: () => Promise<Done<T>>, key = "") {
   );
   return { ...state, reload: () => setAgain((n) => n + 1) };
 }
+
+/** Spec 016 AC-CKR-13: signing in with a code by text message, then applying. Signing in never gives the cook role. */
+export async function sendCode(phone: string): Promise<Done> {
+  try {
+    const { error } = await supabase.auth.signInWithOtp({ phone: `+91${phone}` });
+    return error ? { ok: false, message: "Codes by text message are not switched on yet. Ask the admin team." } : { ok: true, data: null };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+export async function verifyCode(phone: string, token: string): Promise<Done> {
+  try {
+    const { error } = await supabase.auth.verifyOtp({ phone: `+91${phone}`, token, type: "sms" });
+    return error ? { ok: false, message: "That code is not right, or it has expired." } : { ok: true, data: null };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+export const signedIn = async () => !!(await supabase.auth.getSession()).data.session;
+export type MyApplication = { status: CookStatus; sentAt: string; reason: string | null; answers: Omit<Application, "documents"> } | null;
+export const readApplication = () => call<MyApplication>("my_cook_application");
+export const sendApplication = (a: Application) => call("submit_cook_application", { p: a });

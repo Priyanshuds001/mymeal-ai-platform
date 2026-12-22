@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { AREAS, CUISINES, LANGUAGES, PARTS, SKILLS, missingFor, toggle, toggleSlot, type DocumentKind } from "@core/cook/application";
 import { Button, Caps, Card, Chips, Field, Message, Page, StepBar, Stepper, Title } from "../../components";
 import { useDraft } from "../../draft";
-import { readFiles, type CookFile } from "../../cook-data";
+import { readFiles, readMe, sendApplication, type CookFile } from "../../cook-data";
 import { sendPhoto } from "../../files";
 import { Icon } from "../../icons";
 import { Text } from "../../ui";
@@ -25,17 +25,19 @@ export default function Apply() {
   const router = useRouter();
   const [a, set] = useDraft();
   const [note, setNote] = useState<string | null>(null);
-  // a signed-in cook adds documents to their record; an applicant cannot until applying is switched on
+  // documents need a signed-in person: a cook adds to their record, an applicant adds to their application
   const [files, setFiles] = useState<CookFile[] | null>(null);
+  const [cook, setCook] = useState(false);
   const [sending, setSending] = useState(false);
   useEffect(() => {
     let live = true;
     void readFiles().then((r) => { if (live && r.ok) setFiles(r.data); });
+    void readMe().then((r) => { if (live && r.ok) setCook(true); });
     return () => { live = false; };
   }, []);
   const stored = (kind: DocumentKind) => (kind === "experience" ? "reference" : kind);
   const upload = async (kind: DocumentKind, from: "camera" | "library") => {
-    if (!files) return setNote("Uploading documents is not switched on yet for new applicants.");
+    if (!files) return setNote("Sign in with your mobile number to upload documents.");
     if (sending) return;
     setSending(true);
     setNote("Sending…");
@@ -45,17 +47,28 @@ export default function Apply() {
     if (r.ok) setFiles([...files, { kind: stored(kind), mealId: null }]);
   };
 
-  const next = () => {
-    if (step === 2 && files) return router.back();
-    const missing = missingFor(step, a);
+  const uploaded = (["photo_id", "address_proof", "hygiene", "experience"] as DocumentKind[]).filter((k) => files?.some((f) => f.kind === stored(k)));
+  const next = async () => {
+    if (step === 2 && cook) return router.back();
+    // not signed in: the form can be looked through, but nothing can be uploaded or sent
+    const answers = { ...a, documents: files ? uploaded : (["photo_id", "address_proof"] as DocumentKind[]) };
+    const missing = missingFor(step, answers);
     if (missing.length) return setNote(`Please add ${missing.join(", ")}.`);
     setNote(null);
     if (step < 3) return router.push(`/apply/${step + 1}`);
-    setNote("Your answers are complete, but sending applications is not switched on yet. Nothing was sent.");
+    if (!files) return setNote("Sign in with your mobile number to send your application. Nothing was sent.");
+    const all = ([1, 2] as const).flatMap((s) => missingFor(s, answers));
+    if (all.length) return setNote(`Please add ${all.join(", ")}.`);
+    if (sending) return;
+    setSending(true);
+    const r = await sendApplication(answers);
+    setSending(false);
+    if (!r.ok) return setNote(r.message);
+    router.replace("/application");
   };
 
   return (
-    <Page footer={<><Message text={note} /><Button label={step === 3 ? "Submit application" : step === 2 && files ? "Done" : "Next"} onPress={next} /></>}>
+    <Page footer={<><Message text={note} /><Button label={step === 3 ? "Submit application" : step === 2 && cook ? "Done" : "Next"} onPress={() => void next()} /></>}>
       <StepBar step={step} of={3} />
       {step === 1 ? (
         <>
@@ -105,7 +118,7 @@ export default function Apply() {
               </Card>
             );
           })}
-          {files ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>Only our admins see your documents.</Text> : (
+          {cook ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>Only our admins see your documents.</Text> : (
           <Pressable accessibilityRole="switch" accessibilityState={{ checked: a.backgroundCheck }} onPress={() => set({ backgroundCheck: !a.backgroundCheck })}>
             <Card>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

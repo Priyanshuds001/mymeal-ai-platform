@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { amount } from "@core/cook/visit";
-import { toggleFor, type Made } from "@core/cook/log";
+import { applyChecks, dishProblems, toggleFor, type DishCheck, type Made } from "@core/cook/log";
+import type { Idea } from "@core/cook/dish-service";
+import { askDishes } from "../../cook-data";
 import { Button, Chip, Chips, Message, Page } from "../../components";
 import { useLog } from "../../log-state";
 import { useVisit } from "../../visit-state";
@@ -21,7 +23,7 @@ const GROUPS: Record<string, string[]> = {
   Curd: ["Plain curd", "Raita", "Buttermilk"],
   Sweets: ["Kheer", "Sheera", "Shrikhand", "Ladoo", "Fruit"],
 };
-/** Boards 73 to 75, step 2: what was made (AC-COOK-26 to 28). Only the planned dish has been safety-checked; the database marks every other one "not checked". */
+/** Boards 73 to 75, step 2: what was made (AC-COOK-26 to 28, AC-CKR-11). The server checks library dishes; a typed one stays "not checked". */
 export default function Dishes() {
   const router = useRouter();
   const [log, set] = useLog();
@@ -32,6 +34,38 @@ export default function Dishes() {
   const [note, setNote] = useState<string | null>(null);
   const [picked, setPicked] = useState(false);
   const [{ visit }] = useVisit();
+  const [turn, setTurn] = useState(0);
+  const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [ideasNote, setIdeasNote] = useState("Looking for ideas…");
+  const [results, setResults] = useState<DishCheck[]>([]);
+  const [card, setCard] = useState<string | null>(null);
+  const mealId = visit?.mealId;
+  const chosen = log.made.map((m) => m.name).join("|");
+  const who = log.made.map((m) => m.for.join(",")).join("|");
+
+  useEffect(() => {
+    if (!mealId) return;
+    let live = true;
+    void askDishes({ mealId, turn }).then((r) => {
+      if (!live) return;
+      if (!r.ok) return setIdeasNote("Ideas could not be loaded. Check your connection.");
+      setIdeas(r.data.suggestions ?? []);
+      setIdeasNote(r.data.suggestions?.length ? "" : "No other safe ideas for this meal. Cook the planned dish.");
+    });
+    return () => { live = false; };
+  }, [mealId, turn]);
+
+  useEffect(() => {
+    if (!mealId || !chosen) return;
+    let live = true;
+    void askDishes({ mealId, check: chosen.split("|") }).then((r) => { if (live && r.ok) setResults(r.data.results); });
+    return () => { live = false; };
+  }, [mealId, chosen]);
+
+  useEffect(() => {
+    if (visit) set((l) => ({ ...l, made: applyChecks(l.made, visit.recipe?.name ?? "", visit.eaters.map((e) => e.id), results) }));
+  }, [results, chosen, who, visit, set]);
+
   if (!visit) return <Redirect href="/today" />;
   const planned = visit.recipe?.name ?? "";
   const eaters = visit.eaters.map((e) => e.id);
@@ -41,8 +75,14 @@ export default function Dishes() {
   const names = log.made.map((m) => m.name);
   const leftover = Object.keys(log.leftovers);
   const add = (dish: string) => set((l) => ({ ...l, made: l.made.some((m) => m.name === dish) ? l.made.filter((m) => m.name !== dish) : [...l.made, { name: dish, amount: 1, for: [], typed: dish !== planned }] }));
-  const next = () => (log.made.length ? router.push("/log/stock") : setNote("Add at least one dish that was made."));
-  const use = () => {
+  const problems = dishProblems(log.made, results);
+  const next = () => (!log.made.length ? setNote("Add at least one dish that was made.") : problems.length ? setNote(problems.join(" ")) : router.push("/log/stock"));
+  const chooseIdea = (dish: string) => {
+    set((l) => ({ ...l, made: [...l.made.filter((m) => m.name !== dish), { name: dish, amount: 1, for: eaters }] }));
+    setNote(null);
+    setOpen("own");
+  };
+  const choosePlanned = () => {
     set((l) => ({ ...l, made: [...l.made.filter((m) => m.name !== planned), { name: planned, amount: 1, for: eaters }] }));
     setPicked(true);
     setNote(null);
@@ -56,6 +96,7 @@ export default function Dishes() {
       </View>
       <Text style={{ fontSize: 12, color: colors.muted, marginVertical: 6 }}>For:</Text>
       <Chips items={members} chosen={m.for.map(nameOf)} onPress={(who) => set((l) => ({ ...l, made: toggleFor(l.made, m.name, idOf(who)) }))} />
+      {dishProblems([m], results).map((why) => <Text key={why} accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "800", color: "#C62828", marginTop: 6 }}>{why}</Text>)}
       {m.name === planned && visit.ingredients.length ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 6 }}>Uses: {visit.ingredients.map((x) => `${x.name} ${amount(x.grams)}`).join(" · ")}</Text> : null}
     </Box>
   );
@@ -70,20 +111,59 @@ export default function Dishes() {
   return (
     <Page footer={<><Message text={note} /><Button label="Next: Stock check →" onPress={next} /></>}>
       <LogHeader step={2} />
-      {visit.avoid.length ? <Warning tone="red" bold={`Allergy: ${visit.avoid.join(", ")}.`} text="Only the planned dish has been checked. Others are saved as not checked." /> : null}
+      {visit.avoid.length ? <Warning tone="red" bold={`Allergy: ${visit.avoid.join(", ")}.`} text="Listed dishes are checked for each person. A typed dish is saved as not checked." /> : null}
       <Heading small="2. New dishes" title="What to make today?" />
-      {section("ai", "AI suggestions", picked ? "The planned meal is selected" : "Today's planned meal for this home")}
+      {section("ai", "AI suggestions", picked ? "The planned meal is selected" : "Meal ideas made for this home")}
       {open === "ai" ? (
         <Box on>
-          <Text style={{ fontSize: 12, fontWeight: "800", color: colors.muted, textTransform: "uppercase" }}>Planned for {visit.slot}</Text>
-          {planned ? (
-            <Box>
-              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{planned}</Text>
-              <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>For {visit.eaters.map((e) => e.name).join(", ")}</Text>
-              <View style={{ marginTop: 10 }}><Button tone="green" label="Use these dishes" onPress={use} /></View>
-            </Box>
-          ) : <Text style={{ fontSize: 13, color: colors.muted, marginTop: 6 }}>No recipe is set for this meal.</Text>}
-          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Other AI ideas are not switched on yet.</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text style={{ fontSize: 11, fontWeight: "800", color: "#fff", backgroundColor: colors.limeDark, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: "hidden" }}>AI</Text>
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: "800", color: colors.text }}>Suggested for {visit.slot}</Text>
+            <Pressable accessibilityRole="button" hitSlop={12} onPress={() => { setIdeasNote("Looking for ideas…"); setTurn((n) => n + 1); }}>
+              <Text style={{ fontSize: 13, fontWeight: "800", color: "#3F7A0A" }}>↻ New ideas</Text>
+            </Pressable>
+          </View>
+          {[
+            ...(planned ? [{ name: planned, sub: "Matches today's plan", method: visit.recipe?.method ?? "", idea: null as Idea | null }] : []),
+            ...(ideas ?? []).map((i) => ({ name: i.name, sub: `${i.kcal} kcal · ${i.proteinG} g protein`, method: i.method, idea: i })),
+          ].map((c, n) => {
+            const expanded = (card ?? planned) === c.name;
+            return (
+              <Box key={c.name}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setCard(expanded ? "" : c.name)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ fontSize: 12, fontWeight: "800", color: "#3F7A0A" }}>{n + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{c.name}</Text>
+                    <Text style={{ fontSize: 12, color: colors.muted }}>{c.sub}</Text>
+                  </View>
+                </Pressable>
+                {expanded ? (
+                  <>
+                    <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>For {visit.eaters.map((e) => e.name).join(", ")}</Text>
+                    {c.method ? <Text style={{ fontSize: 12, color: colors.text, marginTop: 8 }}><Text style={{ fontWeight: "800" }}>How to cook: </Text>{c.method}</Text> : null}
+                    {c.idea ? (
+                      <>
+                        <Text style={{ fontSize: 11, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 10 }}>Per serving, about</Text>
+                        <View style={{ flexDirection: "row", gap: 6, marginTop: 6 }}>
+                          {([[`${c.idea.kcal}`, "kcal"], [`${c.idea.proteinG} g`, "protein"], [`${c.idea.carbsG} g`, "carbs"], [`${c.idea.fatG} g`, "fat"], [`${c.idea.fibreG} g`, "fibre"]] as const).map(([value, label]) => (
+                            <View key={label} style={{ flex: 1, alignItems: "center", borderRadius: 14, backgroundColor: colors.page, paddingVertical: 8 }}>
+                              <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{value}</Text>
+                              <Text style={{ fontSize: 10, color: colors.muted }}>{label}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      </>
+                    ) : null}
+                    <View style={{ marginTop: 10 }}><Button tone="green" label="Use these dishes" onPress={c.idea ? () => chooseIdea(c.name) : choosePlanned} /></View>
+                  </>
+                ) : null}
+              </Box>
+            );
+          })}
+          {!planned ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 6 }}>No recipe is set for this meal.</Text> : null}
+          {ideasNote ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{ideasNote}</Text> : null}
         </Box>
       ) : null}
       {section("own", "Choose your own", "Pick dishes, kinds and amounts yourself")}

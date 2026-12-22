@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { emptyApplication, type Application } from "@core/cook/application";
 
-/** The application being filled in. Held in memory only: sending it needs the server function of spec 008, which is not built yet. */
+/** The application being filled in. Held in memory until it is sent. */
 const Ctx = createContext<[Application, (patch: Partial<Application>) => void]>([emptyApplication(), () => {}]);
 
 export function DraftProvider({ children }: { children: ReactNode }) {

@@ -1,28 +1,57 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
-import { statusSteps } from "@core/cook/application";
+import { useFocusEffect, useRouter } from "expo-router";
+import { sentLabel, statusHead, statusSteps } from "@core/cook/application";
 import { BackButton, Button, Card, Message, Page } from "../components";
+import { readApplication, signedIn, type MyApplication } from "../cook-data";
+import { useDraft } from "../draft";
 import { Icon } from "../icons";
 import { Text } from "../ui";
 import { colors } from "../theme";
 
-/** Board 40, Application status. No application can be sent yet, so this shows an example and says so (AC-COOK-07). */
+/** Board 40, Application status: the signed-in person's own application (AC-COOK-07, AC-CKR-13). */
 export default function Status() {
   const router = useRouter();
-  const [note, setNote] = useState("Example only: this is not your application.");
-  const steps = statusSteps("submitted");
+  const [, fill] = useDraft();
+  const [mine, setMine] = useState<MyApplication | undefined>(undefined);
+  const [note, setNote] = useState<string | null>(null);
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    void signedIn().then(async (yes) => {
+      if (!yes) return live && (setMine(null), setNote("Sign in with your mobile number to see your application."));
+      const r = await readApplication();
+      if (!live) return;
+      if (!r.ok) return setNote(r.message);
+      setMine(r.data);
+      setNote(r.data ? null : "You have not sent an application yet.");
+    });
+    return () => { live = false; };
+  }, []));
+  const title = (
+    <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
+      <BackButton />
+      <Text accessibilityRole="header" style={{ flex: 1, textAlign: "center", marginRight: 44, fontSize: 16, fontWeight: "800", color: colors.text }}>Application</Text>
+    </View>
+  );
+  if (!mine) {
+    return (
+      <Page>
+        {title}
+        <Message text={note ?? "Loading…"} />
+        {mine === null ? <Button tone="green" label="Apply to join" onPress={() => router.push("/apply/1")} /> : null}
+      </Page>
+    );
+  }
+  const head = statusHead(mine.status, mine.reason);
+  const steps = statusSteps(mine.status).map((s, i) => (i === 0 ? { ...s, note: sentLabel(mine.sentAt) } : s));
   return (
     <Page>
-      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
-        <BackButton />
-        <Text accessibilityRole="header" style={{ flex: 1, textAlign: "center", marginRight: 44, fontSize: 16, fontWeight: "800", color: colors.text }}>Application</Text>
-      </View>
+      {title}
       <Message text={note} />
       <View style={{ backgroundColor: colors.ink, borderRadius: 24, padding: 14 }}>
         <Text style={{ fontSize: 12, color: "#B9BDD0" }}>Status</Text>
-        <Text style={{ fontSize: 22, fontWeight: "800", color: "#fff" }}>Under review</Text>
-        <Text style={{ fontSize: 12, color: "#D5D8E6" }}>We will notify you. You cannot receive jobs until you are approved.</Text>
+        <Text style={{ fontSize: 22, fontWeight: "800", color: "#fff" }}>{head.title}</Text>
+        <Text style={{ fontSize: 12, color: "#D5D8E6" }}>{head.note}</Text>
       </View>
       <Card>
         {steps.map((s, i) => (
@@ -42,7 +71,7 @@ export default function Status() {
         ))}
       </Card>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-        <View style={{ flex: 1 }}><Button tone="white" label="Edit application" onPress={() => router.push("/apply/1")} /></View>
+        {mine.status === "submitted" ? <View style={{ flex: 1 }}><Button tone="white" label="Edit application" onPress={() => { fill(mine.answers); router.push("/apply/1"); }} /></View> : null}
         <View style={{ flex: 1 }}><Button tone="white" label="Contact support" onPress={() => setNote("Messaging support is not switched on yet. Ask the admin team.")} /></View>
       </View>
     </Page>

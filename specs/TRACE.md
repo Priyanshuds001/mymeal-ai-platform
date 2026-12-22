@@ -375,3 +375,18 @@ A visit is one served meal. The payouts board shows a bank account; the app keep
 | AC-CKR-10 storage rules | `db/migrations/0044_cook_files.sql` | `db/tests/cook_files.test.sql` |
 
 AC-CKR-10 screens: `apps/cook/src/files.ts`, finish visit and documents screens; upload limits in `lib/cook/upload.ts` (`upload.test.ts`). Photos only, no PDFs. Camera not tried on a real phone. AC-CKR-09 is not tried on a real phone.
+
+## Spec 016 part D: dish ideas, voice notes, applying to join
+
+| Criterion | Where | Test |
+|---|---|---|
+| AC-CKR-11, AC-COOK-29 | `lib/cook/dish-check.ts`, `dish-eaters.ts`, `dish-service.ts`, `app/api/cook/dishes/route.ts`, `apps/cook/src/app/log/dishes.tsx`, `saveLog` in `cook-data.ts`, migration 0045 | `dish-check.test.ts`, `dish-eaters.test.ts`, `dish-service.test.ts`, `log.test.ts`, `db/tests/cook_dishes.test.sql` |
+| AC-CKR-12 | `apps/cook/src/app/log/notes.tsx` | none (screen only; tried in the web preview) |
+| AC-CKR-13, AC-COOK-05 to 07 | migration 0046, `sign-in.tsx`, `apply/[step].tsx`, `application.tsx`, `lib/cook/application.ts` | `application.test.ts`, `db/tests/cook_applications.test.sql` |
+
+Limits:
+- The safety rules of spec 001 do not judge medical conditions, pregnancy or breastfeeding. A home with such a person gets no suggestions beyond the planned dish, and a chosen dish stays "not checked" for that person.
+- The check runs in the server route. The database refuses a dish the route found unsafe, but cannot itself judge a dish the route never saw; such a dish is saved as "not checked".
+- Phone-code sign-in needs an SMS provider. Until then applying cannot be used, and it has not been tried on a phone.
+- An approved applicant is still a customer account: making the cook account is a server step that is not built (AC-COOK-06).
+- Migration 0046 also removes the rule that let a person edit their own cook profile directly.
