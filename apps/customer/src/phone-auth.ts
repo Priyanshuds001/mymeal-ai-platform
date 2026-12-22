@@ -1,30 +1,45 @@
 import { normalizeIndianMobile } from "@core/auth/phone";
+import { outcomeFromReply, type Outcome } from "@core/auth/phone-reply";
+import { supabase } from "./supabase";
+
+export type { Outcome };
 
 /**
  * The two ways the design signs a customer in: a code sent to a mobile number (boards 19 and 20) and Google.
  *
- * Neither can run yet, and this file says so instead of pretending. Mobile codes need an SMS provider registered with TRAI DLT and a
- * server route in front of it, so the limits of AC-AUTH-04 and 05 (3 codes in 10 minutes, a 15 minute lock) are kept on the server and
- * cannot be skipped by calling the database straight from the phone. Google needs the OAuth client IDs. Both are "Needs from you" in
- * spec 003. Until they exist every call returns `not_enabled`, and the screens show that in plain words.
- *
- * When they do, only the bodies below change; the screens already handle every outcome.
+ * Mobile codes go through the server, which keeps the limits of AC-AUTH-04 and 05 (3 codes in 10 minutes, a 15 minute lock). Until an
+ * SMS provider registered with TRAI DLT is switched on in Supabase, it answers `not_enabled`. Google needs the OAuth client IDs and
+ * answers `not_enabled` until they exist.
  */
-export type Outcome =
-  | { ok: true }
-  | { ok: false; reason: "invalid_number" | "code_wrong" | "not_enabled" }
-  | { ok: false; reason: "too_many_requests" | "locked"; retryAfterSec: number };
+async function ask(body: Record<string, string>): Promise<unknown> {
+  const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
+  if (!base || (!__DEV__ && !base.startsWith("https://"))) return null;
+  try {
+    const res = await fetch(`${base}/api/auth/phone`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
 
 /** Asks for a code. A number that is not an Indian mobile is refused before anything is sent (AC-AUTH-01). */
 export async function requestCode(number: string): Promise<Outcome> {
-  if (!normalizeIndianMobile(number)) return { ok: false, reason: "invalid_number" };
-  return { ok: false, reason: "not_enabled" };
+  const phone = normalizeIndianMobile(number);
+  if (!phone) return { ok: false, reason: "invalid_number" };
+  return outcomeFromReply(await ask({ action: "send", phone }));
 }
 
 /** Checks the code and signs in. The first sign-in with a number creates the customer account (AC-AUTH-06). */
 export async function verifyCode(number: string, code: string): Promise<Outcome> {
-  if (!normalizeIndianMobile(number) || !/^\d{6}$/.test(code)) return { ok: false, reason: "code_wrong" };
-  return { ok: false, reason: "not_enabled" };
+  const phone = normalizeIndianMobile(number);
+  if (!phone || !/^\d{6}$/.test(code)) return { ok: false, reason: "code_wrong" };
+  const reply = await ask({ action: "verify", phone, code });
+  const outcome = outcomeFromReply(reply);
+  if (!outcome.ok) return outcome;
+  const { accessToken, refreshToken } = reply as { accessToken?: string; refreshToken?: string };
+  if (!accessToken || !refreshToken) return { ok: false, reason: "failed" };
+  const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  return error ? { ok: false, reason: "failed" } : { ok: true };
 }
 
 export async function continueWithGoogle(): Promise<Outcome> {
@@ -44,6 +59,12 @@ export function outcomeMessage(o: Extract<Outcome, { ok: false }>, what: "code" 
       return `Too many codes asked for. Try again in ${minutes(o.retryAfterSec)}.`;
     case "locked":
       return `Too many wrong codes. Try again in ${minutes(o.retryAfterSec)}.`;
+    case "different_app":
+      return "This number is registered for a different app.";
+    case "inactive":
+      return "This account is switched off. Ask the MyMeal team.";
+    case "failed":
+      return "That did not work. Check your internet and try again.";
     case "not_enabled":
       return what === "google"
         ? "Google sign-in is not switched on yet. Use your mobile number once codes are on."

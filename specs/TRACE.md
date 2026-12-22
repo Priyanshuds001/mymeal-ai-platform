@@ -29,6 +29,7 @@ in app/layout.tsx (`LayoutProps`, a Next.js generated type, not part of this wor
 | AC | Test | Status |
 |---|---|---|
 | AC-AUTH-01..05, 11 | lib/auth/phone.test.ts, lib/auth/service.test.ts | Built |
+| AC-AUTH-01..05, 07, 11 (customer app, server route `app/api/auth/phone`) | lib/auth/phone-sign-in.test.ts. Route tried against the live database with SMS off; a real code is not yet tested (needs the SMS provider). Cook app sign-in by code is not built. Direct calls to Supabase's own phone endpoint are not counted by these limits | Built, not live |
 | AC-AUTH-12 | lib/auth/pin.test.ts, db/tests/auth.test.sql | Built |
 | AC-AUTH-26 | lib/auth/permissions.test.ts, db/tests/auth.test.sql (same matrix) | Built |
 | AC-AUTH-29 | lib/auth/session.test.ts | Built |

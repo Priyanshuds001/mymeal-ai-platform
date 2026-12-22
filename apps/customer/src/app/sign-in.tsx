@@ -14,16 +14,16 @@ import { Text, TextInput } from "../ui";
 
 /**
  * Board 20, "Sign in": mobile number, the code we sent, "Resend code in 0:24", Sign in, Continue with Google, Create an account.
- * The code and Google paths answer "not switched on yet" until the SMS provider and Google app IDs exist (phone-auth.ts). Below them, in
+ * The code path answers "not switched on yet" until an SMS provider is on, and Google until its app IDs exist (phone-auth.ts). Below them, in
  * development builds only, the email and password form carried over from AC-PLN-42 keeps testing possible; it never says which of the two was wrong.
  */
 export default function SignIn() {
   const { user } = useSession();
-  const params = useLocalSearchParams<{ phone?: string }>();
+  const params = useLocalSearchParams<{ phone?: string; sent?: string }>();
   const [number, setNumber] = useState(displayNumber(params.phone ?? ""));
   const [code, setCode] = useState("");
-  const [left, setLeft] = useState(0);
-  const [asked, setAsked] = useState(false);
+  const [left, setLeft] = useState(params.sent ? RESEND_SECONDS : 0);
+  const [asked, setAsked] = useState(Boolean(params.sent));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

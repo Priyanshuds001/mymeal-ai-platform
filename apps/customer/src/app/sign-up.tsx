@@ -30,7 +30,7 @@ export default function SignUp() {
     setBusy(true);
     const r = await requestCode(number);
     setBusy(false);
-    if (r.ok) router.push({ pathname: "/sign-in", params: { phone: normalizeIndianMobile(number) ?? number } });
+    if (r.ok) router.push({ pathname: "/sign-in", params: { phone: normalizeIndianMobile(number) ?? number, sent: "1" } });
     else setError(outcomeMessage(r));
   }
 
