@@ -84,3 +84,10 @@ describe("AC-ADS-10 part C pages", () => {
     expect(allowedPages(admin("ai_quality"))).not.toContain("/admin/customers");
   });
 });
+
+describe("AC-ADX-01 cook performance page", () => {
+  it("opens for operations and super admin only", () => {
+    expect(allowedPages(admin("operations"))).toContain("/admin/performance");
+    expect(allowedPages(admin("support"))).not.toContain("/admin/performance");
+  });
+});

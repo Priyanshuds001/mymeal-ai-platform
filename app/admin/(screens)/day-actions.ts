@@ -13,7 +13,7 @@ const text = (form: FormData, k: string) => {
 };
 
 /** What the database says in our own words; anything else stays general. */
-const OURS = ["approve the", "choose ", "that cook", "that visit", "that week", "record a week", "no priced", "a new rate", "give an amount", "this account", "that PIN", "the PIN", "the sign-in", "that name", "add a note", "give a reason", "no open ", "no plan waiting", "a note is needed", "a reviewer cannot", "the plan changed", "not allowed"];
+const OURS = ["approve the", "choose ", "that cook", "that visit", "that week", "record a week", "no priced", "a new rate", "give an amount", "this account", "that PIN", "the PIN", "the sign-in", "that name", "add a note", "give a reason", "no open ", "no plan waiting", "a note is needed", "a reviewer cannot", "the plan changed", "not allowed", "no such cook", "no such message", "this message was"];
 
 /** The database functions check the role themselves and write the audit row. */
 async function save(fn: string, args: Record<string, unknown>, done: string): Promise<ActionState> {
@@ -115,4 +115,8 @@ export async function createFromApplication(_: ActionState, form: FormData): Pro
     return { error: "The cook was made, but PIN sign-in is not ready. Press Create account again." };
   }
   return out;
+}
+
+export async function sendCookNote(_: ActionState, form: FormData): Promise<ActionState> {
+  return save("admin_send_cook_note", { p_cook: text(form, "cookId"), p_kind: text(form, "kind") }, "Sent to their app.");
 }

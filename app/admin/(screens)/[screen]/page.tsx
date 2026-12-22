@@ -4,9 +4,11 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ComplaintsScreen, OverviewScreen, PlansScreen, SafetyScreen, TodayScreen, type Need } from "@/components/admin/day-screens";
 import { ChangesScreen, LeaveScreen, PayoutsScreen } from "@/components/admin/work-screens";
+import { PerformanceScreen } from "@/components/admin/performance-screen";
 import { CustomersScreen } from "@/components/admin/customer-screens";
 import { TeamScreen, UnavailableScreen } from "@/components/admin/team-screens";
 import { buildBoard } from "@/lib/admin/board";
+import { cookFigures, flagFor, needsAttention, totals, type CookStats } from "@/lib/admin/performance";
 import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
@@ -14,10 +16,11 @@ import { allowedPages, complaintRows, todayVisits, visitLabel } from "@/lib/admi
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
 import { loadAdminData } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
+import { sendCookNote } from "../day-actions";
 import { changeRole, inviteStaff, setStaffActive } from "../customer-actions";
 import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
-const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles" };
+const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance" };
 type Params = Promise<{ screen: string }>;
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
@@ -50,6 +53,7 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     : screen === "customers" ? await customers(s)
     : screen === "unavailable" ? await unavailable(s)
     : screen === "team" ? await team(s)
+    : screen === "performance" ? await performance(s)
     : await day(s, screen);
   return <Frame active={active}>{body}</Frame>;
 }
@@ -409,6 +413,28 @@ async function team(s: Session) {
         { label: "Change AI configuration", roles: has("ai_config") },
         { label: "Manage admin team", roles: has("manage_team") },
       ]}
+    />
+  );
+}
+
+async function performance(s: Session) {
+  const cooks = await read<CookStats[]>(s, "admin_cook_performance");
+  const sum = totals(cooks);
+  const percent = (v: number | null) => (v === null ? "—" : `${v}%`);
+  return (
+    <PerformanceScreen
+      send={sendCookNote}
+      tiles={[
+        { label: "On time", value: percent(sum.onTime), sub: "last 30 days" },
+        { label: "Average rating", value: sum.rating === null ? "—" : sum.rating.toFixed(1), sub: `from ${sum.ratings} ${sum.ratings === 1 ? "rating" : "ratings"}` },
+        { label: "Requests declined", value: percent(sum.declined), sub: "target under 10%" },
+        { label: "Hygiene checks passed", value: "—", sub: "not sent by the cook app yet" },
+      ]}
+      rows={cooks.map((c) => {
+        const f = cookFigures(c);
+        return { id: c.cookId, name: c.name, area: c.area, onTime: percent(f.onTime), rating: f.rating === null ? "—" : f.rating.toFixed(1), declined: percent(f.declined), issues: c.issues, flag: flagFor(c) };
+      })}
+      attention={needsAttention(cooks)}
     />
   );
 }

@@ -6,7 +6,7 @@ import { C } from "./ui";
 const MENU: ([string, string?] | string)[] = [
   ["Overview", "/admin/overview"], ["Operations today", "/admin/today"],
   "SCHEDULE", ["Schedule", "/admin/schedule"], ["All assignments", "/admin/assignments"], ["Assign a cook", "/admin/assign"],
-  "COOKS", ["Cooks and verification", "/admin/verification"], ["Cook directory", "/admin/cooks"], ["Leave and replacement", "/admin/leave"], ["Cook payouts", "/admin/payouts"], ["Cook performance"],
+  "COOKS", ["Cooks and verification", "/admin/verification"], ["Cook directory", "/admin/cooks"], ["Leave and replacement", "/admin/leave"], ["Cook payouts", "/admin/payouts"], ["Cook performance", "/admin/performance"],
   "GROCERIES", ["Unavailable items", "/admin/unavailable"],
   "CUSTOMERS", ["Customers", "/admin/customers"], ["Complaints", "/admin/complaints"],
   "SAFETY AND AI", ["Safety log", "/admin/safety"], ["AI monitoring", "/admin/plans"], ["AI configuration"],
@@ -17,7 +17,7 @@ const item: CSSProperties = { height: 36, border: "none", borderRadius: 10, back
 const current: CSSProperties = { ...item, background: C.lime, color: C.dark, fontWeight: 700 };
 
 /** Pages that need their own permission. Every other linked page needs the assignment roles, the same as Overview. */
-const OWN = ["/admin/overview", "/admin/today", "/admin/complaints", "/admin/safety", "/admin/plans", "/admin/leave", "/admin/payouts", "/admin/changes", "/admin/customers", "/admin/unavailable", "/admin/team"];
+const OWN = ["/admin/overview", "/admin/today", "/admin/complaints", "/admin/safety", "/admin/plans", "/admin/leave", "/admin/payouts", "/admin/changes", "/admin/customers", "/admin/unavailable", "/admin/team", "/admin/performance"];
 
 export function Shell({ active, pages, children }: { active: string; pages?: string[]; children: ReactNode }) {
   // a role sees only what it can open (AC-ADS-10); the pages and the database check again

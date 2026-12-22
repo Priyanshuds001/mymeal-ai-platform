@@ -29,6 +29,7 @@ Status words: `Draft` · `Approved` · `Built` · `Changed`.
 - `features/015-design-gaps` customer design gaps that need new stored data: work and exercise, per-person tastes, sex options, cook stars, remove fast day, address (Approved)
 - `features/007-admin-operations` cook verification, assign a cook, today board, customers, complaints, safety and audit logs, team, homes (Approved)
 - `features/017-admin-screens` remaining admin web screens: run the day, cooks, customers and team (Approved)
+- `features/018-admin-insights-settings` cook performance, analytics, settings and AI configuration (Approved)
 - `reference/srs.txt` SRS text; `reference/design-screens.md` text of all 106 design screens
 - `TRACE.md` acceptance criteria to tests
 - `roadmap.md` the rest of P1, in build order

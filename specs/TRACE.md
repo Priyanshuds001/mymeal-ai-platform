@@ -436,3 +436,18 @@ any save, delete, pause, invite or role change, making a family link, and adding
 number). Departures from the design: new members take a name only (no age or health details without consent); plan and start date are not
 taken when adding a home; one fasting food type, not one per meal; the list shows open issues and trial end, no health-based flags; the
 role table shows the real permissions; no export, WhatsApp sending, QR code, erase or "last opened".
+
+## 018 Admin, part A (cook performance)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-01 who can open it | `lib/admin/screens/day.test.ts`, `db/tests/admin_cook_performance.test.sql` |
+| AC-ADX-02 on time, rating, declined | `lib/admin/performance.test.ts`, `db/tests/admin_cook_performance.test.sql` |
+| AC-ADX-03 flag | `lib/admin/performance.test.ts` |
+| AC-ADX-04 needs attention, warning and tips | `lib/admin/performance.test.ts`, `db/tests/admin_cook_performance.test.sql` |
+| AC-ADX-05 hygiene shows a dash | browser |
+
+Migration 0051 is applied; `admin_cook_performance.test.sql` PASSED 13 on 2026-12-22. The page was checked in the browser; no message
+was sent from it. A visit is due when its day is past and it was not skipped. A booking for one meal is judged by its own time, one
+covering several meals by each meal's usual time. A visit logged without pressing Start is left out; one with neither counts as missed.
+The 15 minute limit is fixed until part C makes it a setting.
