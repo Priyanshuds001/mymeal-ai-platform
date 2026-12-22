@@ -13,7 +13,11 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "apps/**",
+    ".claude/**",
+    "coverage/**",
   ]),
+  // tests feed deliberately wrong shapes to the code under test
+  { files: ["**/*.test.ts", "**/test-helpers.ts"], rules: { "@typescript-eslint/no-explicit-any": "off" } },
 ]);
 
 export default eslintConfig;

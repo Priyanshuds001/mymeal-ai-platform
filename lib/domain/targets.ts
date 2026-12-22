@@ -6,6 +6,7 @@ export const CONFIG = {
   maxPaceWithoutDietitian: 0.5,
   adultAge: 18,
   kcalPerKg: 7700,
+  underweightBmi: 18.5,
 } as const;
 
 /** The limits an admin may tighten (spec 018 AC-ADX-16). `maxPace` caps the pace used; above `reviewAbove` a person asking to lose is checked. */
@@ -53,6 +54,9 @@ export interface Targets {
   flooredAtMinimum: boolean;
 }
 
+/** Losing weight is not planned for someone already underweight (WHO BMI below 18.5). */
+const underweightAndLosing = (p: Person): boolean => p.goal === "lose" && p.weightKg / (p.heightCm / 100) ** 2 < CONFIG.underweightBmi;
+
 export function isMedicallyFlagged(p: Person): boolean {
   return (
     p.conditions.length > 0 ||
@@ -61,6 +65,7 @@ export function isMedicallyFlagged(p: Person): boolean {
     p.pregnant ||
     p.breastfeeding ||
     p.ageYears < CONFIG.adultAge ||
+    underweightAndLosing(p) ||
     (p.goal === "lose" && p.paceKgPerWeek > active.reviewAbove)
   );
 }
@@ -69,7 +74,7 @@ export function calculateTargets(p: Person): Targets {
   const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.ageYears + (p.sex === "male" ? 5 : p.sex === "female" ? -161 : (5 - 161) / 2);
   const tdee = bmr * ACTIVITY[p.activity];
   const daily = (Math.min(p.paceKgPerWeek, active.maxPace) * CONFIG.kcalPerKg) / 7;
-  let kcal = p.goal === "lose" ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
+  let kcal = p.goal === "lose" && !underweightAndLosing(p) ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
   // when the sex is not known the higher minimum applies: eating too little is the risk to avoid
   const floor = p.sex === "female" ? active.minKcalFemale : active.minKcalMale;
   const flooredAtMinimum = kcal < floor;

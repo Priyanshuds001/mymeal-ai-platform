@@ -73,7 +73,7 @@ BEGIN
   SELECT count(*) INTO c FROM mymeal.meals WHERE id = m2;  IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 cook1 sees other meal'; END IF;
   SELECT count(*) INTO c FROM mymeal.recipes;   IF c <> 1 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 cook1 recipes %', c; END IF;
   SELECT count(*) INTO c FROM mymeal.recipes WHERE special_prep IS NOT NULL;  IF c <> 1 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 special prep hidden'; END IF;
-  SELECT count(*) INTO c FROM mymeal.households; IF c <> 1 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 cook1 households %', c; END IF;
+  SELECT count(*) INTO c FROM mymeal.households; IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-04 cook1 reads the home row %', c; END IF;
   -- AC-RLS-03
   SELECT count(*) INTO c FROM mymeal.health_profiles;    IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-03 cook reads health_profiles'; END IF;
   SELECT count(*) INTO c FROM mymeal.nutrition_targets;  IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-03 cook reads targets'; END IF;

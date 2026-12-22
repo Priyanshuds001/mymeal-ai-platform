@@ -76,3 +76,18 @@ describe("AC-ADX-16 limits set by the admin", () => {
     expect(planLimits().minKcalFemale).toBe(1200);
   });
 });
+
+describe("an underweight adult asking to lose weight", () => {
+  const thin = { ...basePerson, sex: "female" as const, heightCm: 170, weightKg: 50, goal: "lose" as const, paceKgPerWeek: 0.5 }; // BMI 17.3
+
+  it("gets no calorie cut and is checked by a dietitian", () => {
+    const t = calculateTargets(thin);
+    expect(t.kcal).toBe(calculateTargets({ ...thin, goal: "maintain" }).kcal);
+    expect(t.medicalFlag).toBe(true);
+  });
+
+  it("does not change anyone at BMI 18.5 or above, or an underweight person who is not losing", () => {
+    expect(isMedicallyFlagged({ ...thin, weightKg: 54 })).toBe(false); // BMI 18.7
+    expect(isMedicallyFlagged({ ...thin, goal: "gain" })).toBe(false);
+  });
+});

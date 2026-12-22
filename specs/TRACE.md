@@ -621,3 +621,15 @@ Migration 0066 is applied. The note was saved, reloaded and cleared on the custo
 a made-up meal. Not yet done: no home has a confirmed plan with open meals, so finding dishes, sending them and a family choosing
 have not been run from the screens; Accept and the cook visit note have not been tried on a screen. Dish choices are not offered
 on plans flagged for a dietitian.
+
+## Cross-app check fixes (2026-12-22)
+
+| What | Where | Test |
+|---|---|---|
+| Cook cannot write meals directly, read a home or plan before accepting, read the note or staff notes, or keep access after suspension or replacement; home does not see a cook's report; a new fast closes a family choice (specs 008, 013, 023) | `db/migrations/0067_access_rules.sql` | `db/tests/access_rules.test.sql` (18), `db/tests/rls.test.sql` (48) |
+| Suspend, replace, leave, cover, dish change, hold, review and closed complaint are announced; cover cook can report; visit time shown; no cooking after paid time once payment is enforced | `db/migrations/0068_handoffs.sql` | `db/tests/handoffs.test.sql` (15) |
+| The cook's list message names the items | `db/migrations/0069_list_names.sql` | `db/tests/list_names.test.sql` |
+| Underweight adults get no calorie cut and go to dietitian review | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
+| Security headers; lint clean of errors | `next.config.ts`, `eslint.config.mjs` | `npm run lint` |
+
+Still open: festival fast dates, child calorie minimums (dietitian), trial lost on an abandoned checkout and renewal (with the gateway), offline cook saving, admin view of homes needing a replacement and of unchecked/leftover entries (no design screen).
