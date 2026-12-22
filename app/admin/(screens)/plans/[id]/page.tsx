@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PlanReviewScreen } from "@/components/admin/day-screens";
 import { allowedPages } from "@/lib/admin/screens/day";
 import { capital, columnDay, dayMonth } from "@/lib/admin/screens/format";
+import { ageOf } from "@/lib/onboarding/member";
 import { decidePlan } from "../../day-actions";
 import { Frame, NoAccess, signedIn } from "../../load";
 
@@ -22,7 +23,7 @@ export default function Page({ params }: { params: Params }) {
 
 interface Detail {
   planId: string; code: string; startDate: string; endDate: string; changedAt: string | null; reasons: string[];
-  people: { name: string; diet: string | null; born: string | null; conditions: string[]; medicines: string[]; pregnant: boolean; breastfeeding: boolean; allergies: string[] }[];
+  people: { name: string; diet: string | null; born: string | null; ageYears: number | null; conditions: string[]; medicines: string[]; pregnant: boolean; breastfeeding: boolean; allergies: string[] }[];
   meals: { date: string; meal: string; dish: string | null }[];
   flags: { rule: string; outcome: string; ingredient: string | null }[];
 }
@@ -41,7 +42,10 @@ async function Screen({ params }: { params: Params }) {
     );
   }
   const d = data as Detail;
-  const age = (born: string | null) => (born ? `${Math.floor((Date.parse(s.today) - Date.parse(born)) / (365.25 * 864e5))} years` : "–");
+  const age = (born: string | null, ageYears: number | null) => {
+    const years = ageOf({ birthDate: born ?? undefined, ageYears: ageYears ?? undefined }, s.today);
+    return years === null ? "–" : `${years} years`;
+  };
   const listed = (v: string[]) => v.join(", ") || "None";
   return (
     <Frame active={ACTIVE}>
@@ -56,7 +60,7 @@ async function Screen({ params }: { params: Params }) {
           people: d.people.map((p) => ({
             name: p.name,
             lines: [
-              { label: "Age", value: age(p.born) },
+              { label: "Age", value: age(p.born, p.ageYears) },
               { label: "Diet", value: p.diet ? capital(p.diet.replace("_", " ")) : "–" },
               { label: "Conditions", value: listed([...p.conditions, ...(p.pregnant ? ["pregnant"] : []), ...(p.breastfeeding ? ["breastfeeding"] : [])]) },
               { label: "Allergies", value: listed(p.allergies) },
