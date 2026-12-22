@@ -549,3 +549,21 @@ were not rerun. Meals past the 6 pm cut-off are still cooked, although credit da
 
 Not wired into plan generation. Not built: the consent wording, the switch and limit storage, usage records, dietitian notes, the
 test run on made-up households. No real call to Groq has been made.
+
+## AI model planner, part B (spec 020)
+
+| Criteria | Where it is checked |
+|---|---|
+| AC-MOD-04, 14, 15 AI consent, daily limit, switch off by default | `db/tests/model_planner.test.sql` |
+| AC-MOD-10 notes for the dietitian | `lib/ai/model/model.test.ts`, `db/tests/model_planner.test.sql` |
+
+Migration 0061 is applied; `model_planner.test.sql` PASSED 14 on 2026-12-22. The consent wording in `lib/ai/model/consent.ts` is a
+draft. No screen shows the consent, the switch or the notes (the design file has none of them), and nothing writes usage or notes
+yet because the model is not wired into plan generation.
+
+### Screens for part B
+
+Privacy and data has a "Let AI plan my meals" switch for the whole home, AI configuration has "AI model planning", and the plan
+review shows "Notes from AI, not checked" when there are any. Migration 0062 is applied; its cases in `model_planner.test.sql`
+PASSED 4 on 2026-12-22. The first two were seen in the browser, not switched. The notes block has not been seen: nothing writes
+notes yet.

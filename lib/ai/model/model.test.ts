@@ -125,3 +125,24 @@ describe("AC-MOD-12, 14 falling back", () => {
     expect(complete).not.toHaveBeenCalled();
   });
 });
+
+describe("AC-MOD-10 notes for the dietitian", () => {
+  const noted = (reviewNotes: unknown) => async () => ({ ...reply([]), output: { meals: [dish()], reviewNotes } });
+
+  it("keeps them apart from the plan and names the person", async () => {
+    const { engine } = setup(noted(["person 1: low sugar breakfast chosen, please check the carbohydrate."]));
+    const plan = await engine.generatePlan(request());
+    expect(engine.reviewNotes).toEqual(["Asha Kulkarni: low sugar breakfast chosen, please check the carbohydrate."]);
+    expect(JSON.stringify(plan)).not.toContain("carbohydrate");
+  });
+
+  it("drops anything that is not a short line of text", async () => {
+    const { engine } = setup(noted([42, "", "x".repeat(1001), "Check the portion."]));
+    await engine.generatePlan(request());
+    expect(engine.reviewNotes).toEqual(["Check the portion."]);
+  });
+
+  it("asks for them in the output shape", () => {
+    expect(JSON.stringify(buildModelRequest(request(), db, []).schema)).toContain("reviewNotes");
+  });
+});

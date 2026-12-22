@@ -2,7 +2,7 @@
 // Whenever the model cannot or should not be used, the rule-based engine answers instead (AC-MOD-12, 14).
 import type { Ingredient } from "../../domain/types";
 import type { AiEngine, RecipeRequest, SubstitutionRequest } from "../engine";
-import type { PlanRequest } from "../types";
+import type { Person, PlanRequest } from "../types";
 import { mentionsUnlisted } from "./grounding";
 import { buildModelRequest, PROMPT_VERSION } from "./request";
 
@@ -46,6 +46,8 @@ type RawMeal = { personIds?: unknown; name?: unknown; method?: unknown; lines?: 
 
 export class ModelEngine implements AiEngine {
   private used: string | null = null;
+  /** AC-MOD-10: written by the model, not checked, for the reviewer only. Never part of the plan. Collected across retries. */
+  readonly reviewNotes: string[] = [];
   constructor(private readonly o: ModelEngineOptions) {}
 
   /** Reports who actually planned: the rule-based engine until a model answer has been used. */
@@ -95,7 +97,17 @@ export class ModelEngine implements AiEngine {
     if (outcome !== "ok") return this.o.fallback.generatePlan(req);
 
     this.used = reply!.model;
+    this.keepNotes((reply!.output as { reviewNotes?: unknown }).reviewNotes, eaters, built.realId);
     return { engineVersion: reply!.model, promptVersion: PROMPT_VERSION, meals: (meals as RawMeal[]).flatMap((m) => this.accept(m, built.realId)) };
+  }
+
+  private keepNotes(notes: unknown, eaters: Person[], realId: Map<string, string>) {
+    const nameOf = new Map(eaters.map((p) => [p.id, p.name]));
+    for (const n of Array.isArray(notes) ? notes : []) {
+      if (typeof n !== "string" || !n.trim() || n.length > 900) continue;
+      const named = n.replace(/\bperson \d+\b/gi, (a) => nameOf.get(realId.get(a.toLowerCase()) ?? "") ?? a);
+      if (!this.reviewNotes.includes(named)) this.reviewNotes.push(named);
+    }
   }
 
   /** Drops a dish that names someone who was not asked about, or says something its ingredients do not. */

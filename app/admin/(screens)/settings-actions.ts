@@ -64,5 +64,8 @@ export async function saveAiConfig(_: ActionState, form: FormData): Promise<Acti
     p_generation: form.get("generation") === "on", p_female: whole(form, "female"), p_male: whole(form, "male"),
     p_pace: decimal(form, "pace"), p_review: decimal(form, "review"), p_trial_days: whole(form, "trialDays"),
   });
-  return error ? { error } : { done: "Saved." };
+  if (error) return { error };
+  // its own call: the database writes an audit line only when the switch actually moves
+  const modelError = await call("set_model_planner", { p_on: form.get("modelPlanner") === "on" });
+  return modelError ? { error: modelError } : { done: "Saved." };
 }

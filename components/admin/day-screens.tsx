@@ -218,6 +218,8 @@ export interface PlanDetail {
   people: { name: string; lines: { label: string; value: string }[] }[];
   meals: { key: string; day: string; meal: string; dish: string }[];
   flags: string[];
+  /** Written by the AI model, not checked (spec 020). */
+  aiNotes: string[];
 }
 
 export function PlanReviewScreen({ plan, decide }: { plan: PlanDetail; decide: Action }) {
@@ -234,6 +236,12 @@ export function PlanReviewScreen({ plan, decide }: { plan: PlanDetail; decide: A
             {[...plan.reasons, ...plan.flags].map((r, i) => <div key={i} style={{ fontSize: 14, padding: "6px 0", borderBottom: `1px solid ${C.rule}` }}>{r}</div>)}
             {plan.reasons.length + plan.flags.length === 0 ? <div style={{ ...muted, fontSize: 14 }}>No reason was recorded.</div> : null}
           </div>
+          {plan.aiNotes.length > 0 ? (
+            <div style={card}>
+              <CardHead title="Notes from AI, not checked" />
+              {plan.aiNotes.map((n, i) => <div key={i} style={{ fontSize: 14, padding: "6px 0", borderBottom: `1px solid ${C.rule}` }}>{n}</div>)}
+            </div>
+          ) : null}
         </div>
         <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 20 }}>
           {plan.people.map((p) => (

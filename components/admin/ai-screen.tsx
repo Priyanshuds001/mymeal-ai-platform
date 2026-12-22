@@ -5,6 +5,7 @@ import { button, C, card, CardHead, input, Later, note, Page, small, Tag } from 
 
 export type AiConfig = PlanLimits & {
   generation: boolean;
+  modelPlanner: boolean;
   trialDays: number;
   latest: { engine: string; prompt: string; at: string } | null;
 };
@@ -74,6 +75,9 @@ export function AiScreen({ config, onSave }: { config: AiConfig; onSave: Action 
         <CardHead title="AI features" />
         <Row title="Weekly meal plan generation" sub="Creates the plan each week">
           <input form="ai" key={String(config.generation)} type="checkbox" role="switch" className="sw" name="generation" defaultChecked={config.generation} aria-label="Weekly meal plan generation" />
+        </Row>
+        <Row title="AI model planning" sub="Groq drafts plans for homes that agreed. Not connected to planning yet">
+          <input form="ai" key={String(config.modelPlanner)} type="checkbox" role="switch" className="sw" name="modelPlanner" defaultChecked={config.modelPlanner} aria-label="AI model planning" />
         </Row>
         {NOT_BUILT.map(([title, sub]) => <Row key={title} title={title} sub={`${sub}. Not built yet`}><Fixed on={false} label={title} /></Row>)}
       </section>
