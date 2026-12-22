@@ -1,3 +1,4 @@
+import { listedMedicines } from "./medicines";
 import { isMedicallyFlagged } from "./targets";
 import type { Diet, Ingredient, Person, RecipeLine } from "./types";
 
@@ -85,6 +86,7 @@ export function requiresDietitianReview(people: Person[]): { required: boolean; 
   const reasons = new Set<string>();
   for (const p of people) {
     if (p.conditions.length || p.unmappedConditions.length) reasons.add("medical condition");
+    if (listedMedicines(p.medicines).length) reasons.add("medicine or supplement");
     if (p.pregnant) reasons.add("pregnancy");
     if (p.breastfeeding) reasons.add("breastfeeding");
     if (p.ageYears < 18) reasons.add("child");

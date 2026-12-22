@@ -491,3 +491,19 @@ languages and documents show only what exists today.
 Migration 0055 is applied; `admin_ai_config.test.sql` PASSED 13 on 2026-12-22. Departures from board 86: "Block medicine and food
 conflicts" is shown off and "not built yet" because no such check exists; calories have a female and a male value; repeats are fixed at
 none, which is already the strictest; the not-medical-advice note waits for AI answers.
+
+## 019 Medicine and food conflicts, part A (review)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-MED-04 "none" words are not medicines (name matching against a list waits for part B) | `lib/domain/medicines.test.ts`, `db/tests/medicine_review.test.sql` |
+| AC-MED-06 a listed medicine needs a dietitian | `lib/domain/medicines.test.ts`, `db/tests/medicine_review.test.sql` |
+| AC-MED-07 an unknown medicine still gets a plan | `lib/domain/medicines.test.ts`; the review screen already lists each medicine |
+| AC-MED-08 a new medicine holds open plans, the cook does not see them, approval releases | `db/tests/medicine_review.test.sql` |
+| AC-MED-09 changes to a held plan go back to review | the medical flag set here, with 006's gate (`db/tests/plan_review.test.sql`) |
+| AC-MED-10 existing plans are held | `db/tests/medicine_review.test.sql` |
+
+Migration 0056 is applied; `medicine_review.test.sql` PASSED 16 (run with the migration, rolled back) and `customer_audit.test.sql`
+PASSED 10 on 2026-12-22. It held no existing plan. A household save now marks a person's meals for a new check only when something other
+than their medicines changed. An approval does not give a confirmed week back if anything else about its people changed or a safety
+flag is open: a new plan is needed. Part B must count medicines as a health change again. Parts B and C are not built.

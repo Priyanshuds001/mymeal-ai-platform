@@ -63,6 +63,7 @@ export interface PlanRows {
     diet: Diet | null;
     conditions: string[];
     unmapped_conditions: string[];
+    medicines?: string[] | null;
     pregnant: boolean;
     breastfeeding: boolean;
     health_changed_at: string | null;
@@ -106,6 +107,7 @@ function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"
     unmappedAllergies: mine.filter((a) => !a.confirmed).map((a) => a.allergen),
     conditions: p.conditions,
     unmappedConditions: p.unmapped_conditions,
+    medicines: p.medicines ?? [],
     pregnant: p.pregnant,
     breastfeeding: p.breastfeeding,
   };

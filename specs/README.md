@@ -30,6 +30,7 @@ Status words: `Draft` · `Approved` · `Built` · `Changed`.
 - `features/007-admin-operations` cook verification, assign a cook, today board, customers, complaints, safety and audit logs, team, homes (Approved)
 - `features/017-admin-screens` remaining admin web screens: run the day, cooks, customers and team (Approved)
 - `features/018-admin-insights-settings` cook performance, analytics, settings and AI configuration (Approved)
+- `features/019-medicine-food-conflicts` dietitian review for listed medicines, and blocking foods from a dietitian-signed list (Approved)
 - `reference/srs.txt` SRS text; `reference/design-screens.md` text of all 106 design screens
 - `TRACE.md` acceptance criteria to tests
 - `roadmap.md` the rest of P1, in build order

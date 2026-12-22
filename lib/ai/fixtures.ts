@@ -23,6 +23,7 @@ export function member(over: Partial<MemberDraft> = {}): MemberDraft {
     conditionsDeclared: true,
     conditions: [],
     unmappedConditions: [],
+    medicines: [],
     pregnant: false,
     breastfeeding: false,
     ...over,

@@ -28,6 +28,7 @@ function toMemberDraft(m: MemberAnswers, today: string): MemberDraft {
   draft.conditionsDeclared = m.conditionsDeclared === true;
   draft.conditions = m.conditions ?? [];
   draft.unmappedConditions = m.typedConditions ?? [];
+  draft.medicines = m.medicines ?? [];
   draft.pregnant = m.pregnant ?? false;
   draft.breastfeeding = m.breastfeeding ?? false;
   return draft;

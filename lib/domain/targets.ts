@@ -1,3 +1,4 @@
+import { listedMedicines } from "./medicines";
 import type { Activity, Person } from "./types";
 
 export const CONFIG = {
@@ -56,6 +57,7 @@ export function isMedicallyFlagged(p: Person): boolean {
   return (
     p.conditions.length > 0 ||
     p.unmappedConditions.length > 0 ||
+    listedMedicines(p.medicines).length > 0 ||
     p.pregnant ||
     p.breastfeeding ||
     p.ageYears < CONFIG.adultAge ||

@@ -46,7 +46,7 @@ describe("calculateTargets (FR-AI-01)", () => {
 
 describe("AC-ADX-16 limits set by the admin", () => {
   afterEach(() => setPlanLimits(undefined));
-  const small: Person = { id: "a", name: "A", ageYears: 30, sex: "female", heightCm: 150, weightKg: 45, targetWeightKg: 42, goal: "lose", paceKgPerWeek: 0.5, activity: "sedentary", diet: "vegetarian", allergies: [], unmappedAllergies: [], conditions: [], unmappedConditions: [], pregnant: false, breastfeeding: false };
+  const small: Person = { id: "a", name: "A", ageYears: 30, sex: "female", heightCm: 150, weightKg: 45, targetWeightKg: 42, goal: "lose", paceKgPerWeek: 0.5, activity: "sedentary", diet: "vegetarian", allergies: [], unmappedAllergies: [], conditions: [], unmappedConditions: [], medicines: [], pregnant: false, breastfeeding: false };
 
   it("raises the calorie floor and never lowers it", () => {
     setPlanLimits({ minKcalFemale: 1400 });

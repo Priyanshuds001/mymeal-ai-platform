@@ -8,7 +8,7 @@ Covers: FR-AI-01, FR-AI-04, FR-AI-14, FR-AI-15, FR-NUT-05, FR-ADM-03, SAF-01, 02
 - AC-TGT-02 Given goal lose, then daily calories fall by pace x 7700 / 7.
 - AC-TGT-03 Given the result is under the floor (1200 F / 1500 M), then calories are raised to the floor and `flooredAtMinimum` is true.
 - AC-TGT-04 Macros: protein 1.6 g/kg (1.2 for sedentary), fat 25% of calories, carbs the remainder; they sum to the calorie target.
-- AC-TGT-05 `medicalFlag` is true for any condition, typed condition, pregnancy, breastfeeding, age under 18, or loss pace above 0.5 kg/week.
+- AC-TGT-05 `medicalFlag` is true for any condition, typed condition, listed medicine or supplement (019), pregnancy, breastfeeding, age under 18, or loss pace above 0.5 kg/week.
 
 ## Nutrition (`lib/domain/nutrition.ts`)
 - AC-NUT-01 Totals equal the sum of ingredient quantity x per-100 g values (SAF-04).
@@ -29,7 +29,7 @@ Covers: FR-AI-01, FR-AI-04, FR-AI-14, FR-AI-15, FR-NUT-05, FR-ADM-03, SAF-01, 02
 
 ## Dietitian gate
 - AC-GATE-01 A healthy adult household needs no review.
-- AC-GATE-02 Review is required for a condition, typed condition, pregnancy, breastfeeding, or any member under 18 (SAF-05, SAF-14).
+- AC-GATE-02 Review is required for a condition, typed condition, listed medicine or supplement (019), pregnancy, breastfeeding, or any member under 18 (SAF-05, SAF-14).
 - AC-GATE-03 Review is required for a fasting plan of a person with a condition or a child (SAF-13).
 - AC-GATE-04 The result lists the reasons.
 

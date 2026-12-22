@@ -16,6 +16,7 @@ export const basePerson: Person = {
   unmappedAllergies: [],
   conditions: [],
   unmappedConditions: [],
+  medicines: [],
   pregnant: false,
   breastfeeding: false,
 };

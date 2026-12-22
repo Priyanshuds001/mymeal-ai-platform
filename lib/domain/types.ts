@@ -24,6 +24,8 @@ export interface Person {
   unmappedAllergies: string[];
   conditions: string[];
   unmappedConditions: string[];
+  /** As typed; any listed one needs a dietitian (spec 019) */
+  medicines: string[];
   pregnant: boolean;
   breastfeeding: boolean;
   /** set when this person is fasting on the day being planned */

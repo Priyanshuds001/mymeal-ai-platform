@@ -1,8 +1,9 @@
 /** The people of one home as the safety check needs them, from database rows. Server only: these are health details. */
+import { listedMedicines } from "../domain/medicines";
 import type { Diet, FastingType } from "../domain/types";
 import type { Eater } from "./dish-check";
 
-export type ProfileRow = { id: string; name: string; diet: Diet | null; conditions: string[] | null; unmapped_conditions: string[] | null; pregnant: boolean; breastfeeding: boolean };
+export type ProfileRow = { id: string; name: string; diet: Diet | null; conditions: string[] | null; unmapped_conditions: string[] | null; medicines?: string[] | null; pregnant: boolean; breastfeeding: boolean };
 export type AllergyRow = { profile_id: string; allergen: string; confirmed: boolean };
 export type FastRow = { profile_id: string; kind: string; on_date: string | null; weekday: number | null; fasting_type: FastingType; status: string };
 export type ConsentRow = { profile_id: string; action: string; seq: number | string };
@@ -20,7 +21,7 @@ export function eatersFrom(day: string, profiles: ProfileRow[], allergies: Aller
       allergies: mine.filter((a) => a.confirmed).map((a) => a.allergen),
       unmappedAllergies: mine.filter((a) => !a.confirmed).map((a) => a.allergen),
       fastingToday: fast?.fasting_type,
-      needsReview: !!(p.conditions?.length || p.unmapped_conditions?.length || p.pregnant || p.breastfeeding) || (!!latest && latest.action !== "given"),
+      needsReview: !!(p.conditions?.length || p.unmapped_conditions?.length || listedMedicines(p.medicines).length || p.pregnant || p.breastfeeding) || (!!latest && latest.action !== "given"),
     };
   });
 }

@@ -28,6 +28,7 @@ export interface MemberDraft {
   conditionsDeclared?: boolean;
   conditions?: string[];
   unmappedConditions?: string[];
+  medicines?: string[];
   pregnant?: boolean;
   breastfeeding?: boolean;
 }
