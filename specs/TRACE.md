@@ -390,3 +390,16 @@ Limits:
 - Phone-code sign-in needs an SMS provider. Until then applying cannot be used, and it has not been tried on a phone.
 - An approved applicant is still a customer account: making the cook account is a server step that is not built (AC-COOK-06).
 - Migration 0046 also removes the rule that let a person edit their own cook profile directly.
+
+## 017 Admin screens, part A (running the day)
+| Criteria | Where it is checked |
+|---|---|
+| AC-ADS-10 menu and access by role | `lib/admin/screens/day.test.ts`, `db/tests/admin_running_day.test.sql` |
+| AC-ADM-22 today's visits and late labels | `lib/admin/screens/day.test.ts`, `lib/admin/board.test.ts` |
+| AC-ADM-28 complaints order | `lib/admin/screens/day.test.ts`, `lib/admin/complaints.test.ts` |
+| AC-ADS-02, 03 cook reports and plan review | `db/tests/admin_running_day.test.sql` (PASSED 18, 2026-12-22) |
+
+Migration 0047 is applied. Checked in the browser: Overview, Operations today, Complaints, Safety log and the flagged plans list
+render. Not tried in the browser: any save, and the single plan review page (no plan was waiting).
+Not shown because nothing stores it or it is not built: complaints "Mine", report export, AI charts, and on Overview the households
+chart, safety and AI health, cooks by area and recent activity. Change requests open in part B.

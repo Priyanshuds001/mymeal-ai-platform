@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Shell } from "@/components/admin/shell";
+import { allowedPages } from "@/lib/admin/screens/day";
 import { indiaDate } from "@/lib/admin/screens/format";
 import { loadAdminData, type ReadDb } from "@/lib/admin/screens/port";
 import { requireArea } from "@/lib/auth/current-user";
@@ -22,8 +23,9 @@ export async function signedIn() {
   return { me, db, read, allowed: can(me.session, "assign_cooks"), today: indiaDate(new Date().toISOString()) };
 }
 
-export function Frame({ active, children }: { active: string; children: ReactNode }) {
-  return <Shell active={active}>{children}</Shell>;
+export async function Frame({ active, children }: { active: string; children: ReactNode }) {
+  const me = await requireArea("admin");
+  return <Shell active={active} pages={allowedPages(me.session)}>{children}</Shell>;
 }
 
 /** Reads what the screens show; a role that may not see it gets a message and nothing is read. */

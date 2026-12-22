@@ -4,24 +4,30 @@ import { C } from "./ui";
 
 /** The side menu of the admin boards. Sections with no address belong to later parts and stay switched off. */
 const MENU: ([string, string?] | string)[] = [
-  ["Overview"], ["Operations today"],
+  ["Overview", "/admin/overview"], ["Operations today", "/admin/today"],
   "SCHEDULE", ["Schedule", "/admin/schedule"], ["All assignments", "/admin/assignments"], ["Assign a cook", "/admin/assign"],
   "COOKS", ["Cooks and verification", "/admin/verification"], ["Cook directory", "/admin/cooks"], ["Leave and replacement"], ["Cook payouts"], ["Cook performance"],
   "GROCERIES", ["Unavailable items"],
-  "CUSTOMERS", ["Customers"], ["Complaints"],
-  "SAFETY AND AI", ["Safety log"], ["AI monitoring"], ["AI configuration"],
+  "CUSTOMERS", ["Customers"], ["Complaints", "/admin/complaints"],
+  "SAFETY AND AI", ["Safety log", "/admin/safety"], ["AI monitoring", "/admin/plans"], ["AI configuration"],
   "PLATFORM", ["Analytics"], ["Settings"], ["Admin team and roles"],
 ];
 
 const item: CSSProperties = { height: 36, border: "none", borderRadius: 10, background: "none", color: "#E6E8F2", fontSize: 14, textAlign: "left", padding: "0 12px", display: "flex", alignItems: "center", flex: "none" };
 const current: CSSProperties = { ...item, background: C.lime, color: C.dark, fontWeight: 700 };
 
-export function Shell({ active, children }: { active: string; children: ReactNode }) {
+/** Pages that need their own permission. Every other linked page needs the assignment roles, the same as Overview. */
+const OWN = ["/admin/overview", "/admin/today", "/admin/complaints", "/admin/safety", "/admin/plans"];
+
+export function Shell({ active, pages, children }: { active: string; pages?: string[]; children: ReactNode }) {
+  // a role sees only what it can open (AC-ADS-10); the pages and the database check again
+  const opens = (href: string) => !pages || pages.includes(OWN.includes(href) ? href : "/admin/overview");
+  const menu = MENU.filter((m) => typeof m === "string" || !m[1] || opens(m[1]));
   return (
     <>
       <aside style={{ flex: "0 0 232px", boxSizing: "border-box", background: C.dark, color: "#fff", padding: "20px 16px", display: "flex", flexDirection: "column", gap: 1 }}>
         <div style={{ fontWeight: 800, fontSize: 18, padding: "0 8px 12px" }}>MyMeal AI <span style={{ fontWeight: 500, color: C.onDark }}>Admin</span></div>
-        {MENU.map((m) =>
+        {menu.map((m) =>
           typeof m === "string" ? (
             <div key={m} style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".6px", color: C.onDark, padding: "8px 12px 2px" }}>{m}</div>
           ) : m[1] ? (
