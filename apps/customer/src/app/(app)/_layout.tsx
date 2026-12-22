@@ -1,7 +1,10 @@
+import { useEffect } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "../../ui";
 import { Redirect, Tabs } from "expo-router";
 import { nativeGate } from "@core/auth/native-guard";
+import { loadPlanLimits } from "@core/domain/load-limits";
+import { supabase } from "../../supabase";
 import { useSession } from "../../session";
 import { TabBar } from "../../shell";
 import { ui } from "../../theme";
@@ -12,6 +15,10 @@ const SECONDARY = ["plan", "pause", "household", "notifications", "profile", "fa
 export default function AppLayout() {
   const { user, signOut } = useSession();
   const gate = nativeGate(user, "customer");
+  // goals shown here use the same limits as the planner
+  useEffect(() => {
+    if (gate === "allowed") void loadPlanLimits(supabase);
+  }, [gate]);
   if (gate === "loading") {
     return (
       <View style={ui.page}>

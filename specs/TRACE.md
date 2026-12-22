@@ -478,3 +478,16 @@ settings" waits for part C.
 Migration 0054 is applied; `admin_settings.test.sql` PASSED 18 on 2026-12-22. Departures from boards 88 to 91: the system's daily, weekly and
 monthly plans replace the board's named plans and "meals a week" shows a dash; a "No show after" line is added; notification ticks,
 languages and documents show only what exists today.
+
+## 018 Admin, part D (AI configuration)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-15 hard rules cannot be turned off | `db/tests/admin_ai_config.test.sql`, browser |
+| AC-ADX-16 stricter-only limits, read by the planner and the apps | `lib/domain/targets.test.ts`, `db/tests/admin_ai_config.test.sql` |
+| AC-ADX-17 generation switch refuses on the server | `lib/plan-review/generation.test.ts` |
+| AC-ADX-18 versions from recent plans | `db/tests/admin_ai_config.test.sql`, browser |
+
+Migration 0055 is applied; `admin_ai_config.test.sql` PASSED 13 on 2026-12-22. Departures from board 86: "Block medicine and food
+conflicts" is shown off and "not built yet" because no such check exists; calories have a female and a male value; repeats are fixed at
+none, which is already the strictest; the not-medical-advice note waits for AI answers.

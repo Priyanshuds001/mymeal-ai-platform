@@ -56,3 +56,13 @@ export async function savePrices(_: ActionState, form: FormData): Promise<Action
   if (error) return { error };
   redirect("/admin/settings#plans");
 }
+
+const decimal = (form: FormData, k: string) => (/^[0-9]+(\.[0-9]{1,2})?$/.test(text(form, k)) ? Number(text(form, k)) : null);
+
+export async function saveAiConfig(_: ActionState, form: FormData): Promise<ActionState> {
+  const error = await call("admin_save_ai_config", {
+    p_generation: form.get("generation") === "on", p_female: whole(form, "female"), p_male: whole(form, "male"),
+    p_pace: decimal(form, "pace"), p_review: decimal(form, "review"), p_trial_days: whole(form, "trialDays"),
+  });
+  return error ? { error } : { done: "Saved." };
+}

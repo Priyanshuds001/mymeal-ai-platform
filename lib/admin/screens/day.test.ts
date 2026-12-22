@@ -106,3 +106,11 @@ describe("AC-ADX-09 settings page", () => {
     expect(allowedPages(admin("support"))).not.toContain("/admin/settings");
   });
 });
+
+describe("AC-ADX-15 AI configuration page", () => {
+  it("opens for the super admin only", () => {
+    expect(allowedPages(admin("super_admin"))).toContain("/admin/ai-config");
+    expect(allowedPages(admin("ai_quality"))).not.toContain("/admin/ai-config");
+    expect(allowedPages(admin("operations"))).not.toContain("/admin/ai-config");
+  });
+});

@@ -7,6 +7,34 @@ export const CONFIG = {
   kcalPerKg: 7700,
 } as const;
 
+/** The limits an admin may tighten (spec 018 AC-ADX-16). `maxPace` caps the pace used; above `reviewAbove` a person asking to lose is checked. */
+export interface PlanLimits {
+  minKcalFemale: number;
+  minKcalMale: number;
+  maxPace: number;
+  reviewAbove: number;
+}
+
+const BUILT_IN: PlanLimits = { minKcalFemale: CONFIG.minKcal.female, minKcalMale: CONFIG.minKcal.male, maxPace: 0.75, reviewAbove: CONFIG.maxPaceWithoutDietitian };
+// one setting for the whole platform, so it is held here and not passed through every screen
+let active: PlanLimits = BUILT_IN;
+
+/** Takes what was saved, but only where it is stricter than built in. Anything unreadable means the built-in value. */
+export function setPlanLimits(saved: Partial<PlanLimits> | null | undefined): void {
+  const stricter = (key: keyof PlanLimits, pick: (a: number, b: number) => number) => {
+    const v = saved?.[key];
+    return typeof v === "number" && Number.isFinite(v) && v >= 0 ? pick(v, BUILT_IN[key]) : BUILT_IN[key];
+  };
+  active = {
+    minKcalFemale: stricter("minKcalFemale", Math.max),
+    minKcalMale: stricter("minKcalMale", Math.max),
+    maxPace: stricter("maxPace", Math.min),
+    reviewAbove: stricter("reviewAbove", Math.min),
+  };
+}
+
+export const planLimits = (): PlanLimits => active;
+
 const ACTIVITY: Record<Activity, number> = {
   sedentary: 1.2,
   light: 1.375,
@@ -31,17 +59,17 @@ export function isMedicallyFlagged(p: Person): boolean {
     p.pregnant ||
     p.breastfeeding ||
     p.ageYears < CONFIG.adultAge ||
-    (p.goal === "lose" && p.paceKgPerWeek > CONFIG.maxPaceWithoutDietitian)
+    (p.goal === "lose" && p.paceKgPerWeek > active.reviewAbove)
   );
 }
 
 export function calculateTargets(p: Person): Targets {
   const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.ageYears + (p.sex === "male" ? 5 : p.sex === "female" ? -161 : (5 - 161) / 2);
   const tdee = bmr * ACTIVITY[p.activity];
-  const daily = (p.paceKgPerWeek * CONFIG.kcalPerKg) / 7;
+  const daily = (Math.min(p.paceKgPerWeek, active.maxPace) * CONFIG.kcalPerKg) / 7;
   let kcal = p.goal === "lose" ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
   // when the sex is not known the higher minimum applies: eating too little is the risk to avoid
-  const floor = p.sex === "female" ? CONFIG.minKcal.female : CONFIG.minKcal.male;
+  const floor = p.sex === "female" ? active.minKcalFemale : active.minKcalMale;
   const flooredAtMinimum = kcal < floor;
   if (flooredAtMinimum) kcal = floor;
 

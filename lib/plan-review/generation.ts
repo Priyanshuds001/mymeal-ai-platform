@@ -26,6 +26,8 @@ export interface GenerationDeps {
   /** Appends rows to the validation log. Returns false if they could not be written. */
   writeLog(rows: LogRow[]): Promise<boolean>;
   engine: AiEngine;
+  /** True while an admin has weekly generation switched off (spec 018 AC-ADX-17). */
+  switchedOff?(): Promise<boolean>;
   ingredients: Record<string, Ingredient>;
   now?: () => Date;
 }
@@ -35,6 +37,7 @@ export type GenerationOutcome =
   | { status: "exists"; planId: string }
   | { status: "needs_input"; missing: string[] }
   | { status: "already_running" }
+  | { status: "switched_off" }
   | { status: "engine_unavailable" }
   | { status: "rejected"; message: string }
   | { status: "save_failed" };
@@ -60,6 +63,7 @@ export function createPlanGeneration(deps: GenerationDeps) {
 
   return {
     async run(householdId: string): Promise<GenerationOutcome> {
+      if (await deps.switchedOff?.()) return { status: "switched_off" };
       // starts the day after tomorrow, so its first meals can still be changed before their 6 pm cut-off (AC-PLN-14)
       const startDate = mealDate(indiaToday(now()), 2);
       const key = `${householdId}:${startDate}`;

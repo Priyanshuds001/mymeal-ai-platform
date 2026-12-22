@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ComplaintsScreen, OverviewScreen, PlansScreen, SafetyScreen, TodayScreen, type Need } from "@/components/admin/day-screens";
 import { ChangesScreen, LeaveScreen, PayoutsScreen } from "@/components/admin/work-screens";
 import { SettingsScreen, type SettingsData } from "@/components/admin/settings-screen";
+import { AiScreen, type AiConfig } from "@/components/admin/ai-screen";
 import { AnalyticsScreen } from "@/components/admin/analytics-screen";
 import { PerformanceScreen } from "@/components/admin/performance-screen";
 import { CustomersScreen } from "@/components/admin/customer-screens";
@@ -22,11 +23,11 @@ import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime,
 import { loadAdminData } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
 import { sendCookNote } from "../day-actions";
-import { saveArea, savePrices, saveSettings } from "../settings-actions";
+import { saveAiConfig, saveArea, savePrices, saveSettings } from "../settings-actions";
 import { changeRole, inviteStaff, setStaffActive } from "../customer-actions";
 import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
-const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics", settings: "Settings" };
+const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics", settings: "Settings", "ai-config": "AI configuration" };
 type Params = Promise<{ screen: string }>;
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
@@ -62,6 +63,7 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     : screen === "performance" ? await performance(s)
     : screen === "analytics" ? await analytics(s, one(q.range))
     : screen === "settings" ? await settings(s, one(q.tab), one(q.edit))
+    : screen === "ai-config" ? <AiScreen config={await read<AiConfig>(s, "admin_ai_config")} onSave={saveAiConfig} />
     : await day(s, screen);
   return <Frame active={active}>{body}</Frame>;
 }
