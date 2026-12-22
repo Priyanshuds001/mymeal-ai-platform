@@ -4,12 +4,15 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ComplaintsScreen, OverviewScreen, PlansScreen, SafetyScreen, TodayScreen, type Need } from "@/components/admin/day-screens";
 import { ChangesScreen, LeaveScreen, PayoutsScreen } from "@/components/admin/work-screens";
+import { SettingsScreen, type SettingsData } from "@/components/admin/settings-screen";
 import { AnalyticsScreen } from "@/components/admin/analytics-screen";
 import { PerformanceScreen } from "@/components/admin/performance-screen";
 import { CustomersScreen } from "@/components/admin/customer-screens";
 import { TeamScreen, UnavailableScreen } from "@/components/admin/team-screens";
 import { buildBoard } from "@/lib/admin/board";
 import { monthName, rangeOf, share, short, weekName } from "@/lib/admin/analytics";
+import { tabOf } from "@/lib/admin/settings";
+import { CONSENT_VERSION } from "@/lib/onboarding/service";
 import { cookFigures, flagFor, needsAttention, totals, type CookStats } from "@/lib/admin/performance";
 import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
@@ -19,10 +22,11 @@ import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime,
 import { loadAdminData } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
 import { sendCookNote } from "../day-actions";
+import { saveArea, savePrices, saveSettings } from "../settings-actions";
 import { changeRole, inviteStaff, setStaffActive } from "../customer-actions";
 import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
-const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics" };
+const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics", settings: "Settings" };
 type Params = Promise<{ screen: string }>;
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
@@ -57,6 +61,7 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     : screen === "team" ? await team(s)
     : screen === "performance" ? await performance(s)
     : screen === "analytics" ? await analytics(s, one(q.range))
+    : screen === "settings" ? await settings(s, one(q.tab), one(q.edit))
     : await day(s, screen);
   return <Frame active={active}>{body}</Frame>;
 }
@@ -83,7 +88,7 @@ const when = (iso: string) => `${dayMonth(indiaDate(iso))}, ${indiaTime(iso)}`;
 async function day(s: Session, screen: string) {
   const now = new Date();
   const minutes = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
-  const [data, q] = await Promise.all([loadAdminData(s.read, s.today, s.today), read<AdminQueue>(s, "admin_queue")]);
+  const [data, q, limits] = await Promise.all([loadAdminData(s.read, s.today, s.today), read<AdminQueue>(s, "admin_queue"), read<{ late: number; noShow: number }>(s, "visit_limits")]);
   const homeName = (id: string) => {
     const h = data.homes.find((x) => x.id === id);
     return h ? `#${h.code}${h.area ? ` · ${h.area}` : ""}` : "Home";
@@ -101,6 +106,7 @@ async function day(s: Session, screen: string) {
     changeRequests: q.changeRequests,
     plansWaiting: q.plansWaiting,
     alerts: [],
+    limits: { lateAfter: limits.late, noShowAfter: limits.noShow },
   });
   const total = board.visits.length;
   const { counts } = board;
@@ -135,6 +141,7 @@ async function day(s: Session, screen: string) {
   }
   return (
     <TodayScreen
+      limits={limits}
       stats={[
         { label: "Visits today", value: total, sub: columnDay(s.today) },
         { label: "Logged", value: counts.logged, sub: total ? `${percent}% done` : "no visits today", tone: "#4C8A0E" },
@@ -468,4 +475,9 @@ async function analytics(s: Session, asked: string | undefined) {
       areas={t.areas.map((a) => ({ area: a.area || "No area given", households: a.households, cooks: a.cooks, late: share(a.late, a.due), rating: stars(a.tasteSum, a.ratings) }))}
     />
   );
+}
+
+async function settings(s: Session, tab: string | undefined, editing: string | undefined) {
+  const data = await read<SettingsData>(s, "admin_settings");
+  return <SettingsScreen tab={tabOf(tab)} data={data} editing={editing} consentVersion={CONSENT_VERSION} onSave={saveSettings} onArea={saveArea} onPrices={savePrices} />;
 }

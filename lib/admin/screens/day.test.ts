@@ -98,3 +98,11 @@ describe("AC-ADX-07 analytics page", () => {
     expect(allowedPages(admin("support"))).not.toContain("/admin/analytics");
   });
 });
+
+describe("AC-ADX-09 settings page", () => {
+  it("opens for the super admin only", () => {
+    expect(allowedPages(admin("super_admin"))).toContain("/admin/settings");
+    expect(allowedPages(admin("operations"))).not.toContain("/admin/settings");
+    expect(allowedPages(admin("support"))).not.toContain("/admin/settings");
+  });
+});

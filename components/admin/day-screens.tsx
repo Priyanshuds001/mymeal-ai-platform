@@ -76,7 +76,7 @@ export function OverviewScreen({ dateLine, stats, needs, glance }: { dateLine: s
   );
 }
 
-export function TodayScreen({ stats, visits, needs, alerts }: { stats: Stat[]; visits: VisitLine[]; needs: Need[]; alerts: { id: string; time: string; message: string }[] }) {
+export function TodayScreen({ stats, visits, needs, alerts, limits }: { limits: { late: number; noShow: number }; stats: Stat[]; visits: VisitLine[]; needs: Need[]; alerts: { id: string; time: string; message: string }[] }) {
   return (
     <Page title="Operations today" sub="The whole platform at a glance: visits, cooks, queues and alerts." actions={<Later style={{ ...button.plain, ...off }}>Export day report</Later>}>
       <Stats items={stats} />
@@ -85,7 +85,7 @@ export function TodayScreen({ stats, visits, needs, alerts }: { stats: Stat[]; v
           <CardHead title="Visits right now" />
           <Table heads={["Time", "Household", "Cook", "Status"]} empty="No visits today."
             rows={visits.map((v) => ({ key: v.id, cells: [v.time, <b key="h">{v.home}</b>, v.cook, <Tag key="s" tone={v.tone}>{v.status}</Tag>] }))} />
-          <div style={note}>A visit is late 15 minutes after its start and a no show after 60 minutes, until the cook logs the meal.</div>
+          <div style={note}>A visit is late {limits.late} minutes after its start and a no show after {limits.noShow} minutes, until the cook logs the meal.</div>
         </div>
         <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={card}><CardHead title="Needs you now" /><Needs items={needs} /></div>

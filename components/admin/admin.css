@@ -14,3 +14,10 @@
 .adm .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .adm .chip:has(input:checked) { background: #0e1020; color: #fff; border-color: #0e1020; }
 .adm .chip:has(input:focus-visible) { outline: 2px solid #4c8a0e; outline-offset: 2px; }
+/* the design's on/off switch, on a real checkbox */
+.adm .sw { appearance: none; width: 40px; height: 22px; border-radius: 11px; background: #cfd3e0; position: relative; margin: 0; cursor: pointer; vertical-align: middle; }
+.adm .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 8px; background: #fff; }
+.adm .sw:checked { background: #4c8a0e; }
+.adm .sw:checked::after { left: 21px; }
+.adm .sw:disabled { cursor: default; opacity: 0.7; }
+.adm .sw:focus-visible { outline: 2px solid #4c8a0e; outline-offset: 2px; }

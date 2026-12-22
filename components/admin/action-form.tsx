@@ -15,7 +15,7 @@ export interface ActionState {
 export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
 /** A form that shows what the server answered: a refusal, warnings with a place for the reason, or what was saved. */
-export function ActionForm({ action, fields, style, children }: { action: Action; fields?: Record<string, string>; style?: CSSProperties; children: ReactNode }) {
+export function ActionForm({ id, action, fields, style, children }: { id?: string; action: Action; fields?: Record<string, string>; style?: CSSProperties; children: ReactNode }) {
   const [state, run, pending] = useActionState<ActionState, FormData>(action, {});
   // React empties a form after its action, refused or not; sending the data ourselves keeps what was typed
   const send = (e: FormEvent<HTMLFormElement>) => {
@@ -25,7 +25,7 @@ export function ActionForm({ action, fields, style, children }: { action: Action
     startTransition(() => run(data));
   };
   return (
-    <form action={run} onSubmit={send} style={style} aria-busy={pending}>
+    <form id={id} action={run} onSubmit={send} style={style} aria-busy={pending}>
       {Object.entries(fields ?? {}).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       {children}
       {state.warnings?.length ? (

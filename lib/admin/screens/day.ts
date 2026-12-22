@@ -20,6 +20,8 @@ const PAGES = [
   ["/admin/team", "manage_team"],
   ["/admin/performance", "manage_cooks"],
   ["/admin/analytics", "manage_cooks"],
+  // settings are for the super admin only, the same role that manages the team
+  ["/admin/settings", "manage_team"],
 ] as const;
 
 export const allowedPages = (user: SessionUser): string[] => PAGES.filter(([, a]) => can(user, a)).map(([href]) => href);

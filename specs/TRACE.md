@@ -464,3 +464,17 @@ The 15 minute limit is fixed until part C makes it a setting.
 Migrations 0052 and 0053 are applied; `admin_analytics.test.sql` PASSED 10 on 2026-12-22. The "Active households" line shows homes served
 at least one meal in each month, because past subscription states are not kept. Areas come from the text on each home and cook. "Open
 settings" waits for part C.
+
+## 018 Admin, part C (settings)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-09 areas, pins, capacity, status, cooks counted | `lib/admin/settings.test.ts`, `db/tests/admin_settings.test.sql`, browser |
+| AC-ADX-10 prices and trial days | `lib/admin/settings.test.ts`, `db/tests/admin_settings.test.sql`, browser (form only, no price saved) |
+| AC-ADX-11 late and no-show limits used by Today and on-time figures | `db/tests/admin_settings.test.sql`, browser |
+| AC-ADX-12 to 14 notifications, languages, terms and data requests | `db/tests/admin_settings.test.sql` (counts, requests), browser |
+| Super admin only, audit-logged | `lib/admin/screens/day.test.ts`, `db/tests/admin_settings.test.sql` |
+
+Migration 0054 is applied; `admin_settings.test.sql` PASSED 18 on 2026-12-22. Departures from boards 88 to 91: the system's daily, weekly and
+monthly plans replace the board's named plans and "meals a week" shows a dash; a "No show after" line is added; notification ticks,
+languages and documents show only what exists today.
