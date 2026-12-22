@@ -83,7 +83,7 @@ export default function Visit() {
         </View>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
           {[["Directions", () => (data.address ? void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address.line)}`) : setNote("There is no address yet."))] as const,
-            ["Contact via support", () => setNote("Contacting through support is not switched on yet. Call the admin team.")] as const].map(([label, press]) => (
+            ["Contact via support", () => router.push({ pathname: "/help", params: { topic: "household", home: data.code } })] as const].map(([label, press]) => (
             <Pressable key={label} accessibilityRole="button" onPress={press} style={{ flex: 1, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}>
               <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text, textAlign: "center" }}>{label}</Text>
             </Pressable>

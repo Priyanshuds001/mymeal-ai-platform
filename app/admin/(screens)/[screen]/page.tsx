@@ -123,7 +123,7 @@ async function day(s: Session, screen: string) {
   const needs: Need[] = [
     { count: allergies.length, title: "Allergy reports", sub: allergies[0] ? `#${allergies[0].code}, reported ${when(allergies[0].openedAt)}` : "", href: "/admin/complaints?tab=safety", action: "Open report", urgent: true },
     { count: board.openAssignments.length, title: "Homes waiting for a cook", sub: "No cook booked yet", href: "/admin/assignments?tab=empty", action: "Assign cook", urgent: true },
-    { count: new Set(q.needNewCook.map((r) => r.householdId)).size, title: "Homes needing a new cook", sub: q.needNewCook[0] ? `#${q.needNewCook[0].code}, their cook was suspended` : "", href: q.needNewCook[0] ? `/admin/assign?home=${q.needNewCook[0].householdId}&replace=${q.needNewCook[0].assignmentId}` : "/admin/assign", action: "Replace cook", urgent: true },
+    { count: new Set(q.needNewCook.map((r) => r.householdId)).size, title: "Homes needing a new cook", sub: q.needNewCook[0] ? `#${q.needNewCook[0].code}, their cook needs replacing` : "", href: q.needNewCook[0] ? `/admin/assign?home=${q.needNewCook[0].householdId}&replace=${q.needNewCook[0].assignmentId}` : "/admin/assign", action: "Replace cook", urgent: true },
     { count: board.visitsWithoutCook.length, title: "Visits without a cook", sub: "Today", href: "/admin/schedule", action: "Replace cooks" },
     { count: board.changeRequests.length, title: "Cook change requests", sub: "Customers asked, you decide", href: "/admin/changes", action: "Review change requests" },
     { count: board.plansWaiting.length, title: "AI plans flagged for extra checks", sub: "Waiting for a review", href: mayReview ? "/admin/plans" : "", action: "Review plans" },

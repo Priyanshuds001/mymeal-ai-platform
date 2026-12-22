@@ -652,3 +652,11 @@ Still open: festival fast dates, child calorie minimums (dietitian), trial lost 
 | AC-OFF-06 | `apps/cook/src/components.tsx` (`Page offline`) | compared with the design's offline board |
 
 Not tried on a real phone, including closing and reopening with no signal.
+
+## Hand-offs closed after spec 024
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-ACC-10, AC-ADM-17 | `db/migrations/0074_change_and_approval.sql`: an approved change marks the home for a new cook | `db/tests/change_and_approval.test.sql` (5) |
+| AC-COOK-06 | No change: the account is made by `promote_cook_applicant`; `0075` undoes the part of `0074` that did it on approval | same file, and `admin_cook_work.test.sql` (21) |
+| Visit "Contact via support" | `apps/cook/src/app/visit/[id].tsx` opens `help.tsx` with the home chosen | not tried in the app |

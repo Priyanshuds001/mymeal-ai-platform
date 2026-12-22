@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { Button, Card, Message, Page } from "../components";
 import { Row, Small } from "../account-ui";
 import { raiseReport, readReports, useCook } from "../cook-data";
@@ -18,9 +19,11 @@ export default function Help() {
   const [search, setSearch] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const { data, error, reload } = useCook(readReports);
-  const [topic, setTopic] = useState<string | null>(null);
+  // "Contact via support" on a visit opens this screen with the home already chosen
+  const from = useLocalSearchParams<{ topic?: string; home?: string }>();
+  const [topic, setTopic] = useState<string | null>(from.topic ?? null);
   const [detail, setDetail] = useState("");
-  const [home, setHome] = useState<string | null>(null);
+  const [home, setHome] = useState<string | null>(from.home ?? null);
   const [sending, setSending] = useState(false);
   const guides = GUIDES.filter((g) => g.toLowerCase().includes(search.trim().toLowerCase()));
   const homes = data?.homes ?? [];
