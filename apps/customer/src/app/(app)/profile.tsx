@@ -24,7 +24,10 @@ async function loadProfile() {
   // the plan chip ("Lean and Green · Active"); a failed plan read only hides the chip's status
   const plan = await loadPlan("current").then((r) => r.ctx.loaded?.plan ?? null).catch(() => null);
   const me = answers.members.find((m) => m.isAccountHolder);
+  const home = await supabase.from("household_addresses").select("address_line").eq("household_id", ctx.householdId).maybeSingle();
+  if (home.error) throw new Error("address_unavailable");
   return {
+    address: (home.data as { address_line: string } | null)?.address_line ?? null,
     phone,
     planChip: me?.goal ? `${planName([me.goal])}${plan && (plan.status === "confirmed" || plan.status === "in_progress") ? " · Active" : ""}` : null,
     profile: buildProfile(answers, today),
@@ -150,6 +153,9 @@ export default function Profile() {
           </Section>
 
           <Section title="HOME AND COOK">
+            <Pressable accessibilityRole="button" accessibilityLabel={data.address ? `Address, ${data.address}. Edit` : "Add your address"} onPress={() => router.push("/address")}>
+              <Line row={{ label: "Address", value: data.address ?? "Add your address" }} />
+            </Pressable>
             <Line row={{ label: "Cook", value: cook.kind === "assigned" ? `${cook.name}, assigned by our team` : "Our team is assigning your cook" }} last={!data.cook?.visit_times} />
             {data.cook?.visit_times ? <Line row={{ label: "Visits", value: data.cook.visit_times }} last /> : null}
           </Section>

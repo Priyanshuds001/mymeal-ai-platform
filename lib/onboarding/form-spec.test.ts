@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseAbout, parseDay, parseFood, parsePerson, parseTastes } from "./form";
 import { formLikeFrom } from "./form-like";
-import { personSpec, stepSpec, type ChoiceField, type Field } from "./form-spec";
+import { personSpec, stepSpec, withSexNote, type ChoiceField, type Field } from "./form-spec";
 
 const field = (fields: Field[], name: string) => fields.find((f) => f.name === name)!;
 const options = (fields: Field[], name: string) => (field(fields, name) as ChoiceField).options.map((o) => o.value);
@@ -136,6 +136,22 @@ describe("add or edit a person, in the design's two steps (AC-NAT-07, 10)", () =
   });
 
   it("leaves out what belongs to the whole household, not one person", () => {
-    for (const n of ["mealsWanted", "visitWindows", "cuisines", "spice", "weeklyBudgetInr"]) expect(all.some((f) => f.name === n)).toBe(false);
+    // spec 015: tastes are now asked per person; meals, visit windows and budget still belong to the household
+    for (const n of ["mealsWanted", "visitWindows", "weeklyBudgetInr"]) expect(all.some((f) => f.name === n)).toBe(false);
+  });
+});
+
+describe("design gaps: sex choices as boards 21 and 34 draw them (AC-GAP-03)", () => {
+  const sex = (fields: Field[]) => fields.find((f) => f.name === "sex") as ChoiceField;
+  const values = (fields: Field[]) => sex(fields).options.map((o) => o.value);
+  it("offers Prefer not to say only to the account holder", () => {
+    expect(values(stepSpec(1, { offerFlags: false }).fields)).toEqual(["female", "male", "other", "undisclosed"]);
+    expect(values(personSpec(1).fields)).toEqual(["female", "male", "other"]);
+  });
+  it("says how calories are worked out once Other or Prefer not to say is picked", () => {
+    expect(sex(withSexNote(stepSpec(1, { offerFlags: false }).fields, "female")).hint).toBe("Used only to work out your calorie needs.");
+    expect(sex(withSexNote(stepSpec(1, { offerFlags: false }).fields, "undisclosed")).hint).toContain("average of the female and male");
+    expect(sex(withSexNote(personSpec(1).fields, "other")).hint).toContain("average of the female and male");
+    expect(sex(withSexNote(personSpec(1).fields, undefined)).hint).toBeUndefined();
   });
 });

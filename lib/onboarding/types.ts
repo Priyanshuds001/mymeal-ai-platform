@@ -5,6 +5,8 @@ export type Relation = "self" | "spouse" | "child" | "parent" | "other";
 /** `healthy_growth` is for people under 18 and is planned as "maintain" (AC-ONB-17). */
 export type OnboardingGoal = "lose" | "maintain" | "gain" | "healthy_growth";
 export type Pace = "gentle" | "steady" | "faster";
+export type WorkType = "desk" | "on_feet" | "shift" | "home" | "not_working";
+export type ExerciseTime = "none" | "morning" | "afternoon" | "evening";
 export type VisitWindow = "morning" | "afternoon" | "evening" | "any";
 export type FastingRule =
   | { kind: "date"; onDate: string; type: FastingType; rockSalt?: boolean }
@@ -27,6 +29,13 @@ export interface MemberAnswers {
   goal?: OnboardingGoal;
   pace?: Pace;
   activity?: Activity;
+  /** Spec 015: saved and shown; the planner does not use these yet. */
+  workType?: WorkType;
+  exerciseTime?: ExerciseTime;
+  cuisines?: string[];
+  dislikes?: string[];
+  spice?: Spice;
+  mealsAtHome?: MealSlot[];
   diet?: Diet;
   allergiesDeclared?: boolean;
   allergies?: { allergen: string; severity: Severity }[];

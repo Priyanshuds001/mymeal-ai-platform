@@ -1,8 +1,9 @@
+import { validateFasting } from "./fasting";
 import type { Activity, Diet, FastingType, Sex } from "../domain/types";
 import type { MealSlot, OilLevel, Spice } from "../ai/types";
 import { classifyAllergy } from "./allergens";
 import { classifyCondition } from "./conditions";
-import type { HouseholdAnswers, FastingRule, MemberAnswers, OnboardingGoal, Pace, Relation, VisitWindow } from "./types";
+import type { HouseholdAnswers, FastingRule, MemberAnswers, OnboardingGoal, Pace, Relation, VisitWindow, ExerciseTime, WorkType } from "./types";
 
 /**
  * Turns what a customer submitted on a screen into the answers the rules check (spec 004, part 2).
@@ -17,7 +18,9 @@ export interface FormLike {
   has(name: string): boolean;
 }
 
-const SEXES: Sex[] = ["female", "male"];
+const SEXES: Sex[] = ["female", "male", "other", "undisclosed"];
+const WORK: WorkType[] = ["desk", "on_feet", "shift", "home", "not_working"];
+const EXERCISE: ExerciseTime[] = ["none", "morning", "afternoon", "evening"];
 const GOALS: OnboardingGoal[] = ["lose", "maintain", "gain", "healthy_growth"];
 const PACES: Pace[] = ["gentle", "steady", "faster"];
 const ACTIVITIES: Activity[] = ["sedentary", "light", "moderate", "active", "very_active"];
@@ -61,6 +64,10 @@ function parseFasting(f: FormLike): FastingRule[] {
   const mode = text(f, "fastMode");
   const type = oneOf(FAST_TYPES, text(f, "fastType")) ?? "upvas_food";
   const salt = checked(f, "rockSalt") ? { rockSalt: true } : {};
+  if (mode === "date") {
+    const real = (d: string) => validateFasting({ kind: "date", onDate: d, type }).ok;
+    return unique(list(f, "fastDates")).filter(real).map((onDate) => ({ kind: "date" as const, onDate, type, ...salt }));
+  }
   if (mode === "weekly") {
     const days = unique(list(f, "fastWeekdays").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6));
     return days.map((weekday) => ({ kind: "weekday" as const, weekday, type, ...salt }));
@@ -74,7 +81,7 @@ function parseFasting(f: FormLike): FastingRule[] {
 /** Step 2, your day (design screen 22). Activity and fasting belong to the person; meals and visits to the household. */
 export function parseDay(f: FormLike): { member: Partial<MemberAnswers>; household: Pick<HouseholdAnswers, "mealsWanted" | "visitWindows"> } {
   return {
-    member: defined({ activity: oneOf(ACTIVITIES, text(f, "activity")), fasting: parseFasting(f) }),
+    member: defined({ activity: oneOf(ACTIVITIES, text(f, "activity")), fasting: parseFasting(f), workType: oneOf(WORK, text(f, "workType")), exerciseTime: oneOf(EXERCISE, text(f, "exerciseTime")) }),
     household: {
       mealsWanted: unique(list(f, "mealsWanted").map((m) => oneOf(MEALS, m)).filter((m): m is MealSlot => m !== undefined)),
       visitWindows: unique(list(f, "visitWindows").map((w) => oneOf(WINDOWS, w)).filter((w): w is VisitWindow => w !== undefined)),
@@ -158,5 +165,13 @@ export function parsePerson(f: FormLike): { name: string; relation?: Relation; m
   }
   if (f.has("fastMode")) member.fasting = parseFasting(f);
   if (checked(f, "packedLunch")) member.packedLunch = true;
+  // the dislikes box is always sent with the tastes part, so its presence tells an emptied list from a form without these questions
+  if (f.has("dislikes")) {
+    member.cuisines = unique(list(f, "cuisines"));
+    member.dislikes = split(text(f, "dislikes"));
+    member.mealsAtHome = unique(list(f, "mealsAtHome").map((m) => oneOf(MEALS, m)).filter((m): m is MealSlot => m !== undefined));
+  }
+  const spice = oneOf(SPICES, text(f, "spice"));
+  if (spice) member.spice = spice;
   return { name: text(f, "name"), relation: oneOf(RELATIONS, text(f, "relation")), member, consent };
 }

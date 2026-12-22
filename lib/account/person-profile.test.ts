@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sexLabel } from "./profile";
 import type { HouseholdAnswers, MemberAnswers } from "../onboarding/types";
 import { buildPersonProfile } from "./person-profile";
 
@@ -43,5 +44,13 @@ describe("buildPersonProfile", () => {
 
   it("returns null for a person who is not in the household", () => {
     expect(buildPersonProfile(home([rohan]), "nobody", "2026-12-22")).toBeNull();
+  });
+});
+
+describe("design gaps (spec 015)", () => {
+  it("AC-GAP-03 reads undisclosed as Prefer not to say", () => {
+    expect(sexLabel("undisclosed")).toBe("Prefer not to say");
+    expect(sexLabel("female")).toBe("Female");
+    expect(sexLabel(undefined)).toBe("Not set");
   });
 });

@@ -11,6 +11,7 @@ import { makePlanOnServer } from "../../api";
 import { MealRow } from "../../meal-row";
 import { dayLabel, loadPlan, NO_PLAN, useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
+import { supabase } from "../../supabase";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
 
@@ -27,6 +28,8 @@ const rangeOf = (dates: string[]) => {
 
 const FAST_FOOD: Record<string, string> = { upvas_food: "upvas food only", fruits_milk: "fruits and milk only" };
 const FAST_DATE = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+
+const fastButton = { flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong };
 
 /** A round-cornered button with a small icon in front, as the design draws "Skip or pause" and "Fasting day". */
 function IconButton({ label, icon, onPress }: { label: string; icon: "pause" | "moon"; onPress: () => void }) {
@@ -73,6 +76,19 @@ export default function Plan() {
       const r = await data.ctx.actions.skip(data.ctx.planId, key);
       if (!r.ok) return { kind: "error", text: planWords(r.error) };
       return { kind: "notice", text: "Meal skipped. Your cook has been told." };
+    });
+
+  // removing a weekly fast also removes the rule, so the first press only asks
+  const [removing, setRemoving] = useState<number | null>(null);
+  const removeFasts = (n: number, members: string[]) =>
+    run(async () => {
+      setRemoving(null);
+      if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
+      for (const member of members) {
+        const r = await supabase.rpc("remove_fast_day", { p_plan: data.ctx.planId, p_member: member, p_day: n });
+        if (r.error) return { kind: "error", text: r.error.code === "23514" ? "It is past the cut-off for that day, so the fast stays." : "We could not remove that fasting day. Please try again." };
+      }
+      return { kind: "notice", text: "Fasting day removed and your cook told. The dishes were not replanned: use Swap if you want different food that day." };
     });
 
   const view = data?.view ?? null;
@@ -157,10 +173,15 @@ export default function Plan() {
               ))}
             </View>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Edit fasting days" onPress={() => router.push("/fasting")}
-            style={{ minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
-            <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>Edit</Text>
-          </Pressable>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Edit fasting days" onPress={() => router.push("/fasting")} style={fastButton}>
+              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>Edit</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={busy} style={fastButton}
+              onPress={() => (removing === day.day ? void removeFasts(day.day, fasts.map((f) => f.memberId)) : setRemoving(day.day))}>
+              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{removing === day.day ? "Tap again to remove" : "Remove fasting day"}</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
       {day && !totals ? <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginTop: 16 }}>{spoken(day.date)}</Text> : null}

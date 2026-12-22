@@ -59,7 +59,7 @@ const CUISINES = ["North Indian", "South Indian", "Gujarati", "Maharashtrian", "
 const EQUIPMENT = ["Gas stove", "Pressure cooker", "Mixer", "Microwave", "Oven", "Air fryer"];
 
 const about: Field[] = [
-  { kind: "radio", name: "sex", legend: "Sex used for calorie calculation", hint: "Used only to work out your calorie needs.", options: [{ value: "female", label: "Female" }, { value: "male", label: "Male" }] },
+  { kind: "radio", name: "sex", legend: "Sex used for calorie calculation", hint: "Used only to work out your calorie needs.", options: [{ value: "female", label: "Female" }, { value: "male", label: "Male" }, { value: "other", label: "Other" }, { value: "undisclosed", label: "Prefer not to say" }] },
   { kind: "number", name: "ageYears", label: "Age", unit: "years" },
   { kind: "number", name: "heightCm", label: "Height", unit: "cm" },
   { kind: "number", name: "weightKg", label: "Weight", unit: "kg" },
@@ -87,6 +87,8 @@ const about: Field[] = [
 
 const day: Field[] = [
   { kind: "radio", name: "activity", legend: "How active are you", options: ACTIVITY },
+  { kind: "radio", name: "workType", legend: "Your work", options: [{ value: "desk", label: "Desk job" }, { value: "on_feet", label: "On my feet" }, { value: "shift", label: "Shift work" }, { value: "home", label: "Work from home" }, { value: "not_working", label: "Not working" }] },
+  { kind: "radio", name: "exerciseTime", legend: "When do you exercise", options: [{ value: "none", label: "I do not" }, { value: "morning", label: "Morning" }, { value: "afternoon", label: "Afternoon" }, { value: "evening", label: "Evening" }] },
   {
     kind: "radio",
     name: "fastMode",
@@ -191,7 +193,8 @@ const without = (fields: Field[], ...names: string[]) => fields.filter((f) => !n
 const them = (f: Field): Field => {
   // board 34: the legend is plain "Goal" and "Stay where I am" reads "Stay where they are"; the sex question has no calorie hint
   if (f.name === "goal" && "legend" in f && "options" in f) return { ...f, legend: "Goal", options: f.options.map((o) => (o.value === "maintain" ? { ...o, label: "Stay where they are" } : o)) };
-  if (f.name === "sex" && "legend" in f) return { ...f, legend: "Sex", hint: undefined };
+  if (f.name === "sex" && "legend" in f) // board 34 draws three choices for another person
+  return { ...f, legend: "Sex", hint: undefined, options: (f as ChoiceField).options.filter((o) => o.value !== "undisclosed") };
   if (f.name === "fastMode" && "legend" in f) return { ...f, legend: "Do they fast" };
   if (f.name === "fastType" && "legend" in f) return { ...f, legend: "What they eat that day" };
   return f;
@@ -219,9 +222,20 @@ export function personSpec(part: 1 | 2): PersonSpec {
     submitLabel: "Save person",
     fields: [
       ...without(food(true), "consent"),
+      { kind: "checkbox", name: "cuisines", legend: "Cuisines they like", options: opts(CUISINES) },
+      { kind: "text", name: "dislikes", label: "Foods they dislike", hint: "Separate with commas.", optional: true },
+      { kind: "radio", name: "spice", legend: "Spice", options: [{ value: "mild", label: "Mild" }, { value: "medium", label: "Medium" }, { value: "hot", label: "Hot" }] },
+      { kind: "checkbox", name: "mealsAtHome", legend: "Meals eaten at home", options: [{ value: "breakfast", label: "Breakfast" }, { value: "lunch", label: "Lunch" }, { value: "snack", label: "Snack" }, { value: "dinner", label: "Dinner" }] },
       { kind: "check", name: "packedLunch", label: "Packed lunch on school or work days", hint: "We plan a tiffin for them." },
       ...pick(day, "fastMode", "fastWeekdays", "festivals", "fastType", "rockSalt").map(them),
       { kind: "check", name: "consent", label: "Use their health data to plan meals", hint: "You are agreeing for this person. You can export or delete their data any time." },
     ],
   };
+}
+
+/** Adds how calories are worked out under the sex choices once it matters (AC-GAP-03). */
+export function withSexNote(fields: Field[], picked: string | undefined): Field[] {
+  if (picked !== "other" && picked !== "undisclosed") return fields;
+  return fields.map((f) =>
+    f.name === "sex" && f.kind === "radio" ? { ...f, hint: [f.hint, "We use the average of the female and male calorie formulas."].filter(Boolean).join(" ") } : f);
 }

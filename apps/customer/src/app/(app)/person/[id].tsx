@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
-import { personSpec } from "@core/onboarding/form-spec";
+import { personSpec, withSexNote } from "@core/onboarding/form-spec";
 import { loadPerson, partOfErrors, runPerson } from "@core/onboarding/person-flow";
 import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
@@ -80,7 +80,7 @@ export default function PersonScreen() {
       back={part === 2 ? { href: `/person/${memberId ?? "new"}`, label: "the first step" } : back}
     >
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
-      <FieldList fields={fields} values={values} errors={errors} onChange={set} />
+      <FieldList fields={withSexNote(fields, values.sex?.[0])} values={values} errors={errors} onChange={set} />
       {part === 1 ? (
         <Button label="Next" onPress={() => setPart(2)} />
       ) : (

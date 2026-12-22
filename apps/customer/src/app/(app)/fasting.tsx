@@ -5,7 +5,8 @@ import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { loadStep, runStep } from "@core/onboarding/step-flow";
 import { loadPerson, runPerson } from "@core/onboarding/person-flow";
 import type { Values } from "@core/onboarding/values";
-import { fastingSummary, nextFastDate } from "@core/account/fasting";
+import { fastingSummary, nextFastDate, upcomingFastDates } from "@core/account/fasting";
+import { Calendar } from "../../calendar";
 import { Button, Chip, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { supabase } from "../../supabase";
@@ -27,16 +28,21 @@ async function loadWho() {
   const h = await ctx.submit.answers(ctx.householdId);
   if (!h) throw new Error("no_household");
   const people: Who[] = h.members.map((m) => ({ id: m.id, name: m.name, holder: m.isAccountHolder }));
-  return { people, today: ctx.today(), summaries: Object.fromEntries(h.members.map((m) => [m.id, m.fasting ?? []])) };
+  const today = ctx.today();
+  // "Next upcoming date" takes the next festival day our team has put in the fasting calendar
+  const cal = await supabase.from("fasting_calendar").select("on_date,festival").gte("on_date", today).order("on_date").limit(1);
+  const upcoming = (cal.data?.[0] as { on_date: string; festival: string } | undefined) ?? null;
+  return { people, upcoming, today, summaries: Object.fromEntries(h.members.map((m) => [m.id, m.fasting ?? []])) };
 }
 
 /** What one person's rules say, in a line, for the "Fasting days in your household" list. */
-function lineFor(rules: { kind: string; weekday?: number; festival?: string; type: string }[]): string {
+function lineFor(rules: { kind: string; weekday?: number; festival?: string; onDate?: string; type: string }[]): string {
   const days = rules.filter((r) => r.kind === "weekday").map((r) => r.weekday ?? 0);
   const fests = rules.filter((r) => r.kind === "festival").map((r) => r.festival ?? "");
   if (!rules.length) return "Does not fast";
   const food = rules[0].type === "upvas_food" ? "upvas food only" : "fruits and milk only";
-  const when = days.length ? fastingSummary("weekly", days) : `On ${fests.join(", ")}`;
+  const dates = rules.filter((r) => r.kind === "date").map((r) => NEXT_FAST.format(new Date(`${r.onDate}T00:00:00Z`)));
+  const when = days.length ? fastingSummary("weekly", days) : fests.length ? `On ${fests.join(", ")}` : `On ${dates.join(", ")}`;
   return `${when} · ${food}`;
 }
 
@@ -78,7 +84,9 @@ export default function Fasting() {
   const mode = first("fastMode") || "none";
   const days = (values?.fastWeekdays ?? []).map(Number);
   const name = current?.name.split(" ")[0] ?? "";
-  const next = data && mode === "weekly" ? nextFastDate(data.today, days) : null;
+  const picks = values?.fastDates ?? [];
+  const upcoming = data?.upcoming ?? null;
+  const next = data && mode === "weekly" ? nextFastDate(data.today, days) : mode === "date" ? [...picks].sort().find((d) => d >= (data?.today ?? "")) ?? null : null;
   const nextLabel = next ? NEXT_FAST.format(new Date(`${next}T00:00:00Z`)) : null;
 
   async function save() {
@@ -134,12 +142,29 @@ export default function Fasting() {
               {mode !== "none" ? (
                 <>
                   {label(`WHEN DOES ${name.toUpperCase()} FAST`)}
-                  <View style={{ flexDirection: "row", gap: 8 }}>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                    <Chip label="Pick a date" on={mode === "date"} onPress={() => set("fastMode", ["date"])} />
+                    <Chip label="Next upcoming date" on={false} disabled={!upcoming}
+                      accessibilityLabel={upcoming ? `Next upcoming date, ${upcoming.festival}` : "Next upcoming date, none in the fasting calendar yet"}
+                      onPress={() => { if (!upcoming) return; set("fastDates", [upcoming.on_date]); set("fastMode", ["date"]); }} />
                     <Chip label="Every week" on={mode === "weekly"} onPress={() => set("fastMode", ["weekly"])} />
                     <Chip label="On festivals" on={mode === "festival"} onPress={() => set("fastMode", ["festival"])} />
                   </View>
 
-                  {mode === "weekly" ? (
+                  {(mode === "weekly" || mode === "date") && data ? (
+                    <Calendar start={next ?? data.today} range={{ start: "", end: "" }} min={data.today} today={data.today}
+                      marked={mode === "date" ? picks : upcomingFastDates(data.today, days, 6)}
+                      onPick={(d) => {
+                        if (mode === "date") return set("fastDates", picks.includes(d) ? picks.filter((x) => x !== d) : [...picks, d].sort());
+                        set("fastDates", [d]);
+                        set("fastMode", ["date"]);
+                      }} />
+                  ) : null}
+                  {mode === "date" ? (
+                    <Text style={{ fontSize: 13, color: colors.muted, marginTop: 10 }}>
+                      {nextLabel ? <>Next fast: <Text style={{ fontWeight: "800", color: colors.text }}>{nextLabel}</Text></> : "Tap the days to fast on."}
+                    </Text>
+                  ) : mode === "weekly" ? (
                     <>
                       {label("WHICH DAY")}
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

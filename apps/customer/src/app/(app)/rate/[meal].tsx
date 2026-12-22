@@ -19,9 +19,22 @@ async function loadRating(mealId: string) {
   const meal = day.meals.find((m) => m.mealId === mealId) ?? null;
   const cookR = await supabase.rpc("my_cook");
   const cookName = ((cookR.data as { cook_name: string | null }[] | null) ?? [])[0]?.cook_name ?? null;
-  const mine = await supabase.from("meal_ratings").select("taste,quantity,tags,comment").eq("meal_id", mealId).limit(1).maybeSingle();
+  const mine = await supabase.from("meal_ratings").select("taste,quantity,tags,comment,cook_stars").eq("meal_id", mealId).limit(1).maybeSingle();
   if (mine.error) throw new Error("rating_unavailable");
-  return { meal, cookName, existing: mine.data as { taste: number; quantity: Quantity; tags: CookTag[]; comment: string | null } | null };
+  return { meal, cookName, existing: mine.data as { taste: number; quantity: Quantity; tags: CookTag[]; comment: string | null; cook_stars: number | null } | null };
+}
+
+function Stars({ label, value, onPick }: { label: string; value: number; onPick: (n: number) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={`${label}, 1 to 5 stars`} style={{ flexDirection: "row", gap: 6 }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${label}: ${n} ${n === 1 ? "star" : "stars"}`} accessibilityState={{ checked: value === n }} hitSlop={4} onPress={() => onPick(n)}
+          style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="star" size={30} color={n <= value ? "#F5A623" : "#B9BDD1"} fill={n <= value ? "#F5A623" : "none"} />
+        </Pressable>
+      ))}
+    </View>
+  );
 }
 
 /** The design's "Rate your meal" board (AC-EAT-09 to 12): taste stars, quantity, the cook's tags, a comment. Rating does not need a confirmation. */
@@ -34,6 +47,7 @@ export default function Rate() {
   const [quantity, setQuantity] = useState<Quantity | null>(null);
   const [tags, setTags] = useState<CookTag[]>([]);
   const [comment, setComment] = useState("");
+  const [cookStars, setCookStars] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<{ report: boolean } | null>(null);
@@ -47,17 +61,18 @@ export default function Rate() {
     setQuantity(data.existing.quantity);
     setTags(data.existing.tags);
     setComment(data.existing.comment ?? "");
+    setCookStars(data.existing.cook_stars);
   }, [data]);
 
   async function send() {
     if (busy || inFlight.current) return;
-    const v = validateRating({ taste, quantity, tags, comment });
+    const v = validateRating({ taste, quantity, tags, comment, cookStars });
     if (!v.ok) return setProblem(v.error);
     inFlight.current = true;
     setBusy(true);
     setProblem(null);
     try {
-      const r = await supabase.rpc("rate_meal", { p_meal: mealId, p_taste: v.rating.taste, p_quantity: v.rating.quantity, p_tags: v.rating.tags, p_comment: v.rating.comment || null });
+      const r = await supabase.rpc("rate_meal", { p_meal: mealId, p_taste: v.rating.taste, p_quantity: v.rating.quantity, p_tags: v.rating.tags, p_comment: v.rating.comment || null, p_cook_stars: v.rating.cookStars });
       if (r.error) {
         console.warn("rate_meal failed", r.error.code);
         setProblem(r.error.code === "23514" ? "This can no longer be changed here. Ask support if it is wrong." : "We could not save that. Nothing was changed. Please try again.");
@@ -104,14 +119,7 @@ export default function Rate() {
 
           <View style={box}>
             {title("Taste")}
-            <View accessibilityRole="radiogroup" accessibilityLabel="Taste, 1 to 5 stars" style={{ flexDirection: "row", gap: 6 }}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${n} ${n === 1 ? "star" : "stars"}`} accessibilityState={{ checked: taste === n }} hitSlop={4} onPress={() => setTaste(n)}
-                  style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
-                  <Icon name="star" size={30} color={n <= taste ? "#F5A623" : "#B9BDD1"} fill={n <= taste ? "#F5A623" : "none"} />
-                </Pressable>
-              ))}
-            </View>
+            <Stars label="Taste" value={taste} onPick={setTaste} />
           </View>
 
           <View style={box}>
@@ -128,6 +136,7 @@ export default function Rate() {
               </View>
               <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{cookFirst ? `Your cook, ${cookFirst}` : "Your cook"}</Text>
             </View>
+            <View style={{ marginBottom: 10 }}><Stars label="Your cook" value={cookStars ?? 0} onPick={setCookStars} /></View>
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
               {COOK_TAGS.map((t) => <Chip key={t} label={TAG_LABEL[t]} on={tags.includes(t)} onPress={() => setTags((v) => (v.includes(t) ? v.filter((y) => y !== t) : [...v, t]))} />)}
             </View>

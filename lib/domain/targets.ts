@@ -36,11 +36,12 @@ export function isMedicallyFlagged(p: Person): boolean {
 }
 
 export function calculateTargets(p: Person): Targets {
-  const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.ageYears + (p.sex === "male" ? 5 : -161);
+  const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.ageYears + (p.sex === "male" ? 5 : p.sex === "female" ? -161 : (5 - 161) / 2);
   const tdee = bmr * ACTIVITY[p.activity];
   const daily = (p.paceKgPerWeek * CONFIG.kcalPerKg) / 7;
   let kcal = p.goal === "lose" ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
-  const floor = CONFIG.minKcal[p.sex];
+  // when the sex is not known the higher minimum applies: eating too little is the risk to avoid
+  const floor = p.sex === "female" ? CONFIG.minKcal.female : CONFIG.minKcal.male;
   const flooredAtMinimum = kcal < floor;
   if (flooredAtMinimum) kcal = floor;
 

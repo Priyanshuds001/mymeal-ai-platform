@@ -11,7 +11,7 @@ const done = (errors: Record<string, string>): StepResult => (Object.keys(errors
 /** Step 1, about you (AC-ONB-01, 02, 16, 17). */
 export function validateStep1(m: MemberAnswers, today: string): StepResult {
   const e: Record<string, string> = {};
-  if (m.sex !== "female" && m.sex !== "male") e.sex = "Choose the sex used for calorie calculation";
+  if (!["female", "male", "other", "undisclosed"].includes(m.sex ?? "")) e.sex = "Choose the sex used for calorie calculation";
   const age = ageOf(m, today);
   if (age === null) e.age = "Enter a valid date of birth or age";
   else if (m.isAccountHolder && age < ADULT_AGE) e.age = "The account holder must be 18 or older";

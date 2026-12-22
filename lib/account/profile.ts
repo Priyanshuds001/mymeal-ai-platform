@@ -22,6 +22,7 @@ export const words = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.
 export const title = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 export const own = (map: Record<string, string>, k: string) => (Object.hasOwn(map, k) ? map[k] : words(k));
 const NOT_SET = "Not set";
+export const sexLabel = (s: string | undefined) => (s === "undisclosed" ? "Prefer not to say" : s ? words(s) : NOT_SET);
 export const list = (items: string[] | undefined, none = NOT_SET) => (items && items.length ? items.join(", ") : none);
 
 /**
@@ -40,7 +41,7 @@ export function buildProfile(h: HouseholdAnswers, today: string): ProfileView {
   return {
     body: [
       { label: "Age", value: age === null ? NOT_SET : `${age} years` },
-      { label: "Sex", value: m?.sex ? words(m.sex) : NOT_SET },
+      { label: "Sex", value: sexLabel(m?.sex) },
       { label: "Activity", value: m?.activity ? own(ACTIVITY, m.activity) : NOT_SET },
       { label: "Height", value: m?.heightCm ? `${m.heightCm} cm` : NOT_SET },
       { label: "Weight", value: m?.weightKg ? `${m.weightKg} kg` : NOT_SET },

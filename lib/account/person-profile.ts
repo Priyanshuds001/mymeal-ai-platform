@@ -1,7 +1,7 @@
 import { buildHouseholdView } from "../onboarding/household-view";
 import { ageOf } from "../onboarding/member";
 import type { HouseholdAnswers } from "../onboarding/types";
-import { ACTIVITY, CONDITION, DIET, GOAL, list, own, title, words } from "./profile";
+import { ACTIVITY, CONDITION, DIET, GOAL, list, own, title, words, sexLabel } from "./profile";
 import { nextFastDate } from "./fasting";
 
 /** One person's page, as the design's "Person profile" board draws it (AC-NAT-07). Every row is already in plain words. */
@@ -70,7 +70,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
     checkNote: row?.dietitianCheck ? "Plan has extra checks" : null,
     canRemove: row?.canRemove ?? false,
     body: [
-      { label: "Sex", value: m.sex ? words(m.sex) : NOT_SET },
+      { label: "Sex", value: sexLabel(m.sex) },
       { label: "Height", value: m.heightCm ? `${m.heightCm} cm` : NOT_SET },
       { label: "Weight", value: m.weightKg ? `${m.weightKg} kg` : NOT_SET },
       { label: "Target weight", value: m.targetWeightKg ? `${m.targetWeightKg} kg` : NOT_SET },
@@ -81,13 +81,13 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
     food,
     showsHealth: shown && (conditions.length > 0 || (m.medicines?.length ?? 0) > 0),
     tastes: [
-      { label: "Cuisines", value: list(h.cuisines.map(title)) },
-      { label: "Dislikes", value: list(h.dislikes) },
-      { label: "Spice and oil", value: h.spice && h.oil ? `${words(h.spice)} · ${h.oil} oil` : NOT_SET },
+      { label: "Cuisines", value: list((m.cuisines ?? h.cuisines).map(title)) },
+      { label: "Dislikes", value: list(m.dislikes ?? h.dislikes) },
+      { label: "Spice and oil", value: (m.spice ?? h.spice) && h.oil ? `${words((m.spice ?? h.spice)!)} · ${h.oil} oil` : NOT_SET },
     ],
     meals: SLOTS.map((s) => ({
       label: words(s),
-      value: !h.mealsWanted.includes(s) ? "No" : s === "lunch" && m.packedLunch ? "Packed tiffin on weekdays" : "Yes",
+      value: !(m.mealsAtHome ?? h.mealsWanted).includes(s) ? "No" : s === "lunch" && m.packedLunch ? "Packed tiffin on weekdays" : "Yes",
     })),
     fasting,
   };
