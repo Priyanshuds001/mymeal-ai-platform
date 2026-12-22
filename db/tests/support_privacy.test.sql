@@ -73,9 +73,10 @@ BEGIN
   r := pg_temp.val_as(cust1, 'select count(*)::text from mymeal.complaints');
   IF r <> '0' THEN RAISE EXCEPTION 'FAIL AC-ACC-23 a customer read the complaints table directly (%)', r; END IF;  n := n + 1;
 
-  -- the cap: five open complaints at most (three are open now: portion, rash, allergy)
-  PERFORM pg_temp.val_as(cust1, format('select mymeal.raise_complaint(%L, %L, %L, %L)::text', h1, 'other', NULL, 'Another problem to report one'));
-  PERFORM pg_temp.val_as(cust1, format('select mymeal.raise_complaint(%L, %L, %L, %L)::text', h1, 'other', NULL, 'Another problem to report two'));
+  -- the cap: five open complaints at most; safety reports do not count, and only the portion one is open besides them
+  FOR c IN 2..5 LOOP
+    PERFORM pg_temp.val_as(cust1, format('select mymeal.raise_complaint(%L, %L, %L, %L)::text', h1, 'other', NULL, 'Another problem to report ' || c));
+  END LOOP;
   t := pg_temp.as_user(cust1, format('select mymeal.raise_complaint(%L, %L, %L, %L)', h1, 'other', NULL, 'Another problem to report three'));
   IF t <> '23514' THEN RAISE EXCEPTION 'FAIL AC-ACC-20 more than five open complaints were accepted (%)', t; END IF;  n := n + 1;
 

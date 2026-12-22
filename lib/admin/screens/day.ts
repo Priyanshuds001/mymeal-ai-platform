@@ -15,6 +15,7 @@ const PAGES = [
   ["/admin/leave", "assign_cooks"],
   ["/admin/payouts", "assign_cooks"],
   ["/admin/changes", "assign_cooks"],
+  ["/admin/visit-notes", "assign_cooks"],
   ["/admin/customers", "view_customers"],
   ["/admin/unavailable", "whatsapp"],
   ["/admin/team", "manage_team"],

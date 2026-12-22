@@ -403,8 +403,8 @@ BEGIN
   BEGIN UPDATE mymeal.health_profiles SET height_cm = 5000 WHERE id = p1;
   EXCEPTION WHEN check_violation THEN denied := true; END;
   IF NOT denied THEN RAISE EXCEPTION 'FAIL AC-ONB-01 absurd height accepted'; END IF; n := n + 1;
-  INSERT INTO mymeal.consent_records (household_id, profile_id, action, version, created_at) VALUES (h1, pc, 'given', 'v0', timestamptz '2000-01-01');
-  SELECT count(*) INTO c FROM mymeal.consent_records WHERE profile_id = pc AND created_at = now();
+  INSERT INTO mymeal.consent_records (household_id, profile_id, action, version, created_at) VALUES (h1, pc, 'given', 'v-time', timestamptz '2000-01-01');
+  SELECT count(*) INTO c FROM mymeal.consent_records WHERE profile_id = pc AND version = 'v-time' AND created_at = now();
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-ONB-09 consent time is client-controlled'; END IF; n := n + 1;
 
   RAISE EXCEPTION 'PASSED % assertions', n;

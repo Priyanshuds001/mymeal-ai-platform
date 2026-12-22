@@ -9,6 +9,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ComplaintsScreen, OverviewScreen, PlansScreen, SafetyScreen, TodayScreen, type Need } from "@/components/admin/day-screens";
 import { ChangesScreen, LeaveScreen, PayoutsScreen } from "@/components/admin/work-screens";
+import { VisitNotesScreen, type VisitNote } from "@/components/admin/visit-notes-screen";
 import { SettingsScreen, type SettingsData } from "@/components/admin/settings-screen";
 import { AiScreen, type AiConfig } from "@/components/admin/ai-screen";
 import { AnalyticsScreen } from "@/components/admin/analytics-screen";
@@ -32,7 +33,7 @@ import { saveAiConfig, saveArea, savePrices, saveSettings } from "../settings-ac
 import { changeRole, inviteStaff, setStaffActive } from "../customer-actions";
 import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
-const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics", settings: "Settings", "ai-config": "AI configuration" };
+const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", "visit-notes": "Visit notes", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics", settings: "Settings", "ai-config": "AI configuration" };
 type Params = Promise<{ screen: string }>;
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
@@ -62,6 +63,7 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
     : screen === "leave" ? await leave(s)
     : screen === "payouts" ? await payouts(s, one(q.week))
     : screen === "changes" ? await changes(s)
+    : screen === "visit-notes" ? await visitNotes(s, one(q.days) === "30" ? 30 : 7)
     : screen === "customers" ? await customers(s)
     : screen === "unavailable" ? await unavailable(s)
     : screen === "team" ? await team(s)
@@ -332,6 +334,11 @@ async function payouts(s: Session, asked: string) {
       act={{ record: recordPayout, recordAll: recordAllPayouts, paid: markPaid, rate: setPayRate }}
     />
   );
+}
+
+async function visitNotes(s: Session, days: 7 | 30) {
+  const list = await read<(Omit<VisitNote, "home" | "when"> & { code: string; home: string; date: string; slot: string })[]>(s, "admin_visit_notes", { p_days: days });
+  return <VisitNotesScreen days={days} rows={list.map((r) => ({ ...r, home: `#${r.code} ${r.home}`, when: `${capital(r.slot)} · ${dayMonth(r.date)}` }))} />;
 }
 
 async function changes(s: Session) {

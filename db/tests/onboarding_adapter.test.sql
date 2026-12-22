@@ -106,15 +106,15 @@ BEGIN
   IF v <> 2 OR NOT mymeal.has_consent(kid) OR (SELECT goal FROM mymeal.health_profiles WHERE id = kid) <> 'healthy_growth' THEN RAISE EXCEPTION 'FAIL AC-ONB-35 second person'; END IF; n := n + 1;
 
   SELECT id INTO allergy FROM mymeal.allergies WHERE profile_id = holder AND allergen = 'jackfruit';
-  UPDATE mymeal.allergies SET allergen = 'latex', confirmed = true WHERE id = allergy;   -- what admin_map_allergy does
-  -- the screen now sees "latex" as an ordinary allergy and sends it back as one
-  doc := jsonb_set(doc, '{members,0,allergies}', '[{"allergen":"peanut","severity":"severe"},{"allergen":"latex","severity":"moderate"}]');
+  UPDATE mymeal.allergies SET allergen = 'gluten', confirmed = true WHERE id = allergy;   -- what admin_map_allergy does
+  -- the screen now sees "gluten" as an ordinary allergy and sends it back as one
+  doc := jsonb_set(doc, '{members,0,allergies}', '[{"allergen":"peanut","severity":"severe"},{"allergen":"gluten","severity":"moderate"}]');
   doc := jsonb_set(doc, '{members,0,typedAllergies}', '[]');
   PERFORM set_config('request.jwt.claims', json_build_object('sub', cust1, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   v := mymeal.save_household_answers(h1, 2, doc, '[]', '[]');
   RESET ROLE;
-  SELECT count(*) INTO c FROM mymeal.allergies WHERE profile_id = holder AND allergen = 'latex';
+  SELECT count(*) INTO c FROM mymeal.allergies WHERE profile_id = holder AND allergen = 'gluten';
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-ONB-13 an admin''s mapped allergy was duplicated or lost (% rows)', c; END IF; n := n + 1;
   IF (SELECT typed AND confirmed FROM mymeal.allergies WHERE id = allergy) IS NOT TRUE THEN RAISE EXCEPTION 'FAIL AC-ONB-13 the mapping was undone'; END IF; n := n + 1;
 

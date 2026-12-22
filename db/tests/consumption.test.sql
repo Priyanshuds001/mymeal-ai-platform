@@ -124,7 +124,9 @@ BEGIN
   t := pg_temp.as_user(cust2, format('insert into mymeal.meal_status_events (meal_id, status, actor_id) values (%L, %L, %L)', mnew, 'served', cust2));
   IF t <> '42501' THEN RAISE EXCEPTION 'FAIL AC-EAT-01 another household recorded a served event (%)', t; END IF;  n := n + 1;
   t := pg_temp.as_user(ck1, format('insert into mymeal.meal_status_events (meal_id, status, actor_id, created_at) values (%L, %L, %L, now() - interval ''10 days'')', mnew, 'served', ck1));
-  IF t <> 'ok' THEN RAISE EXCEPTION 'FAIL AC-EAT-01 the assigned cook could not record served (%)', t; END IF;  n := n + 1;
+  IF t <> '42501' THEN RAISE EXCEPTION 'FAIL AC-EAT-01 the cook wrote a served event directly (%)', t; END IF;  n := n + 1;   -- 0067: through the cook functions only
+  -- whoever writes it, the database sets the time
+  INSERT INTO mymeal.meal_status_events (meal_id, status, actor_id, created_at) VALUES (mnew, 'served', ck1, now() - interval '10 days');
   SELECT count(*) INTO c FROM mymeal.meal_status_events WHERE meal_id = mnew AND status = 'served' AND created_at > now() - interval '1 minute';
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-EAT-06 the event time was chosen by the caller (%)', c; END IF;  n := n + 1;
 

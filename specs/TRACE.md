@@ -660,3 +660,11 @@ Not tried on a real phone, including closing and reopening with no signal.
 | AC-ACC-10, AC-ADM-17 | `db/migrations/0074_change_and_approval.sql`: an approved change marks the home for a new cook | `db/tests/change_and_approval.test.sql` (5) |
 | AC-COOK-06 | No change: the account is made by `promote_cook_applicant`; `0075` undoes the part of `0074` that did it on approval | same file, and `admin_cook_work.test.sql` (21) |
 | Visit "Contact via support" | `apps/cook/src/app/visit/[id].tsx` opens `help.tsx` with the home chosen | not tried in the app |
+
+## Spec 025 admin visit notes, and database tests on a local copy
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-VN-01 to 06 | `db/migrations/0077_admin_visit_notes.sql`, `components/admin/visit-notes-screen.tsx`, `/admin/visit-notes` | `db/tests/admin_visit_notes.test.sql` (7), `components/admin/screens.test.tsx`, `lib/admin/screens/day.test.ts` |
+| AC-AUTH-27, AC-PAN-02 | `db/migrations/0076_active_only_and_stock_time.sql` | `db/tests/auth.test.sql`, `db/tests/grocery_family.test.sql` |
+| All database tests | `db/tools/run_tests.sh` builds a throwaway Postgres from the migrations (`db/tools/supabase_shim.sql` stands in for Supabase) | 47 of 47 files |

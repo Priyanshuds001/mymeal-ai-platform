@@ -8,10 +8,23 @@ import { AddCookScreen, DirectoryScreen, ProfileScreen } from "./cooks-screens";
 import { ScheduleScreen } from "./schedule-screen";
 import { Shell } from "./shell";
 import { VerificationScreen } from "./verification-screen";
+import { VisitNotesScreen } from "./visit-notes-screen";
 
 const noop = async () => ({});
 const html = (node: React.ReactElement) => renderToStaticMarkup(node).replace(/<!-- -->/g, "");
 const has = (markup: string, ...words: string[]) => words.forEach((w) => expect(markup).toContain(w));
+
+describe("spec 025 visit notes", () => {
+  it("AC-VN-02, 03 lists unchecked dishes and leftovers with who they belong to", () => {
+    const out = html(<VisitNotesScreen days={7} rows={[{ id: "1", home: "#H-1 Rao", cook: "Sunita", when: "Lunch · 22 Dec", unchecked: ["Kheer"], leftovers: [{ dish: "Dal", portion: 0.5, person: "Asha" }, { dish: "Rice", portion: 1, person: null }] }]} />);
+    has(out, "Visit notes", "#H-1 Rao", "Sunita", "Lunch · 22 Dec", "Kheer", "Dal · 0.5 portion · Asha", "Rice · 1 portion · Not sure", "Last 30 days");
+    expect(out).not.toContain("<button");
+  });
+
+  it("AC-VN-06 says when there is nothing", () => {
+    has(html(<VisitNotesScreen days={30} rows={[]} />), "No unchecked dishes or leftovers in the last 30 days.");
+  });
+});
 
 describe("admin screens match the design boards", () => {
   it("the side menu lists every section and marks the open one", () => {

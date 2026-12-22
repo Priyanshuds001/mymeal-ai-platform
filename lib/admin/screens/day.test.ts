@@ -35,6 +35,13 @@ describe("AC-ADS-10 part B pages", () => {
   });
 });
 
+describe("AC-VN-01 visit notes", () => {
+  it("is for operations and the super admin only", () => {
+    for (const role of ["operations", "super_admin"]) expect(allowedPages(admin(role))).toContain("/admin/visit-notes");
+    for (const role of ["support", "ai_quality"]) expect(allowedPages(admin(role))).not.toContain("/admin/visit-notes");
+  });
+});
+
 describe("AC-ADM-22 today's visits", () => {
   it("has one visit per meal the home takes today, with and without a cook", () => {
     const v = todayVisits(data, "2026-12-22");

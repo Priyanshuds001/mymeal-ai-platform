@@ -182,6 +182,12 @@ BEGIN
   IF t <> 'ok' THEN RAISE EXCEPTION 'FAIL AC-FAM-04 the server could not send options (%)', t; END IF;  n := n + 1;
   t := pg_temp.as_user(cust1, format('select mymeal.send_menu_options(%L, ARRAY[%L, %L])', mdinner, 'a', 'b'));
   IF t <> '42501' THEN RAISE EXCEPTION 'FAIL AC-FAM-04 a customer sent menu options (%)', t; END IF;  n := n + 1;
+  -- choices close at 6 pm the day before, and each option carries a checked recipe (spec 023)
+  UPDATE mymeal.meals SET slot_date = today + 2 WHERE id = mdinner;
+  INSERT INTO mymeal.consent_records (household_id, profile_id, action, version, recorded_by) VALUES (h1, p1, 'given', 'v0', cust1);
+  INSERT INTO mymeal.meal_eaters (meal_id, profile_id, portion) VALUES (mdinner, p1, 1) ON CONFLICT DO NOTHING;
+  UPDATE mymeal.menu_options SET picks = (SELECT jsonb_agg(jsonb_build_object('name', o, 'recipeId', rc, 'portions', jsonb_build_object(p1::text, 1), 'checkedAt', clock_timestamp()))
+    FROM unnest(options) o) WHERE meal_id = mdinner;
   t := pg_temp.as_svc(format('select mymeal.family_choose(%L, %L, %L)', tok, mdinner, 'Pizza'));
   IF t <> '22023' THEN RAISE EXCEPTION 'FAIL AC-FAM-04 a dish that was not offered was accepted (%)', t; END IF;  n := n + 1;
   t := pg_temp.as_svc(format('select mymeal.family_choose(%L, %L, %L)', tok, mdinner, 'Dal palak and jeera rice'));
