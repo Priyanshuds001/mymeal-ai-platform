@@ -1,3 +1,4 @@
+import { reviewerMedicines } from "@/lib/domain/medicines";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -60,7 +61,7 @@ async function Screen({ params }: { params: Params }) {
               { label: "Diet", value: p.diet ? capital(p.diet.replace("_", " ")) : "–" },
               { label: "Conditions", value: listed([...p.conditions, ...(p.pregnant ? ["pregnant"] : []), ...(p.breastfeeding ? ["breastfeeding"] : [])]) },
               { label: "Allergies", value: listed(p.allergies) },
-              { label: "Medicines", value: listed(p.medicines) },
+              { label: "Medicines", value: reviewerMedicines(p.medicines) },
             ],
           })),
           meals: d.meals.map((m, i) => ({ key: `${m.date}-${m.meal}-${i}`, day: columnDay(m.date), meal: capital(m.meal), dish: m.dish ?? "–" })),

@@ -1,3 +1,4 @@
+import { MEDICINE_HINT } from "@/lib/domain/medicines";
 import { ALLERGEN_PICKS } from "@/lib/onboarding/allergens";
 import { CONDITION_PICKS } from "@/lib/onboarding/conditions";
 import { ChoiceGroup, CheckBox, TextArea, TextField, type FieldProps, type Option } from "./fields";
@@ -108,7 +109,7 @@ export function FoodFields({ values, errors, offerFlags }: FieldProps & { offerF
         ]}
       />
       <TextField {...p} name="conditionTyped" label="Another condition" hint="Separate with commas." optional />
-      <TextArea {...p} name="medicines" label="Medicines or supplements" hint="Separate with commas." optional />
+      <TextArea {...p} name="medicines" label="Medicines or supplements" hint={MEDICINE_HINT} optional />
     </>
   );
 }

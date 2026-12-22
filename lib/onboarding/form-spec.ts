@@ -1,3 +1,4 @@
+import { MEDICINE_HINT } from "../domain/medicines";
 import { ALLERGEN_PICKS } from "./allergens";
 import { CONDITION_PICKS } from "./conditions";
 
@@ -140,7 +141,7 @@ function food(offerFlags: boolean): Field[] {
       ],
     },
     { kind: "text", name: "conditionTyped", label: "Another condition", hint: "Separate with commas.", optional: true },
-    { kind: "textarea", name: "medicines", label: "Medicines or supplements", hint: "Separate with commas.", optional: true },
+    { kind: "textarea", name: "medicines", label: "Medicines or supplements", hint: MEDICINE_HINT, optional: true },
     { kind: "check", name: "consent", label: "Use my health data to plan meals", hint: "You can export or delete it any time. Unticking this stops planning until you tick it again." },
   ];
 }

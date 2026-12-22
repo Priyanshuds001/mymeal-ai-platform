@@ -28,7 +28,7 @@ const Fixed = ({ on, label }: { on: boolean; label: string }) => <input type="ch
 
 const RULES: [string, string, boolean][] = [
   ["Never include a listed allergen", "Applies to every person in the home", true],
-  ["Block medicine and food conflicts", "Not built yet: the medicine list is saved but no plan is checked against it", false],
+  ["Block medicine and food conflicts", "No signed list yet. Every plan with a medicine goes to a dietitian.", false],
   ["Extra safety checks for children and conditions", "A dietitian checks plans for children, pregnancy and listed conditions", true],
   ["Fasting day for a child", "A child's plan, fasting or not, goes to a dietitian first", true],
 ];

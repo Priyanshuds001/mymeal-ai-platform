@@ -507,3 +507,15 @@ Migration 0056 is applied; `medicine_review.test.sql` PASSED 16 (run with the mi
 PASSED 10 on 2026-12-22. It held no existing plan. A household save now marks a person's meals for a new check only when something other
 than their medicines changed. An approval does not give a confirmed week back if anything else about its people changed or a safety
 flag is open: a new plan is needed. Part B must count medicines as a health change again. Parts B and C are not built.
+
+## 019 part C, screen text that needs no signed list
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-MED-21 safety line never claims medicines were checked, and gives the advice | `lib/domain/medicines.test.ts` |
+| AC-MED-22 health form note | `lib/domain/medicines.test.ts` |
+| AC-MED-23 "not in our list: check by hand" (the other outcomes and marked meals wait for part B) | `lib/domain/medicines.test.ts` |
+| AC-MED-24 AI configuration row, off, no control | `components/admin/ai-screen.tsx`, browser |
+
+Browser, 2026-12-22: seen on a MOCK test account: the health form note, the plan held for review with Confirm week disabled, the advice on the weekly plan, and the AI configuration row. Not seen: the safety line of a passed plan and the advice on My plan (the plan is still held). The plan review label "not in our list: check by hand" was seen on the held plan. The board designs have no medicine note or
+advice line; the spec adds them.

@@ -11,7 +11,8 @@ import { holder, household as answers, TODAY } from "../onboarding/fixtures";
 import { buildHouseholdView } from "../onboarding/household-view";
 import { toHouseholdDraft } from "../onboarding/to-household-draft";
 import { basePerson } from "./fixtures";
-import { listedMedicines } from "./medicines";
+import { customerSafetyWords, listedMedicines, MEDICINE_ADVICE, MEDICINE_HINT, reviewerMedicines } from "./medicines";
+import { stepSpec } from "../onboarding/form-spec";
 import { requiresDietitianReview } from "./safety";
 import { sampleIngredients } from "./sample-ingredients";
 import { isMedicallyFlagged } from "./targets";
@@ -61,5 +62,33 @@ describe("AC-MED-06 a listed medicine is a medical flag (SAF-05)", () => {
   it("a cook's dish is not cleared for that person", () => {
     const profile = { id: "p1", name: "Asha", diet: "vegetarian" as const, conditions: [], unmapped_conditions: [], medicines: ["Some tablet"], pregnant: false, breastfeeding: false };
     expect(eatersFrom(TODAY, [profile], [], [], [])[0].needsReview).toBe(true);
+  });
+});
+
+describe("AC-MED-21 the safety line never claims medicines were checked", () => {
+  it("says what was checked and adds the advice for a person with a medicine", () => {
+    const w = customerSafetyWords([{ medicines: ["Some tablet"], allergies: [] }]);
+    expect(w.checked).toBe("Every dish was checked against your diet and allergies.");
+    expect(w.advice).toBe(MEDICINE_ADVICE);
+  });
+
+  it("keeps the allergen line, and gives no advice without a medicine", () => {
+    const w = customerSafetyWords([{ medicines: ["none"], allergies: [{ allergen: "tree_nut" }] }, { allergies: [{ allergen: "tree_nut" }] }]);
+    expect(w).toEqual({ checked: "No tree nut in any dish.", advice: null });
+    expect(customerSafetyWords([{ allergies: [] }]).checked).toBe("Every dish was checked against your health details.");
+  });
+});
+
+describe("AC-MED-23 what the reviewer sees", () => {
+  it("with no signed list every medicine is to be checked by hand", () => {
+    expect(reviewerMedicines(["Some tablet", "none", "Iron"])).toBe("Some tablet (not in our list: check by hand), Iron (not in our list: check by hand)");
+    expect(reviewerMedicines(["nil"])).toBe("None");
+  });
+});
+
+describe("AC-MED-22 the health form", () => {
+  it("says before saving that a dietitian will check", () => {
+    expect(MEDICINE_HINT).toBe("Separate with commas. A dietitian will check your plan before you can confirm it.");
+    expect(JSON.stringify([1, 2, 3, 4].map((n) => stepSpec(n as 1, { offerFlags: true })))).toContain(MEDICINE_HINT);
   });
 });

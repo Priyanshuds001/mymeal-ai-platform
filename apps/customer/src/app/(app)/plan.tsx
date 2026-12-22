@@ -6,6 +6,7 @@ import { calculateTargets } from "@core/domain/targets";
 import { dayTotals, personTab } from "@core/plan-review/views";
 import { planName } from "@core/account/my-plan";
 import { safetyShown } from "@core/plan-review/plan";
+import { customerSafetyWords } from "@core/domain/medicines";
 import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { makePlanOnServer } from "../../api";
@@ -110,8 +111,8 @@ function Plan() {
   const fastsOn = (n: number) => (plan?.fasting ?? []).filter((f) => f.day === n && (who === "together" || f.memberId === who));
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
   const fasts = day ? fastsOn(day.day) : [];
-  const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
   const safe = !!plan && safetyShown(plan, data!.ctx.loaded!.hasConsent);
+  const words = customerSafetyWords(people);
   const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: "center" as const, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong });
   return (
     <Screen title={people.length ? planName(people.map((p) => p.goal)) : "Weekly plan"} header="bar" back={{ href: "/today", label: "Today's meals" }}
@@ -211,10 +212,11 @@ function Plan() {
           <Icon name="check" size={18} color={colors.limeDark} />
           <Text style={{ flex: 1, fontSize: 12, color: colors.text }}>
             <Text style={{ fontWeight: "800" }}>Safety checks passed. </Text>
-            {allergens.length ? `No ${allergens.join(" or ")} in any dish.` : "Every dish was checked against your health details."}
+            {words.checked}
           </Text>
         </View>
       ) : null}
+      {view && words.advice ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>{words.advice}</Text> : null}
       {day?.meals.map((m) => (
         <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined}
           fastNote={fasts.filter((f) => m.eaters.some((e) => e.personId === f.memberId)).map((f) => `${nameOf(f.memberId)} fasts today: ${FAST_FOOD[f.type] ?? "fasting food"}`).join(" · ") || undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />

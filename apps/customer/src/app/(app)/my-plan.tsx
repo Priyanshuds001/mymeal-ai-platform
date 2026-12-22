@@ -8,6 +8,7 @@ import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon, type IconName } from "../../icons";
 import { loadPlan } from "../../plan-data";
 import { safetyShown } from "@core/plan-review/plan";
+import { customerSafetyWords } from "@core/domain/medicines";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
@@ -64,7 +65,7 @@ function MyPlan() {
   const people = plan?.people ?? [];
   const me = people.find((p) => p.id === data?.holderId) ?? people[0];
   const targets = me ? calculateTargets(me) : null;
-  const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
+  const words = customerSafetyWords(people);
   const mealsADay = plan ? new Set(plan.meals.map((m) => m.slot)).size || MEALS.length : MEALS.length;
   const cook = cookCardFor(data?.cook ? { status: data.cook.status, cookName: data.cook.cook_name } : null);
   const latest = data?.requests[0];
@@ -138,7 +139,7 @@ function MyPlan() {
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>What is in your plan</Text>
             <Row icon="calendar" title="Breakfast, lunch, snack, dinner" note="Planned every week, you approve it first" />
             {plan && safetyShown(plan, data!.plan.ctx.loaded!.hasConsent)
-              ? <Row icon="shield" title="Safe for you" note={allergens.length ? `No ${allergens.join(" or ")} in any dish` : "Every dish is checked against your health details"} />
+              ? <Row icon="shield" title="Safe for you" note={[words.checked, words.advice].filter(Boolean).join(" ")} />
               : <Row icon="shield" title="Safety check" note={plan ? "Not up to date. Open your weekly plan before relying on it" : "Dishes are checked when your plan is made"} />}
             <Row icon="leaf" title="Cooked at home" note={`${plan?.defaults.oil === "low" ? "Low oil, fresh" : "Fresh"}, made in your kitchen`} last />
           </View>
