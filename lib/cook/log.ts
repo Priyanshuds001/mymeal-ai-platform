@@ -1,0 +1,60 @@
+/** The four-step meal log (spec 008 C). Pure rules, no I/O. */
+export interface Leftover { halves: number; by: string[] }
+export interface Made { name: string; amount: number; for: string[]; /** Typed by the cook, so not in the dish library (AC-COOK-28). */ typed?: boolean }
+export const LEVELS = ["Finished", "Almost gone", "Low", "Half", "Full"] as const;
+export type Level = (typeof LEVELS)[number];
+export const TAGS = ["Guest came", "Someone unwell", "Special request", "Complaint"];
+
+export interface MealLog {
+  nothingLeft: boolean;
+  leftovers: Record<string, Leftover>;
+  made: Made[];
+  stock: Record<string, Level>;
+  /** Groceries that arrived today: shows how long things last. */
+  bought: { item: string; amount: number; unit: string }[];
+  note: string;
+  tags: string[];
+}
+
+export const emptyLog = (): MealLog => ({ nothingLeft: false, leftovers: {}, made: [], stock: {}, bought: [], note: "", tags: [] });
+
+export function setLeftover(log: MealLog, dish: string, patch: Partial<Leftover>): MealLog {
+  const next: Leftover = { ...(log.leftovers[dish] ?? { halves: 0, by: [] }), ...patch };
+  const leftovers = { ...log.leftovers };
+  if (next.halves <= 0) delete leftovers[dish];
+  else leftovers[dish] = next;
+  return { ...log, leftovers, nothingLeft: false };
+}
+
+export function leftoversAnswered(log: MealLog) {
+  const left = Object.values(log.leftovers);
+  return left.length ? left.every((l) => l.by.length > 0) : log.nothingLeft;
+}
+
+export const halves = (n: number) => `${Math.floor(n / 2) || ""}${n % 2 ? "½" : ""}`;
+
+export const toggleFor = (made: Made[], name: string, person: string) =>
+  made.map((m) => (m.name === name ? { ...m, for: m.for.includes(person) ? m.for.filter((p) => p !== person) : [...m.for, person] } : m));
+
+export const nextLevel = (level: Level | undefined): Level => LEVELS[level ? (LEVELS.indexOf(level) + 1) % LEVELS.length : 0];
+
+export const groceryItems = (stock: Record<string, Level>) => Object.keys(stock).filter((k) => stock[k] === "Low" || stock[k] === "Finished");
+
+const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
+
+/** One line for each step, in order. */
+export function review(log: MealLog): [string, string, string, string] {
+  const left = Object.entries(log.leftovers).map(([dish, l]) => `${halves(l.halves)} ${dish} left by ${list(l.by)}.`).join(" ");
+  const made = log.made.map((m) => `${m.amount} ${m.name}${m.for.length ? ` for ${list(m.for)}` : ""}${m.typed ? " (not checked)" : ""}.`).join(" ");
+  const jars = Object.entries(log.stock).map(([item, level]) => `${item} ${level.toLowerCase()}`).join(", ");
+  const buy = groceryItems(log.stock);
+  const bought = log.bought.length ? `Bought today: ${log.bought.map((b) => `${b.item} ${b.amount} ${b.unit}`).join(", ")}.` : "";
+  const stock = [jars ? `${jars}.${buy.length ? ` ${list(buy)} to buy.` : ""}` : "", bought].filter(Boolean).join(" ");
+  const notes =[log.tags.length ? `${log.tags.join(", ")}.` : "", log.note.trim()].filter(Boolean).join(" ");
+  return [
+    left || (log.nothingLeft ? "Nothing left." : "Not answered."),
+    made || "No dishes added.",
+    stock || "Not marked.",
+    notes || "No notes.",
+  ];
+}

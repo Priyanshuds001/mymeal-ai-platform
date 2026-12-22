@@ -310,3 +310,15 @@ Seen on screen: onboarding 2, Add a person steps 1 and 2, the plan's fast day, R
 
 ### Customer side audit (22 December)
 Findings, fixes and open items: `audits/2026-12-22-customer-audit.md`. Migrations 0035 and 0036 applied to the live project. `db/tests/customer_audit.test.sql` passed 10 assertions (rolled back); `admin_oversight.test.sql` was updated for the new complaint rule and not rerun.
+
+### Spec 008 (cook app), screens part 1: boards 36 to 40 and 70
+New Expo app `apps/cook`. AC-COOK-05 and 07: `lib/cook/application.test.ts`. The screens check what is typed; sending codes, PIN sign-in, document upload and submitting are not connected and say so. The status screen shows a labelled example.
+
+### Spec 008 (cook app), screens part 2: daily work, boards 41 to 48
+AC-COOK-19 and 38: `lib/cook/visit.test.ts`. All eight screens show labelled example data; nothing is read from or written to the database. Hygiene checklist and recipe re-accept are P2 in spec 008: screens only.
+
+### Spec 008 (cook app), screens part 3: meal log, boards 71 to 79
+AC-COOK-24, 27, 30 and 33: `lib/cook/log.test.ts`. Example data, held in memory. Not connected: saving, offline outbox and upload (AC-COOK-34, 35), safety re-check (AC-COOK-29), voice notes, AI suggestions and ratings, grocery list.
+
+### Spec 008 (cook app), screens part 4: jobs, pay and account, boards 49 to 59 and 69
+Leave date rules: `lib/cook/jobs.test.ts`. All 12 screens show labelled example data; nothing is read from or written to the database. Schedule, availability and leave, earnings, payouts, ratings, notifications and help are not covered by spec 008 acceptance criteria and need spec additions before real data. Accept and decline (`respond_assignment`) is not connected.
