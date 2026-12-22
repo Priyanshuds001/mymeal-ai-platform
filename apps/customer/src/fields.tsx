@@ -10,7 +10,7 @@ import { Text, TextInput } from "./ui";
  * for short choices, option cards with a green tick for choices that have a hint, figure cards for numbers and pill text boxes.
  * Every control keeps its role, checked state and label for screen readers, and refusals sit under the field with the alert role.
  */
-type Props = { field: Field; values: Values; errors: Record<string, string>; onChange: (name: string, value: string[]) => void };
+type Props = { field: Field; values: Values; errors: Record<string, string>; onChange: (name: string, value: string[]) => void; activityCards?: boolean };
 
 function Error({ text }: { text?: string }) {
   return text ? <Text accessibilityRole="alert" style={{ color: colors.errorText, fontSize: 12, fontWeight: "700", marginTop: 6 }}>{text}</Text> : null;
@@ -49,10 +49,10 @@ function Caps({ text, optional }: { text: string; optional?: boolean }) {
   );
 }
 
-function Choices({ field, values, errors, onChange }: Props & { field: ChoiceField }) {
+function Choices({ field, values, errors, onChange, activityCards }: Props & { field: ChoiceField }) {
   const picked = values[field.name] ?? [];
   const radio = field.kind === "radio";
-  const cards = field.options.some((o) => o.hint) && field.name !== "activity";
+  const cards = field.options.some((o) => o.hint) && (field.name !== "activity" || activityCards === true);
   const toggle = (value: string) => onChange(field.name, radio ? [value] : picked.includes(value) ? picked.filter((x) => x !== value) : [...picked, value]);
   return (
     <View style={{ marginTop: 18 }} accessibilityRole={radio ? "radiogroup" : undefined}>
@@ -109,12 +109,12 @@ export function FieldView(props: Props) {
 }
 
 /** All the fields of a form. Numbers that sit together are drawn as the design's two-column figure cards ("Age 8 years", "Height 128 cm"). */
-export function FieldList({ fields, values, errors, onChange }: { fields: Field[]; values: Values; errors: Record<string, string>; onChange: (name: string, value: string[]) => void }) {
+export function FieldList({ fields, values, errors, onChange, activityCards }: { fields: Field[]; values: Values; errors: Record<string, string>; onChange: (name: string, value: string[]) => void; activityCards?: boolean }) {
   const out: React.ReactNode[] = [];
   for (let i = 0; i < fields.length; i++) {
     const f = fields[i];
     if (f.kind !== "number") {
-      out.push(<FieldView key={f.name} field={f} values={values} errors={errors} onChange={onChange} />);
+      out.push(<FieldView key={f.name} field={f} values={values} errors={errors} onChange={onChange} activityCards={activityCards} />);
       continue;
     }
     const run: TextFieldSpec[] = [];

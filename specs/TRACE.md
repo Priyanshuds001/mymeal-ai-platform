@@ -293,3 +293,9 @@ Compared with their boards in the phone-width preview and fixed: Weekly plan rev
 Checks: full suite 82 files, 1103 tests; root and app `tsc` clean.
 Not matching the board yet: Fasting's "Pick a date" and "Next upcoming date" options and its calendar (the form only has Every week and On festivals); the first onboarding step offers Healthy growth to the account holder and a Female and Male only sex question (board 21 has three goals and four sex options; the form is shared with the web and covered by tests); Subscription's payment-method "Change" and invoice download (need the gateway and invoice details); Profile's Address row (not collected); photos on meal rows (none supplied).
 Not yet compared: onboarding steps 2 to 4 (22 to 24), Add a person step 2 (35), the plan variants with a fast day and together (14, 18; the test household has one person), Skip meals (28), the second Rate board (15).
+
+### Customer board-by-board pass 3 (specs 004, 006, 012)
+Compared and changed: Onboarding 2 (22: activity as cards), Add a person 2 (35: no Pregnancy or Breastfeeding for a man), Weekly plan fast day and together (14, 18: day tag, banner with Edit, line on each affected meal), and a new Skip meals screen (28, `skip.tsx`: day strip, switches, Save changes; a saved skip cannot be turned back on). Compared, not changed: Onboarding 3 (23), Onboarding 4 (24), second Rate board (15).
+Still differs: Onboarding 2 has no "Your work" or "When do you exercise" (not stored); Onboarding 4 has no "Who are we planning for" list or "Create my plan"; Add a person 2 has no cuisines, dislikes, spice or meals eaten at home; the fast-day banner has no "Remove fasting day"; Rate has no cook stars.
+Test data: "MOCK Rohan" was added to the live mock household, put on the running mock week with a Monday fast; `db/dev/mock_customer_week_cleanup.sql` removes them. The dishes on that day were not replanned for the fast.
+

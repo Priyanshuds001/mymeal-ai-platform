@@ -25,6 +25,9 @@ const rangeOf = (dates: string[]) => {
   return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()} to ${SHORT.format(b)}` : `${SHORT.format(a)} to ${SHORT.format(b)}`;
 };
 
+const FAST_FOOD: Record<string, string> = { upvas_food: "upvas food only", fruits_milk: "fruits and milk only" };
+const FAST_DATE = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+
 /** A round-cornered button with a small icon in front, as the design draws "Skip or pause" and "Fasting day". */
 function IconButton({ label, icon, onPress }: { label: string; icon: "pause" | "moon"; onPress: () => void }) {
   return (
@@ -85,6 +88,10 @@ export default function Plan() {
     const e = day ? entries.find((x) => x.day === day.day && x.slot === slot) : undefined;
     return e ? `${Math.round(e.kcal)} kcal · ${Math.round(e.proteinG)} g protein` : undefined;
   };
+  // who fasts on a day, as far as the open tab is concerned (boards 14 and 18)
+  const fastsOn = (n: number) => (plan?.fasting ?? []).filter((f) => f.day === n && (who === "together" || f.memberId === who));
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
+  const fasts = day ? fastsOn(day.day) : [];
   const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
   const safe = !!plan && plan.unsafeFlags.length === 0;
   const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: "center" as const, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong });
@@ -125,13 +132,35 @@ export default function Plan() {
           {view.days.map((d, i) => {
             const on = i === picked;
             return (
-              <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={spoken(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
+              <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={fastsOn(d.day).length ? `${spoken(d.date)}, fasting day` : spoken(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
                 style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.lime : colors.card, borderWidth: 1, borderColor: on ? colors.lime : colors.border }}>
                 <Text style={{ fontSize: 11, fontWeight: "600", color: on ? "#fff" : colors.muted }}>{WEEKDAY.format(new Date(`${d.date}T00:00:00Z`))}</Text>
                 <Text style={{ fontSize: 17, fontWeight: "800", color: on ? "#fff" : colors.text }}>{Number(d.date.slice(8))}</Text>
+                {fastsOn(d.day).length ? (
+                  <Text style={{ fontSize: 9, fontWeight: "800", color: "#A35E00", backgroundColor: "#FFF1D6", borderRadius: 6, paddingHorizontal: 4, overflow: "hidden" }}>{fastsOn(d.day).some((f) => f.type === "upvas_food") ? "Upvas" : "Fast"}</Text>
+                ) : null}
               </Pressable>
             );
           })}
+        </View>
+      ) : null}
+      {day && fasts.length ? (
+        <View style={{ backgroundColor: "#FFF1D6", borderRadius: 16, padding: 12, marginTop: 14, gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Icon name="moon" size={16} color="#A35E00" />
+            <View style={{ flex: 1 }}>
+              {fasts.map((f) => (
+                <Text key={f.memberId} style={{ fontSize: 12, color: colors.text }}>
+                  <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text }}>{`Fasting day for ${nameOf(f.memberId)} · ${FAST_DATE.format(new Date(`${day.date}T00:00:00Z`))}. `}</Text>
+                  {`They eat ${FAST_FOOD[f.type] ?? "fasting food"}.`}
+                </Text>
+              ))}
+            </View>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit fasting days" onPress={() => router.push("/fasting")}
+            style={{ minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
+            <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>Edit</Text>
+          </Pressable>
         </View>
       ) : null}
       {day && !totals ? <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginTop: 16 }}>{spoken(day.date)}</Text> : null}
@@ -164,11 +193,12 @@ export default function Plan() {
         </View>
       ) : null}
       {day?.meals.map((m) => (
-        <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
+        <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined}
+          fastNote={fasts.filter((f) => m.eaters.some((e) => e.personId === f.memberId)).map((f) => `${nameOf(f.memberId)} fasts today: ${FAST_FOOD[f.type] ?? "fasting food"}`).join(" · ") || undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
       ))}
       {view ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
-          <IconButton label="Skip or pause" icon="pause" onPress={() => router.push("/pause")} />
+          <IconButton label="Skip or pause" icon="pause" onPress={() => router.push({ pathname: "/skip", params: { plan: data?.ctx.planId ?? "" } })} />
           <IconButton label="Fasting day" icon="moon" onPress={() => router.push("/onboarding/2")} />
         </View>
       ) : null}

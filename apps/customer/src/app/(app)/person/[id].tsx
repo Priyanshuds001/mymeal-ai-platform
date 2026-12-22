@@ -46,6 +46,9 @@ export default function PersonScreen() {
 
   const spec = personSpec(part);
   const name = (values.name?.[0] ?? "").trim();
+  // pregnancy and breastfeeding are not offered for a man (AC-ONB-15)
+  const fields = values.sex?.[0] !== "male" ? spec.fields : spec.fields.map((f) =>
+    f.name === "conditionPicks" && f.kind === "checkbox" ? { ...f, options: f.options.filter((o) => o.value !== "Pregnancy" && o.value !== "Breastfeeding") } : f);
   const set = (field: string, value: string[]) => {
     setValues((v) => ({ ...v, [field]: value }));
     if (errors[field]) setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== field)));
@@ -77,7 +80,7 @@ export default function PersonScreen() {
       back={part === 2 ? { href: `/person/${memberId ?? "new"}`, label: "the first step" } : back}
     >
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
-      <FieldList fields={spec.fields} values={values} errors={errors} onChange={set} />
+      <FieldList fields={fields} values={values} errors={errors} onChange={set} />
       {part === 1 ? (
         <Button label="Next" onPress={() => setPart(2)} />
       ) : (

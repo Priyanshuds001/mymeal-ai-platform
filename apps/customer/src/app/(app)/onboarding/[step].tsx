@@ -67,7 +67,7 @@ export default function OnboardingStep() {
   return (
     <Screen title={spec.title} subtitle={spec.subtitle} progress={{ step, of: 4 }} back={step > 1 ? { href: `/onboarding/${step - 1}`, label: "the last step" } : { href: "/household", label: "Your household" }}>
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
-      <FieldList fields={spec.fields} values={values} errors={errors} onChange={set} />
+      <FieldList fields={spec.fields} values={values} errors={errors} onChange={set} activityCards />
       <Button label={busy ? "Saving…" : spec.submitLabel} disabled={busy} onPress={() => void next()} />
     </Screen>
   );

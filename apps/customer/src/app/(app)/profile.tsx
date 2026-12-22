@@ -36,7 +36,7 @@ async function loadProfile() {
 
 /** Rows that open a screen. A row appears here once its screen is built, so every row on the Profile goes somewhere (AC-ACC-21). */
 const MENU: { group: string; rows: { label: string; href: string }[] }[] = [
-  { group: "PLAN AND MEALS", rows: [{ label: "Subscription and payment", href: "/subscription" }, { label: "Pause service", href: "/pause" }, { label: "Skip meals", href: "/plan" }, { label: "Fasting days", href: "/fasting" }, { label: "Meal history", href: "/meal-history" }] },
+  { group: "PLAN AND MEALS", rows: [{ label: "Subscription and payment", href: "/subscription" }, { label: "Pause service", href: "/pause" }, { label: "Skip meals", href: "/skip" }, { label: "Fasting days", href: "/fasting" }, { label: "Meal history", href: "/meal-history" }] },
   { group: "FEEDBACK AND HELP", rows: [{ label: "Rate a meal", href: "/today" }, { label: "Raise a complaint", href: "/complaint" }, { label: "Help and support", href: "/help" }] },
   { group: "ACCOUNT", rows: [{ label: "Privacy and data", href: "/privacy" }, { label: "Notifications", href: "/notifications" }] },
 ];
