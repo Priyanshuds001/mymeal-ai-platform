@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import type { SessionUser } from "../../auth/types";
+import type { AdminData } from "./data";
+import { allowedPages, complaintRows, slaLabel, todayVisits, visitLabel } from "./day";
+
+const admin = (adminRole: string): SessionUser => ({ role: "admin", adminRole, active: true }) as SessionUser;
+
+const data: AdminData = {
+  cooks: [],
+  homes: [{ id: "h1", code: "H-0001", name: "Rao", people: 2, meals: ["lunch", "dinner"], diets: [], avoid: [], startDate: null, planKind: null }],
+  assignments: [
+    { id: "a1", householdId: "h1", cookId: "c1", status: "active", meals: ["lunch"], startDate: "2026-12-01", endDate: null, window: { start: "11:00", end: "12:00" }, declineReason: null } as never,
+  ],
+  overrides: [],
+  logs: [],
+};
+
+describe("AC-ADS-10 a role sees only what it can open", () => {
+  it("operations runs the day but not the safety log or reviews", () => {
+    const pages = allowedPages(admin("operations"));
+    expect(pages).toContain("/admin/today");
+    expect(pages).toContain("/admin/complaints");
+    expect(pages).not.toContain("/admin/safety");
+    expect(pages).not.toContain("/admin/plans");
+  });
+  it("support sees complaints, customers and unavailable items", () => expect(allowedPages(admin("support"))).toEqual(["/admin/complaints", "/admin/customers", "/admin/unavailable"]));
+  it("AI quality sees the safety log and reviews", () => expect(allowedPages(admin("ai_quality"))).toEqual(["/admin/safety", "/admin/plans"]));
+  it("a dietitian sees reviews", () => expect(allowedPages({ role: "dietitian", active: true } as SessionUser)).toEqual(["/admin/plans"]));
+});
+
+describe("AC-ADS-10 part B pages", () => {
+  it("operations opens leave, payouts and change requests", () => expect(allowedPages(admin("operations"))).toEqual(expect.arrayContaining(["/admin/leave", "/admin/payouts", "/admin/changes"])));
+  it("support and AI quality do not", () => {
+    for (const role of ["support", "ai_quality"]) expect(allowedPages(admin(role))).not.toContain("/admin/leave");
+  });
+});
+
+describe("AC-ADM-22 today's visits", () => {
+  it("has one visit per meal the home takes today, with and without a cook", () => {
+    const v = todayVisits(data, "2026-12-22");
+    expect(v.map((x) => [x.meal, x.cookId, x.start, x.logged])).toEqual([
+      ["lunch", "c1", "11:00", false],
+      ["dinner", null, "18:30", false],
+    ]);
+  });
+  it("marks a logged visit and keeps the cook who logged it", () => {
+    const logs = [{ householdId: "h1", date: "2026-12-22", meal: "lunch" as const, cookId: "c2", at: "", dishes: [] }];
+    expect(todayVisits({ ...data, logs }, "2026-12-22")[0]).toMatchObject({ logged: true, cookId: "c2" });
+  });
+  it("labels lateness from the clock", () => {
+    expect(visitLabel("late", "11:00", 11 * 60 + 20)).toBe("Late 20 min");
+    expect(visitLabel("no_show", "11:00", 13 * 60)).toBe("No show");
+    expect(visitLabel("upcoming", "11:00", 10 * 60)).toBe("Upcoming");
+    expect(visitLabel("upcoming", "11:00", 11 * 60 + 5)).toBe("Due now");
+  });
+});
+
+describe("AC-ADM-28 complaints queue", () => {
+  const c = (id: string, type: string, openedAt: string, status = "open") => ({ id, type, openedAt, status, householdId: "h1", cookId: null, inSafetyLog: false, notes: [] });
+  it("puts allergy reports first, then the one due soonest, and hides closed ones", () => {
+    const rows = complaintRows(
+      [c("1", "billing", "2026-12-21T00:00:00Z"), c("2", "allergy_safety", "2026-12-22T05:00:00Z"), c("3", "other", "2026-12-22T00:00:00Z"), c("4", "other", "2026-12-22T00:00:00Z", "closed")] as never,
+      "2026-12-22T05:48:00Z",
+    );
+    expect(rows.map((r) => r.id)).toEqual(["2", "1", "3"]);
+    expect(rows[0].sla).toBe("12 min left");
+  });
+  it("words the time left", () => {
+    expect(slaLabel(75)).toBe("1 h left");
+    expect(slaLabel(60 * 30)).toBe("1 day left");
+    expect(slaLabel(-130)).toBe("Overdue 2 h");
+  });
+});
+
+describe("AC-ADS-10 part C pages", () => {
+  it("support opens customers and unavailable items, not the team", () => {
+    const pages = allowedPages(admin("support"));
+    expect(pages).toEqual(expect.arrayContaining(["/admin/customers", "/admin/unavailable"]));
+    expect(pages).not.toContain("/admin/team");
+  });
+  it("only a super admin opens the team", () => {
+    expect(allowedPages(admin("super_admin"))).toContain("/admin/team");
+    expect(allowedPages(admin("operations"))).not.toContain("/admin/team");
+    expect(allowedPages(admin("ai_quality"))).not.toContain("/admin/customers");
+  });
+});
+
+describe("AC-ADX-01 cook performance page", () => {
+  it("opens for operations and super admin only", () => {
+    expect(allowedPages(admin("operations"))).toContain("/admin/performance");
+    expect(allowedPages(admin("support"))).not.toContain("/admin/performance");
+  });
+});
+
+describe("AC-ADX-07 analytics page", () => {
+  it("opens for operations and super admin only", () => {
+    expect(allowedPages(admin("operations"))).toContain("/admin/analytics");
+    expect(allowedPages(admin("support"))).not.toContain("/admin/analytics");
+  });
+});
+
+describe("AC-ADX-09 settings page", () => {
+  it("opens for the super admin only", () => {
+    expect(allowedPages(admin("super_admin"))).toContain("/admin/settings");
+    expect(allowedPages(admin("operations"))).not.toContain("/admin/settings");
+    expect(allowedPages(admin("support"))).not.toContain("/admin/settings");
+  });
+});
+
+describe("AC-ADX-15 AI configuration page", () => {
+  it("opens for the super admin only", () => {
+    expect(allowedPages(admin("super_admin"))).toContain("/admin/ai-config");
+    expect(allowedPages(admin("ai_quality"))).not.toContain("/admin/ai-config");
+    expect(allowedPages(admin("operations"))).not.toContain("/admin/ai-config");
+  });
+});

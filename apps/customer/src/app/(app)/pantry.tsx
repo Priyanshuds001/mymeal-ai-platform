@@ -8,6 +8,7 @@ import { useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const FILTERS = [{ id: "all", label: "All" }, { id: "low", label: "Low" }, { id: "out", label: "Out" }] as const;
 const PILL = {
@@ -17,7 +18,7 @@ const PILL = {
 } as const;
 
 /** The design's "Customer App: Pantry" board (spec 011 AC-PAN-01 to 04): what is at home as the cook last checked it, and adding low or out items to the grocery list. */
-export default function Pantry() {
+function Pantry() {
   const { data, error, loading, reload } = useLoad(loadPantry);
   const first = useRef(true);
   useFocusEffect(useCallback(() => { if (first.current) { first.current = false; return; } void reload(); }, [reload]));
@@ -126,3 +127,5 @@ export default function Pantry() {
     </Screen>
   );
 }
+
+export default fresh(Pantry);

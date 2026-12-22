@@ -112,3 +112,12 @@ describe("generation (AC-PLN-40, AC-AI-24)", () => {
     expect(await gen.run("h-1")).toMatchObject({ status: "saved", planId: "db-plan-1", logWritten: false });
   });
 });
+
+describe("AC-ADX-17 weekly generation switched off", () => {
+  it("refuses before anything is read or saved", async () => {
+    const { gen, saved, asked } = setup({ switchedOff: async () => true });
+    expect(await gen.run("h-1")).toEqual({ status: "switched_off" });
+    expect(asked).toEqual([]);
+    expect(saved).toEqual([]);
+  });
+});

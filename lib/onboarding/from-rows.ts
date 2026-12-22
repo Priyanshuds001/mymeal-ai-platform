@@ -1,6 +1,6 @@
 import type { Activity, Diet, Severity, Sex } from "../domain/types";
 import type { MealSlot, OilLevel, Spice } from "../ai/types";
-import type { FastingRule, HouseholdAnswers, MemberAnswers, OnboardingGoal, Pace, Relation, VisitWindow } from "./types";
+import type { FastingRule, HouseholdAnswers, MemberAnswers, OnboardingGoal, Pace, Relation, VisitWindow, ExerciseTime, WorkType } from "./types";
 
 /** The rows the adapter reads for one household (migrations 0001, 0008 and 0017). */
 export interface OnboardingRows {
@@ -28,6 +28,12 @@ export interface OnboardingRows {
     pregnant: boolean;
     breastfeeding: boolean;
     packed_lunch: boolean;
+    work_type?: string | null;
+    exercise_time?: string | null;
+    cuisines?: string[] | null;
+    dislikes?: string[] | null;
+    spice?: string | null;
+    meals_at_home?: string[] | null;
   }[];
   allergies: { profile_id: string; allergen: string; severity: string; typed: boolean; confirmed: boolean }[];
   fasting: {
@@ -90,6 +96,12 @@ function member(p: OnboardingRows["profiles"][number], rows: OnboardingRows): Me
   if (p.pregnant) m.pregnant = true;
   if (p.breastfeeding) m.breastfeeding = true;
   if (p.packed_lunch) m.packedLunch = true;
+  if (p.work_type) m.workType = p.work_type as WorkType;
+  if (p.exercise_time) m.exerciseTime = p.exercise_time as ExerciseTime;
+  if (p.cuisines?.length) m.cuisines = p.cuisines;
+  if (p.dislikes?.length) m.dislikes = p.dislikes;
+  if (p.spice) m.spice = p.spice as Spice;
+  if (p.meals_at_home?.length) m.mealsAtHome = p.meals_at_home as MealSlot[];
   const rules = rows.fasting.filter((f) => f.profile_id === p.id && f.status === "active").map(fastingRule).filter((r): r is FastingRule => r !== null);
   if (rules.length) m.fasting = rules;
   return m;
@@ -127,6 +139,8 @@ export function toAnswersPayload(h: HouseholdAnswers): { household: Record<strin
   const members = h.members.map((m) => {
     const { consentGiven: _consent, ...rest } = m;
     void _consent;
+    // an unticked "rock salt only" is absent here, and the database reads absent as ticked, so say it outright
+    if (rest.fasting) rest.fasting = rest.fasting.map((r) => ({ ...r, rockSalt: r.rockSalt === true }));
     return Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
   });
   return { household, members };

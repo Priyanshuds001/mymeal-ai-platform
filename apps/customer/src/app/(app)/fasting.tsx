@@ -5,12 +5,15 @@ import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { loadStep, runStep } from "@core/onboarding/step-flow";
 import { loadPerson, runPerson } from "@core/onboarding/person-flow";
 import type { Values } from "@core/onboarding/values";
-import { fastingSummary, nextFastDate } from "@core/account/fasting";
+import { fastingSummary, nextFastDate, upcomingFastDates } from "@core/account/fasting";
+import { Calendar } from "../../calendar";
 import { Button, Chip, Loading, Notice, Screen } from "../../components";
+import { Icon } from "../../icons";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
+import { fresh } from "../../fresh";
 
 const NEXT_FAST = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -26,16 +29,21 @@ async function loadWho() {
   const h = await ctx.submit.answers(ctx.householdId);
   if (!h) throw new Error("no_household");
   const people: Who[] = h.members.map((m) => ({ id: m.id, name: m.name, holder: m.isAccountHolder }));
-  return { people, today: ctx.today(), summaries: Object.fromEntries(h.members.map((m) => [m.id, m.fasting ?? []])) };
+  const today = ctx.today();
+  // "Next upcoming date" takes the next festival day our team has put in the fasting calendar
+  const cal = await supabase.from("fasting_calendar").select("on_date,festival").gte("on_date", today).order("on_date").limit(1);
+  const upcoming = (cal.data?.[0] as { on_date: string; festival: string } | undefined) ?? null;
+  return { people, upcoming, today, summaries: Object.fromEntries(h.members.map((m) => [m.id, m.fasting ?? []])) };
 }
 
 /** What one person's rules say, in a line, for the "Fasting days in your household" list. */
-function lineFor(rules: { kind: string; weekday?: number; festival?: string; type: string }[]): string {
+function lineFor(rules: { kind: string; weekday?: number; festival?: string; onDate?: string; type: string }[]): string {
   const days = rules.filter((r) => r.kind === "weekday").map((r) => r.weekday ?? 0);
   const fests = rules.filter((r) => r.kind === "festival").map((r) => r.festival ?? "");
   if (!rules.length) return "Does not fast";
   const food = rules[0].type === "upvas_food" ? "upvas food only" : "fruits and milk only";
-  const when = days.length ? fastingSummary("weekly", days) : `On ${fests.join(", ")}`;
+  const dates = rules.filter((r) => r.kind === "date").map((r) => NEXT_FAST.format(new Date(`${r.onDate}T00:00:00Z`)));
+  const when = days.length ? fastingSummary("weekly", days) : fests.length ? `On ${fests.join(", ")}` : `On ${dates.join(", ")}`;
   return `${when} · ${food}`;
 }
 
@@ -43,7 +51,7 @@ function lineFor(rules: { kind: string; weekday?: number; festival?: string; typ
  * The design's Fasting day board (FR-CUS-04): pick a person, turn fasting on, say when (every week or on festivals), which day and what they eat.
  * It reads and saves through the same steps as onboarding (step 2 for you, the person form for others), so the safety checks are the same.
  */
-export default function Fasting() {
+function Fasting() {
   const { who: startWith } = useLocalSearchParams<{ who?: string }>();
   const { data, error, loading, reload } = useLoad(loadWho);
   const [picked, setPicked] = useState<string | null>(null);
@@ -77,7 +85,9 @@ export default function Fasting() {
   const mode = first("fastMode") || "none";
   const days = (values?.fastWeekdays ?? []).map(Number);
   const name = current?.name.split(" ")[0] ?? "";
-  const next = data && mode === "weekly" ? nextFastDate(data.today, days) : null;
+  const picks = values?.fastDates ?? [];
+  const upcoming = data?.upcoming ?? null;
+  const next = data && mode === "weekly" ? nextFastDate(data.today, days) : mode === "date" ? [...picks].sort().find((d) => d >= (data?.today ?? "")) ?? null : null;
   const nextLabel = next ? NEXT_FAST.format(new Date(`${next}T00:00:00Z`)) : null;
 
   async function save() {
@@ -97,7 +107,16 @@ export default function Fasting() {
   const label = (t: string) => <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5, marginTop: 20, marginBottom: 8 }}>{t}</Text>;
 
   return (
-    <Screen title="Fasting day" subtitle="Each person has their own fasting days. Pick a person, then set when and what they eat." back={{ href: "/profile", label: "Profile" }}>
+    <Screen title="Fasting day" header="bar" back={{ href: "/profile", label: "Profile" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.limeTint, borderRadius: 20, padding: 12, marginTop: 14 }}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="moon" size={18} color="#fff" />
+        </View>
+        <Text style={{ flex: 1, fontSize: 13, color: colors.text }}>
+          <Text style={{ fontWeight: "800" }}>Each person has their own fasting days. </Text>
+          Pick a person, then set when and what they eat.
+        </Text>
+      </View>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {Object.entries(errors).map(([field, p]) => <Notice key={field} kind="error" text={p} />)}
@@ -115,21 +134,38 @@ export default function Fasting() {
                   <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{name} fasts</Text>
                   <Text style={{ fontSize: 12, color: colors.muted }}>Turn off if they do not fast</Text>
                 </View>
-                <Pressable accessibilityRole="switch" accessibilityLabel={`${name} fasts`} accessibilityState={{ checked: mode !== "none" }} onPress={() => set("fastMode", [mode === "none" ? "weekly" : "none"])}
-                  style={{ height: 40, minWidth: 64, borderRadius: 20, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: mode !== "none" ? colors.ink : colors.card, borderWidth: 1.5, borderColor: mode !== "none" ? colors.ink : colors.borderStrong }}>
-                  <Text style={{ fontSize: 13, fontWeight: "700", color: mode !== "none" ? "#fff" : colors.text }}>{mode === "none" ? "Off" : "On"}</Text>
+                <Pressable accessibilityRole="switch" accessibilityLabel={`${name} fasts`} accessibilityState={{ checked: mode !== "none" }} hitSlop={8} onPress={() => set("fastMode", [mode === "none" ? "weekly" : "none"])}
+                  style={{ width: 56, height: 32, borderRadius: 16, padding: 3, backgroundColor: mode !== "none" ? colors.limeDark : "#CFD3E0", alignItems: mode !== "none" ? "flex-end" : "flex-start", justifyContent: "center" }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#fff" }} />
                 </Pressable>
               </View>
 
               {mode !== "none" ? (
                 <>
                   {label(`WHEN DOES ${name.toUpperCase()} FAST`)}
-                  <View style={{ flexDirection: "row", gap: 8 }}>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                    <Chip label="Pick a date" on={mode === "date"} onPress={() => set("fastMode", ["date"])} />
+                    <Chip label="Next upcoming date" on={false} disabled={!upcoming}
+                      accessibilityLabel={upcoming ? `Next upcoming date, ${upcoming.festival}` : "Next upcoming date, none in the fasting calendar yet"}
+                      onPress={() => { if (!upcoming) return; set("fastDates", [upcoming.on_date]); set("fastMode", ["date"]); }} />
                     <Chip label="Every week" on={mode === "weekly"} onPress={() => set("fastMode", ["weekly"])} />
                     <Chip label="On festivals" on={mode === "festival"} onPress={() => set("fastMode", ["festival"])} />
                   </View>
 
-                  {mode === "weekly" ? (
+                  {(mode === "weekly" || mode === "date") && data ? (
+                    <Calendar start={next ?? data.today} range={{ start: "", end: "" }} min={data.today} today={data.today}
+                      marked={mode === "date" ? picks : upcomingFastDates(data.today, days, 6)}
+                      onPick={(d) => {
+                        if (mode === "date") return set("fastDates", picks.includes(d) ? picks.filter((x) => x !== d) : [...picks, d].sort());
+                        set("fastDates", [d]);
+                        set("fastMode", ["date"]);
+                      }} />
+                  ) : null}
+                  {mode === "date" ? (
+                    <Text style={{ fontSize: 13, color: colors.muted, marginTop: 10 }}>
+                      {nextLabel ? <>Next fast: <Text style={{ fontWeight: "800", color: colors.text }}>{nextLabel}</Text></> : "Tap the days to fast on."}
+                    </Text>
+                  ) : mode === "weekly" ? (
                     <>
                       {label("WHICH DAY")}
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -137,7 +173,7 @@ export default function Fasting() {
                           <Chip key={d} label={d} on={days.includes(i)} onPress={() => set("fastWeekdays", (days.includes(i) ? days.filter((x) => x !== i) : [...days, i]).sort((a, b) => a - b).map(String))} />
                         ))}
                       </View>
-                      {nextLabel ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 10 }}>Next fast: {nextLabel}.</Text> : null}
+                      {nextLabel ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 10 }}>Next fast: <Text style={{ fontWeight: "800", color: colors.text }}>{nextLabel}</Text></Text> : null}
                     </>
                   ) : (
                     <>
@@ -183,3 +219,5 @@ export default function Fasting() {
     </Screen>
   );
 }
+
+export default fresh(Fasting);

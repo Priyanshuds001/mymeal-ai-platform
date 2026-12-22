@@ -1,3 +1,4 @@
+import { listedMedicines } from "../domain/medicines";
 import { dayBefore, parseIsoDate } from "./dates";
 import { ageOf, ADULT_AGE } from "./member";
 import type { FastingRule, MemberAnswers } from "./types";
@@ -36,6 +37,7 @@ export function fastingNeedsReview(m: MemberAnswers, today: string): boolean {
   return (
     (m.conditions?.length ?? 0) > 0 ||
     (m.typedConditions?.length ?? 0) > 0 ||
+    listedMedicines(m.medicines).length > 0 ||
     m.pregnant === true ||
     m.breastfeeding === true ||
     age === null ||

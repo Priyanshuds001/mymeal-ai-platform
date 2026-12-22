@@ -9,6 +9,7 @@ import { loadNutrition, type NutritionPerson } from "../../nutrition-data";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 type Tab = "calories" | "nutrients" | "macros" | "score";
 const TABS: { key: Tab; label: string }[] = [{ key: "calories", label: "Calories" }, { key: "nutrients", label: "Nutrients" }, { key: "macros", label: "Macros" }, { key: "score", label: "Score" }];
@@ -314,7 +315,7 @@ function Score({ p, days, logs, today }: { p: NutritionPerson; days: NutritionPe
 }
 
 /** Nutrition (spec 009 part C, AC-EAT-19 to 22): four tabs over the last 7 days, from confirmed meals only. Boards 01, 03, 05 and 07 of the design. */
-export default function Nutrition() {
+function Nutrition() {
   const { data, error, loading, reload } = useLoad(loadNutrition);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const [tab, setTab] = useState<Tab>("calories");
@@ -351,3 +352,5 @@ export default function Nutrition() {
     </Screen>
   );
 }
+
+export default fresh(Nutrition);

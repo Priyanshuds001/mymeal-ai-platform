@@ -1,5 +1,6 @@
 import { RuleBasedEngine } from "../ai/rule-based/engine";
 import { requireCustomer } from "../auth/current-user";
+import { loadPlanLimits } from "../domain/load-limits";
 import { sampleIngredients } from "../domain/sample-ingredients";
 import { onboardingFrom } from "../onboarding/context-from-client";
 import { adminClient } from "../supabase/admin";
@@ -27,7 +28,9 @@ export async function generatePlanFor(client: PlanClient, userId: string): Promi
   }
   const adminStore = createSupabasePlanStore({ db: admin, ingredients: sampleIngredients, actorId: userId });
 
+  const limits = await loadPlanLimits(client);
   const generation = createPlanGeneration({
+    switchedOff: async () => !limits.generation,
     buildDraft: (householdId, planStart) => onboarding.service.buildDraft(householdId, planStart),
     findPlan: async (householdId, startDate) => {
       const { data, error } = await user.select("meal_plans", { household_id: householdId, start_date: startDate });

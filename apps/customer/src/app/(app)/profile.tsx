@@ -3,14 +3,16 @@ import { useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { buildHouseholdView } from "@core/onboarding/household-view";
 import { buildProfile, REVIEW_NOTE, type ProfileRow } from "@core/account/profile";
-import { cookCardFor } from "@core/account/my-plan";
+import { cookCardFor, planName } from "@core/account/my-plan";
 import { Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
+import { loadPlan } from "../../plan-data";
 import { supabase } from "../../supabase";
 import { useSession } from "../../session";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 async function loadProfile() {
   const ctx = await onboardingFrom(supabase);
@@ -19,7 +21,16 @@ async function loadProfile() {
   const today = ctx.today();
   const cook = await supabase.rpc("my_cook");
   if (cook.error) throw new Error("cook_unavailable");
+  const phone = (await supabase.auth.getUser()).data.user?.phone ?? null;
+  // the plan chip ("Lean and Green · Active"); a failed plan read only hides the chip's status
+  const plan = await loadPlan("current").then((r) => r.ctx.loaded?.plan ?? null).catch(() => null);
+  const me = answers.members.find((m) => m.isAccountHolder);
+  const home = await supabase.from("household_addresses").select("address_line").eq("household_id", ctx.householdId).maybeSingle();
+  if (home.error) throw new Error("address_unavailable");
   return {
+    address: (home.data as { address_line: string } | null)?.address_line ?? null,
+    phone,
+    planChip: me?.goal ? `${planName([me.goal])}${plan && (plan.status === "confirmed" || plan.status === "in_progress") ? " · Active" : ""}` : null,
     profile: buildProfile(answers, today),
     household: buildHouseholdView(answers, today),
     holder: answers.members.find((m) => m.isAccountHolder)?.name ?? "You",
@@ -29,9 +40,16 @@ async function loadProfile() {
 
 /** Rows that open a screen. A row appears here once its screen is built, so every row on the Profile goes somewhere (AC-ACC-21). */
 const MENU: { group: string; rows: { label: string; href: string }[] }[] = [
-  { group: "PLAN AND MEALS", rows: [{ label: "Pause service", href: "/pause" }, { label: "Skip meals", href: "/plan" }, { label: "Fasting days", href: "/fasting" }] },
-  { group: "ACCOUNT", rows: [{ label: "Subscription and payment", href: "/subscription" }, { label: "Choose a plan", href: "/choose-plan" }, { label: "Notifications", href: "/notifications" }, { label: "Help and support", href: "/help" }, { label: "Privacy and data", href: "/privacy" }] },
+  { group: "PLAN AND MEALS", rows: [{ label: "Subscription and payment", href: "/subscription" }, { label: "Pause service", href: "/pause" }, { label: "Skip meals", href: "/skip" }, { label: "Fasting days", href: "/fasting" }, { label: "Meal history", href: "/meal-history" }] },
+  { group: "FEEDBACK AND HELP", rows: [{ label: "Rate a meal", href: "/today" }, { label: "Raise a complaint", href: "/complaint" }, { label: "Help and support", href: "/help" }] },
+  { group: "ACCOUNT", rows: [{ label: "Privacy and data", href: "/privacy" }, { label: "Notifications", href: "/notifications" }] },
 ];
+
+/** "+919876543210" as "+91 98••• ••210"; null when the account has no number. */
+const maskPhone = (p: string | null) => {
+  const d = (p ?? "").replace(/\D/g, "");
+  return d.length >= 10 ? `+${d.slice(0, d.length - 10) || "91"} ${d.slice(-10, -8)}••• ••${d.slice(-3)}` : null;
+};
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <View style={{ marginTop: 18 }}>
@@ -50,31 +68,69 @@ const Line = ({ row, last }: { row: ProfileRow; last?: boolean }) => (
 const Rows = ({ rows }: { rows: ProfileRow[] }) => <>{rows.map((r, i) => <Line key={r.label} row={r} last={i === rows.length - 1} />)}</>;
 
 /** The design's Profile board (FR-CUS-14): who you are, your answers by section, the household, home and cook, shortcuts, and Log out. */
-export default function Profile() {
+function Profile() {
   const router = useRouter();
   const { signOut } = useSession();
   const { data, error, loading } = useLoad(loadProfile);
   const cook = cookCardFor(data?.cook ? { status: data.cook.status, cookName: data.cook.cook_name } : null);
 
   return (
-    <Screen title="Profile" header="bar" back={{ href: "/", label: "Home" }}>
+    <Screen title="Profile" header="bar" back={{ href: "/", label: "Home" }}
+      right={data?.household.rows.find((r) => r.isAccountHolder) ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit your details" hitSlop={4} onPress={() => router.push("/onboarding/1")}
+          style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="edit" size={18} />
+        </Pressable>
+      ) : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {data ? (
         <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginTop: 16 }}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontSize: 22, fontWeight: "800", color: colors.limeDark }}>{data.holder.slice(0, 1).toUpperCase()}</Text>
+          <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 14, flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontSize: 26, fontWeight: "800", color: colors.lime }}>{data.holder.slice(0, 1).toUpperCase()}</Text>
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, gap: 2 }}>
               <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: "800", color: colors.text }}>{data.holder}</Text>
-              <Text style={{ fontSize: 12, color: colors.muted }}>{data.household.rows.length} {data.household.rows.length === 1 ? "person" : "people"} in your household</Text>
+              <Text style={{ fontSize: 12, color: colors.muted }}>{[maskPhone(data.phone), `${data.household.rows.length} ${data.household.rows.length === 1 ? "person" : "people"} in your household`].filter(Boolean).join(" · ")}</Text>
+              {data.planChip ? (
+                <View style={{ alignSelf: "flex-start", backgroundColor: colors.limeTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3, marginTop: 4 }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: colors.limeDark }}>{data.planChip}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
 
-          <Section title="BODY AND GOAL"><Rows rows={data.profile.body} /></Section>
+          <Section title="BODY AND GOAL">
+            <View style={{ flexDirection: "row", flexWrap: "wrap", paddingTop: 12 }}>
+              {data.profile.body.filter((r) => r.label !== "Goal").map((r) => (
+                <View key={r.label} style={{ width: "50%", paddingBottom: 12 }}>
+                  <Text style={{ fontSize: 11, color: colors.muted }}>{r.label}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{r.value}</Text>
+                </View>
+              ))}
+            </View>
+            {data.profile.body.filter((r) => r.label === "Goal").map((r) => (
+              <View key={r.label} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 12 }}>
+                <Text style={{ fontSize: 11, color: colors.muted }}>{r.label}</Text>
+                <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{r.value}</Text>
+                {data.household.rows.find((r) => r.isAccountHolder)?.targets ? <Text style={{ fontSize: 12, color: colors.muted }}>{`Daily target ${data.household.rows.find((r) => r.isAccountHolder)!.targets!.kcal.toLocaleString("en-IN")} kcal · ${data.household.rows.find((r) => r.isAccountHolder)!.targets!.proteinG} g protein`}</Text> : null}
+              </View>
+            ))}
+          </Section>
           <Section title="FOOD AND HEALTH">
-            <Rows rows={data.profile.food} />
+            {data.profile.food.map((r) => (
+              <View key={r.label} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                <Text style={{ fontSize: 14, color: colors.muted }}>{r.label}</Text>
+                {r.label === "Allergies" && r.value !== "None declared" && r.value !== "Not set" ? (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "flex-end", flexShrink: 1 }}>
+                    {r.value.split(", ").map((a) => (
+                      <View key={a} style={{ backgroundColor: "#FDECEA", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ fontSize: 12, fontWeight: "700", color: "#B42318" }}>{a}</Text></View>
+                    ))}
+                  </View>
+                ) : <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1, textAlign: "right" }}>{r.value}</Text>}
+              </View>
+            ))}
             <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>{REVIEW_NOTE}</Text>
           </Section>
           <Section title="TASTES AND KITCHEN"><Rows rows={data.profile.tastes} /></Section>
@@ -98,6 +154,9 @@ export default function Profile() {
           </Section>
 
           <Section title="HOME AND COOK">
+            <Pressable accessibilityRole="button" accessibilityLabel={data.address ? `Address, ${data.address}. Edit` : "Add your address"} onPress={() => router.push("/address")}>
+              <Line row={{ label: "Address", value: data.address ?? "Add your address" }} />
+            </Pressable>
             <Line row={{ label: "Cook", value: cook.kind === "assigned" ? `${cook.name}, assigned by our team` : "Our team is assigning your cook" }} last={!data.cook?.visit_times} />
             {data.cook?.visit_times ? <Line row={{ label: "Visits", value: data.cook.visit_times }} last /> : null}
           </Section>
@@ -123,3 +182,5 @@ export default function Profile() {
     </Screen>
   );
 }
+
+export default fresh(Profile);

@@ -112,6 +112,8 @@ BEGIN
   IF r <> 'true' THEN RAISE EXCEPTION 'FAIL AC-EAT-11 a reaction comment was not flagged (%)', r; END IF;  n := n + 1;
   SELECT count(*) INTO c FROM mymeal.complaints WHERE household_id = h1 AND type = 'allergy_safety' AND priority = 'safety' AND cook_id = ck1 AND due_at < now() + interval '2 hours';
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-EAT-11 no safety complaint was opened (%)', c; END IF;  n := n + 1;
+  SELECT count(*) INTO c FROM mymeal.complaints WHERE household_id = h1 AND type = 'allergy_safety' AND in_safety_log;
+  IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-EAT-11 the reaction is missing from the safety log (%)', c; END IF;  n := n + 1;
   r := pg_temp.val_as(cust1, format('select mymeal.rate_meal(%L, 5, %L, %L, %L)::text', mserved, 'just_right', '{}', 'Brilliant and skillful'));
   IF r <> 'false' THEN RAISE EXCEPTION 'FAIL AC-EAT-11 an ordinary comment was flagged (%)', r; END IF;  n := n + 1;
 

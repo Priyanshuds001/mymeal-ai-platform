@@ -1,3 +1,4 @@
+import { listedMedicines } from "../domain/medicines";
 import { calculateTargets } from "../domain/targets";
 import type { FastingType } from "../domain/types";
 import { ADULT_AGE, ageOf, paceToKg, toDomainGoal } from "./member";
@@ -67,7 +68,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
         id: m.id, name: m.name, sex: m.sex, ageYears: age, heightCm: m.heightCm, weightKg: m.weightKg,
         targetWeightKg: m.targetWeightKg ?? m.weightKg, goal: toDomainGoal(m.goal), paceKgPerWeek: m.pace ? paceToKg(m.pace) : 0,
         activity: m.activity, diet: m.diet, allergies: [], unmappedAllergies: [], conditions: m.conditions ?? [],
-        unmappedConditions: m.typedConditions ?? [], pregnant: m.pregnant ?? false, breastfeeding: m.breastfeeding ?? false,
+        unmappedConditions: m.typedConditions ?? [], medicines: m.medicines ?? [], pregnant: m.pregnant ?? false, breastfeeding: m.breastfeeding ?? false,
       });
       targets = { kcal: Math.round(t.kcal), proteinG: Math.round(t.proteinG) };
     }
@@ -91,7 +92,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
     conditions: shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? []), ...(m.pregnant ? ["Pregnancy"] : []), ...(m.breastfeeding ? ["Breastfeeding"] : [])] : [],
     fasting: shown ? (m.fasting ?? []).map(fastingLine) : [],
     meals,
-    dietitianCheck: shown && (isChild || (m.conditions?.length ?? 0) > 0 || (m.typedConditions?.length ?? 0) > 0 || m.pregnant === true || m.breastfeeding === true || m.pace === "faster"),
+    dietitianCheck: shown && (isChild || (m.conditions?.length ?? 0) > 0 || (m.typedConditions?.length ?? 0) > 0 || listedMedicines(m.medicines).length > 0 || m.pregnant === true || m.breastfeeding === true || m.pace === "faster"),
     canRemove: !m.isAccountHolder,
   };
 }

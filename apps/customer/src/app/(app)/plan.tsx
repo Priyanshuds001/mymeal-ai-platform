@@ -1,24 +1,55 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { makePlanWords, planWords } from "@core/plan-review/error-words";
 import { calculateTargets } from "@core/domain/targets";
 import { dayTotals, personTab } from "@core/plan-review/views";
-import { Button, Chip, Loading, Notice, Screen } from "../../components";
+import { planName } from "@core/account/my-plan";
+import { safetyShown } from "@core/plan-review/plan";
+import { customerSafetyWords } from "@core/domain/medicines";
+import { Button, Loading, Notice, Screen } from "../../components";
+import { Icon } from "../../icons";
 import { makePlanOnServer } from "../../api";
 import { MealRow } from "../../meal-row";
 import { dayLabel, loadPlan, NO_PLAN, useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
+import { supabase } from "../../supabase";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" });
 const WEEKDAY_LONG = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "long" });
 const spoken = (date: string) => dayLabel(date);
+const SHORT = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "long" });
+/** "21 to 27 December" (the design's line under the plan name). */
+const rangeOf = (dates: string[]) => {
+  if (dates.length === 0) return "";
+  const a = new Date(`${dates[0]}T00:00:00Z`), b = new Date(`${dates[dates.length - 1]}T00:00:00Z`);
+  return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()} to ${SHORT.format(b)}` : `${SHORT.format(a)} to ${SHORT.format(b)}`;
+};
+
+const FAST_FOOD: Record<string, string> = { upvas_food: "upvas food only", fruits_milk: "fruits and milk only" };
+const FAST_DATE = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+
+const fastButton = { flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong };
+
+/** A round-cornered button with a small icon in front, as the design draws "Skip or pause" and "Fasting day". */
+function IconButton({ label, icon, onPress }: { label: string; icon: "pause" | "moon"; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={{ flex: 1, minHeight: 48, borderRadius: 24, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
+      <Icon name={icon} size={16} />
+      <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{label}</Text>
+    </Pressable>
+  );
+}
 
 /** The design's "Weekly plan review": a row of day chips (the picked day solid green), that day's meals, then Confirm week. */
-export default function Plan() {
-  const { data, error, loading, reload } = useLoad(loadPlan);
+function Plan() {
+  // `?plan=<id>` opens one named plan (for example the running week); with none it is the newest plan, the one waiting for review.
+  const { plan: planParam } = useLocalSearchParams<{ plan?: string }>();
+  const { data, error, loading, reload } = useLoad(() => loadPlan("latest", planParam || undefined));
   const { message, busy, run } = useRunner(reload);
   const router = useRouter();
   const [picked, setPicked] = useState(0);
@@ -50,6 +81,19 @@ export default function Plan() {
       return { kind: "notice", text: "Meal skipped. Your cook has been told." };
     });
 
+  // removing a weekly fast also removes the rule, so the first press only asks
+  const [removing, setRemoving] = useState<number | null>(null);
+  const removeFasts = (n: number, members: string[]) =>
+    run(async () => {
+      setRemoving(null);
+      if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
+      for (const member of members) {
+        const r = await supabase.rpc("remove_fast_day", { p_plan: data.ctx.planId, p_member: member, p_day: n });
+        if (r.error) return { kind: "error", text: r.error.code === "23514" ? "It is past the cut-off for that day, so the fast stays." : "We could not remove that fasting day. Please try again." };
+      }
+      return { kind: "notice", text: "Fasting day removed and your cook told. A weekly fast is now removed for every week. The dishes were not replanned: use Swap for different food." };
+    });
+
   const view = data?.view ?? null;
   const day = view?.days[Math.min(picked, (view?.days.length ?? 1) - 1)];
   // The design's person tabs: each person sees their own portions and figures; "Together" shows every dish once.
@@ -63,11 +107,22 @@ export default function Plan() {
     const e = day ? entries.find((x) => x.day === day.day && x.slot === slot) : undefined;
     return e ? `${Math.round(e.kcal)} kcal · ${Math.round(e.proteinG)} g protein` : undefined;
   };
-  const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
-  const safe = !!plan && plan.unsafeFlags.length === 0;
+  // who fasts on a day, as far as the open tab is concerned (boards 14 and 18)
+  const fastsOn = (n: number) => (plan?.fasting ?? []).filter((f) => f.day === n && (who === "together" || f.memberId === who));
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
+  const fasts = day ? fastsOn(day.day) : [];
+  const safe = !!plan && safetyShown(plan, data!.ctx.loaded!.hasConsent);
+  const words = customerSafetyWords(people);
   const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: "center" as const, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1.5, borderColor: on ? colors.ink : colors.borderStrong });
   return (
-    <Screen title="Weekly plan" header="tab" subtitle={view?.status}>
+    <Screen title={people.length ? planName(people.map((p) => p.goal)) : "Weekly plan"} header="bar" back={{ href: "/today", label: "Today's meals" }}
+      titleSub={view ? `${rangeOf(view.days.map((d) => d.date))} · ${view.confirmed ? "confirmed" : view.status === "Ready to confirm" ? "draft" : view.status.toLowerCase()}` : undefined}
+      footer={view && !view.confirmed ? (
+        <>
+          <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
+          <Text style={[ui.body, { textAlign: "center", marginTop: 6 }]}>{!view.confirm.enabled ? `Not ready: ${view.confirm.reasons.join("; ")}.` : "Our team assigns your cook. A cook only sees the plan after you confirm it."}</Text>
+        </>
+      ) : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {message ? <Notice kind={message.kind} text={message.text} /> : null}
@@ -96,13 +151,40 @@ export default function Plan() {
           {view.days.map((d, i) => {
             const on = i === picked;
             return (
-              <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={spoken(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
+              <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={fastsOn(d.day).length ? `${spoken(d.date)}, fasting day` : spoken(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
                 style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.lime : colors.card, borderWidth: 1, borderColor: on ? colors.lime : colors.border }}>
                 <Text style={{ fontSize: 11, fontWeight: "600", color: on ? "#fff" : colors.muted }}>{WEEKDAY.format(new Date(`${d.date}T00:00:00Z`))}</Text>
                 <Text style={{ fontSize: 17, fontWeight: "800", color: on ? "#fff" : colors.text }}>{Number(d.date.slice(8))}</Text>
+                {fastsOn(d.day).length ? (
+                  <Text style={{ fontSize: 9, fontWeight: "800", color: "#A35E00", backgroundColor: "#FFF1D6", borderRadius: 6, paddingHorizontal: 4, overflow: "hidden" }}>{fastsOn(d.day).some((f) => f.type === "upvas_food") ? "Upvas" : "Fast"}</Text>
+                ) : null}
               </Pressable>
             );
           })}
+        </View>
+      ) : null}
+      {day && fasts.length ? (
+        <View style={{ backgroundColor: "#FFF1D6", borderRadius: 16, padding: 12, marginTop: 14, gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Icon name="moon" size={16} color="#A35E00" />
+            <View style={{ flex: 1 }}>
+              {fasts.map((f) => (
+                <Text key={f.memberId} style={{ fontSize: 12, color: colors.text }}>
+                  <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text }}>{`Fasting day for ${nameOf(f.memberId)} · ${FAST_DATE.format(new Date(`${day.date}T00:00:00Z`))}. `}</Text>
+                  {`They eat ${FAST_FOOD[f.type] ?? "fasting food"}.`}
+                </Text>
+              ))}
+            </View>
+          </View>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Edit fasting days" onPress={() => router.push("/fasting")} style={fastButton}>
+              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>Edit</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={busy} style={fastButton}
+              onPress={() => (removing === day.day ? void removeFasts(day.day, fasts.map((f) => f.memberId)) : setRemoving(day.day))}>
+              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{removing === day.day ? "Tap again to remove" : "Remove fasting day"}</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
       {day && !totals ? <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginTop: 16 }}>{spoken(day.date)}</Text> : null}
@@ -126,30 +208,27 @@ export default function Plan() {
         </View>
       ) : null}
       {view && safe ? (
-        <View style={{ backgroundColor: colors.limeTint, borderRadius: 16, padding: 12, marginTop: 12 }}>
-          <Text style={{ fontSize: 12, color: colors.text }}>
+        <View style={{ backgroundColor: colors.limeTint, borderRadius: 16, padding: 12, marginTop: 12, flexDirection: "row", gap: 10, alignItems: "center" }}>
+          <Icon name="check" size={18} color={colors.limeDark} />
+          <Text style={{ flex: 1, fontSize: 12, color: colors.text }}>
             <Text style={{ fontWeight: "800" }}>Safety checks passed. </Text>
-            {allergens.length ? `No ${allergens.join(" or ")} in any dish.` : "Every dish was checked against your health details."}
+            {words.checked}
           </Text>
         </View>
       ) : null}
+      {view && words.advice ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>{words.advice}</Text> : null}
       {day?.meals.map((m) => (
-        <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
+        <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined}
+          fastNote={fasts.filter((f) => m.eaters.some((e) => e.personId === f.memberId)).map((f) => `${nameOf(f.memberId)} fasts today: ${FAST_FOOD[f.type] ?? "fasting food"}`).join(" · ") || undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
       ))}
       {view ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
-          <View style={{ flex: 1 }}><Button label="Skip or pause" secondary onPress={() => router.push("/pause")} /></View>
-          <View style={{ flex: 1 }}><Button label="Fasting day" secondary onPress={() => router.push("/onboarding/2")} /></View>
+          <IconButton label="Skip or pause" icon="pause" onPress={() => router.push({ pathname: "/skip", params: { plan: data?.ctx.planId ?? "" } })} />
+          <IconButton label="Fasting day" icon="moon" onPress={() => router.push("/fasting")} />
         </View>
-      ) : null}
-      {view && !view.confirmed ? (
-        <>
-          <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
-          {!view.confirm.enabled ? <Text style={[ui.body, { textAlign: "center" }]}>Not ready: {view.confirm.reasons.join("; ")}.</Text> : (
-            <Text style={[ui.body, { textAlign: "center" }]}>Our team assigns your cook. A cook only sees the plan after you confirm it.</Text>
-          )}
-        </>
       ) : null}
     </Screen>
   );
 }
+
+export default fresh(Plan);

@@ -9,6 +9,7 @@ export const MEMBER_KEYS: ReadonlySet<string> = new Set([
   "id", "name", "isAccountHolder", "relation", "sex", "birthDate", "ageYears", "heightCm", "weightKg", "targetWeightKg", "goal", "pace",
   "activity", "diet", "allergiesDeclared", "allergies", "typedAllergies", "conditionsDeclared", "conditions", "typedConditions",
   "medicines", "pregnant", "breastfeeding", "packedLunch", "fasting", "consentGiven",
+  "workType", "exerciseTime", "cuisines", "dislikes", "spice", "mealsAtHome",
 ]);
 
 /** The only household fields a caller may patch. `members` and `id` are not among them. */
@@ -41,6 +42,13 @@ export function checkMemberShape(input: unknown): Record<string, string> {
   for (const k of ["typedAllergies", "conditions", "typedConditions", "medicines"] as const) {
     if (v[k] !== undefined && !isStrings(v[k])) e[k] = "Must be a list of text";
   }
+  if (v.workType !== undefined && !["desk", "on_feet", "shift", "home", "not_working"].includes(v.workType as string)) e.workType = "Choose your work from the list";
+  if (v.exerciseTime !== undefined && !["none", "morning", "afternoon", "evening"].includes(v.exerciseTime as string)) e.exerciseTime = "Choose when you exercise from the list";
+  for (const k of ["cuisines", "dislikes"] as const) {
+    if (v[k] !== undefined && !isStrings(v[k])) e[k] = "Must be a list of text";
+  }
+  if (v.spice !== undefined && !SPICE.includes(v.spice as string)) e.spice = "Choose mild, medium or hot";
+  if (v.mealsAtHome !== undefined && !(isStrings(v.mealsAtHome) && v.mealsAtHome.every((x) => MEALS.includes(x)))) e.mealsAtHome = "Choose from breakfast, lunch, snack, dinner";
   if (v.allergies !== undefined) {
     const ok =
       Array.isArray(v.allergies) &&

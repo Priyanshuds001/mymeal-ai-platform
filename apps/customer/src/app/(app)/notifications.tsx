@@ -8,6 +8,7 @@ import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 /** The screens a notice may open that exist today (AC-ACC-13). Others stay unlinked until they are built. */
 const BUILT: ReadonlySet<string> = new Set(["my_plan", "today", "plan"]);
@@ -34,7 +35,7 @@ function split(message: string): { title: string; detail: string } {
   return m ? { title: (m[1] ?? message).replace(/[.]$/, ""), detail: (m[2] ?? "").replace(/[.]$/, "") } : { title: message.replace(/[.]$/, ""), detail: "" };
 }
 
-export default function Notifications() {
+function Notifications() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadNotices);
   const [problem, setProblem] = useState<string | null>(null);
@@ -109,3 +110,5 @@ export default function Notifications() {
     </Screen>
   );
 }
+
+export default fresh(Notifications);

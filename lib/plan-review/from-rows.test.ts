@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { paceOf as PACE_FROM_ROW } from "./from-rows";
 import { sampleIngredients } from "../domain/sample-ingredients";
 import { canConfirm } from "./confirm";
 import { fromRows, type PlanRows } from "./from-rows";
@@ -169,5 +170,12 @@ describe("rows to ReviewPlan (AC-PLN-39)", () => {
   it("a clean, approved-free plan with consent can be confirmed", () => {
     const { plan, hasConsent } = load(rows());
     expect(canConfirm(plan, hasConsent)).toEqual({ ok: true, reasons: [] });
+  });
+});
+
+describe("audit fixes: pace (AC-PLN-06)", () => {
+  it("reads the pace the app saves, so a weight-loss target is not lost", () => {
+    expect(PACE_FROM_ROW({ pace: "steady", pace_kg_per_week: null })).toBe(0.5);
+    expect(PACE_FROM_ROW({ pace: null, pace_kg_per_week: 0.25 })).toBe(0.25);
   });
 });

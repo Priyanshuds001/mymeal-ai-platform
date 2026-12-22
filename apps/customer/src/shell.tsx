@@ -21,8 +21,8 @@ const TABS: { route: string; icon: IconName; label: string; centre?: boolean }[]
 
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const current = state.routes[state.index]?.name;
-  // The second tab is Today's meals (board 02). The Weekly plan is opened from its calendar button and keeps that tab lit.
-  const open = current === "plan" ? "today" : current;
+  // The Weekly plan (board 04) is its own page with a back arrow and no bar, so no tab is lit for it.
+  const open = current;
   if (!TABS.some((t) => t.route === open)) return null;
   return (
     <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(14, insets.bottom), paddingTop: 6, backgroundColor: colors.page }}>

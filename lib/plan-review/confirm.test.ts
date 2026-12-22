@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { safetyShown } from "./plan";
+import type { ReviewPlan } from "./types";
 import { canConfirm, confirmPlan, customerStatus, recordReview } from "./confirm";
 import { EARLY, couple, makePlan } from "./fixtures";
 import { household } from "../ai/fixtures";
@@ -121,5 +123,22 @@ describe("dietitian gate (AC-PLN-22, 23, 28, 29)", () => {
   it("confirming a flagged plan without an approval is refused", async () => {
     const plan = await makePlan(child());
     expect(confirmPlan(plan, "c", EARLY, yes)).toMatchObject({ ok: false });
+  });
+});
+
+describe("AC-PLN-04 the safety line is shown only while it is true", () => {
+  const plan = (more: Partial<ReviewPlan> = {}) => ({
+    status: "confirmed", unsafeFlags: [], people: [{ id: "p" }], healthChangedAt: { p: "2026-12-20T10:00:00Z" },
+    meals: [{ checked: true, checkedAt: "2026-12-21T10:00:00Z", personIds: ["p"] }], ...more,
+  }) as unknown as ReviewPlan;
+  it("shows it when every meal was checked after the last change", () => {
+    expect(safetyShown(plan(), () => true)).toBe(true);
+  });
+  it("hides it after a later health change, an unmatched allergy, a flag or before the dietitian", () => {
+    expect(safetyShown(plan({ healthChangedAt: { p: "2026-12-22T10:00:00Z" } }), () => true)).toBe(false);
+    expect(safetyShown(plan({ people: [{ id: "p", unmappedAllergies: ["kiwi"] }] as unknown as ReviewPlan["people"] }), () => true)).toBe(false);
+    expect(safetyShown(plan({ unsafeFlags: ["x"] }), () => true)).toBe(false);
+    expect(safetyShown(plan({ status: "pending_dietitian_review" }), () => true)).toBe(false);
+    expect(safetyShown(plan(), () => false)).toBe(false);
   });
 });

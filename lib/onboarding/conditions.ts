@@ -35,5 +35,5 @@ export function classifyCondition(input: string): ConditionClass | null {
 
 /** Pregnancy and breastfeeding are offered only where they make sense (AC-ONB-15). */
 export function flagsOffered(sex: Sex, ageYears: number): ("pregnant" | "breastfeeding")[] {
-  return sex === "female" && ageYears >= 12 && ageYears <= 55 ? ["pregnant", "breastfeeding"] : [];
+  return sex !== "male" && ageYears >= 12 && ageYears <= 55 ? ["pregnant", "breastfeeding"] : [];
 }

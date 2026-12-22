@@ -63,7 +63,7 @@ export async function loadBilling() {
     planName: planName(people.map((p) => p.goal)),
     peopleCount: people.length,
     mealsADay: new Set((plan.ctx.loaded?.plan.meals ?? []).map((m) => m.slot)).size || 4,
-    today: plan.ctx.now().toISOString().slice(0, 10),
+    today: new Date(plan.ctx.now().getTime() + 330 * 60000).toISOString().slice(0, 10), // India date
     prices: pricesList,
     trialDays: Number((settings.data as { trial_days?: number } | null)?.trial_days ?? 7),
     /** The newest subscription, whatever its state; null when the household never chose a plan (skipped). */

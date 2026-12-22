@@ -4,9 +4,10 @@ import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { Loading, Notice, Screen } from "../../../components";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
+import { fresh } from "../../../fresh";
 
 /** Opens the first step that is not finished, or the household when all four are (AC-ONB-33). */
-export default function OnboardingStart() {
+function OnboardingStart() {
   const router = useRouter();
   const { data, error } = useLoad(async () => {
     const ctx = await onboardingFrom(supabase);
@@ -21,3 +22,5 @@ export default function OnboardingStart() {
     </Screen>
   );
 }
+
+export default fresh(OnboardingStart);

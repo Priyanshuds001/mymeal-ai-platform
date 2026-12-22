@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseAbout, parseDay, parseFood, parseTastes } from "./form";
-import { aboutValues, dayValues, foodValues, formValues, tastesValues, first, has } from "./values";
+import { parseAbout, parseDay, parseFood, parseTastes, parsePerson } from "./form";
+import { aboutValues, dayValues, personValues, foodValues, formValues, tastesValues, first, has } from "./values";
 import { holder, household, TODAY } from "./fixtures";
 
 function toForm(v: Record<string, string[]>): FormData {
@@ -59,5 +59,26 @@ describe("formValues", () => {
     const f = new FormData();
     f.append("photo", new Blob(["x"]), "x.txt");
     expect(formValues(f)).toEqual({});
+  });
+});
+
+describe("one-off fasting dates (AC-ACC-16)", () => {
+  it("round-trips picked dates, so saving the step does not delete them", () => {
+    const m = holder({ fasting: [{ kind: "date", onDate: "2026-12-24", type: "upvas_food" }, { kind: "date", onDate: "2026-12-30", type: "upvas_food" }] });
+    const h = household([m], { mealsWanted: ["lunch"], visitWindows: ["any"] });
+    expect(parseDay(toForm(dayValues(h, m))).member.fasting).toEqual(m.fasting);
+  });
+});
+
+describe("design gaps round trip (spec 015)", () => {
+  it("AC-GAP-01 keeps work and exercise time when the step is saved again", () => {
+    const m = holder({ workType: "desk", exerciseTime: "none" });
+    const h = household([m], { mealsWanted: ["lunch"], visitWindows: ["any"] });
+    expect(parseDay(toForm(dayValues(h, m))).member).toMatchObject({ workType: "desk", exerciseTime: "none" });
+  });
+  it("AC-GAP-02 keeps a person's tastes and meals when the person is saved again", () => {
+    const m = holder({ cuisines: ["Bengali"], dislikes: ["okra"], spice: "mild", mealsAtHome: ["dinner"] });
+    const h = household([m]);
+    expect(parsePerson(toForm(personValues(m, h, true, "2026-12-22"))).member).toMatchObject({ cuisines: ["Bengali"], dislikes: ["okra"], spice: "mild", mealsAtHome: ["dinner"] });
   });
 });

@@ -1,22 +1,66 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { Pressable, View } from "react-native";
+import { makePlanWords } from "@core/plan-review/error-words";
+import { buildHouseholdView, type MemberRow } from "@core/onboarding/household-view";
+import { makePlanOnServer } from "../../../api";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
-import { stepSpec } from "@core/onboarding/form-spec";
+import { stepSpec, withSexNote } from "@core/onboarding/form-spec";
 import { loadStep, runStep, type StepNumber } from "@core/onboarding/step-flow";
 import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
 import { FieldList } from "../../../fields";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
+import { colors, ui } from "../../../theme";
+import { Text } from "../../../ui";
+import { fresh } from "../../../fresh";
+
+async function loadPeople() {
+  const ctx = await onboardingFrom(supabase);
+  const h = await ctx.submit.answers(ctx.householdId);
+  return h ? buildHouseholdView(h, ctx.today()).rows : [];
+}
+
+/** Step 4's "Who are we planning for": each person, whether their details are in, and Add a person (board 24). */
+function PlanningFor({ rows, busy, onOpen }: { rows: MemberRow[]; busy: boolean; onOpen: (path: string) => void }) {
+  return (
+    <View style={{ marginTop: 18 }}>
+      <Text accessibilityRole="header" style={ui.caps}>Who are we planning for</Text>
+      <View style={{ backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 }}>
+        {rows.map((r, i) => {
+          const done = r.status === "ready" || r.status === "on_hold";
+          const who = r.isAccountHolder ? "The answers above" : [r.relationLabel, r.ageLabel.toLowerCase()].filter(Boolean).join(", ");
+          return (
+            <Pressable key={r.id} disabled={busy || r.isAccountHolder} accessibilityRole="button" accessibilityLabel={`${r.name}, ${done ? "done" : "needs details"}`} onPress={() => onOpen(`/person/${r.id}`)}
+              style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 14, fontWeight: "800", color: colors.limeDark }}>{r.name.slice(0, 1).toUpperCase()}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{r.isAccountHolder ? `${r.name} (you)` : r.name}</Text>
+                <Text style={{ fontSize: 12, color: colors.muted }}>{who}</Text>
+              </View>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: done ? colors.limeDark : "#A35E00", backgroundColor: done ? colors.limeTint : "#FFF1D6", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, overflow: "hidden" }}>{done ? "Done" : "Needs details"}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Button label="Add a person" secondary disabled={busy} onPress={() => onOpen("/person/new")} />
+      <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>Each person gets their own plan, so we need the same details for them. You can add them later in Profile.</Text>
+    </View>
+  );
+}
 
 /** One onboarding step (AC-NAT-07): the same questions, rules and saving as the web, drawn natively. */
-export default function OnboardingStep() {
+function OnboardingStep() {
   const { step: raw } = useLocalSearchParams<{ step: string }>();
   const n = Number(raw);
   const step = (Number.isInteger(n) && n >= 1 && n <= 4 ? n : 1) as StepNumber;
   const router = useRouter();
 
   const { data, error, loading } = useLoad(async () => loadStep(await onboardingFrom(supabase), step));
+  const people = useLoad(() => (step === 4 ? loadPeople() : Promise.resolve([] as MemberRow[])));
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -41,12 +85,17 @@ export default function OnboardingStep() {
   }
 
   const spec = stepSpec(step, { offerFlags: data.offerFlags });
+  const age = Number(values.ageYears?.[0] ?? "");
+  const fields = step === 1 && age >= 18
+    ? spec.fields.map((f) => (f.name === "goal" && f.kind === "radio" ? { ...f, options: f.options.filter((o) => o.value !== "healthy_growth") } : f))
+    : spec.fields;
   const set = (name: string, value: string[]) => {
     setValues((v) => ({ ...v, [name]: value }));
     if (errors[name]) setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== name)));
   };
 
-  async function next() {
+  // `then` is where to go after saving; step 4's last button also makes the plan
+  async function next(then?: string) {
     setBusy(true);
     setErrors({});
     try {
@@ -54,7 +103,14 @@ export default function OnboardingStep() {
       const ctx = await onboardingFrom(supabase);
       const r = await runStep(ctx, step, values);
       if (r.ok) {
-        router.replace(r.next === "done" ? "/household" : `/onboarding/${r.next}`);
+        if (r.next !== "done") router.replace(`/onboarding/${r.next}`);
+        else if (then) router.push(then as never);
+        else {
+          const made = await makePlanOnServer();
+          if (made.status === "saved" || made.status === "exists") router.replace("/plan");
+          else setErrors({ form: `Your answers are saved. ${made.status === "rejected" ? made.message ?? makePlanWords("save_failed") : made.status === "sign_in" || made.status === "forbidden" ? "Please sign in again." : makePlanWords(made.status)}` });
+        }
+        setBusy(false);
         return;
       }
       setErrors(r.errors);
@@ -67,8 +123,11 @@ export default function OnboardingStep() {
   return (
     <Screen title={spec.title} subtitle={spec.subtitle} progress={{ step, of: 4 }} back={step > 1 ? { href: `/onboarding/${step - 1}`, label: "the last step" } : { href: "/household", label: "Your household" }}>
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
-      <FieldList fields={spec.fields} values={values} errors={errors} onChange={set} />
-      <Button label={busy ? "Saving…" : spec.submitLabel} disabled={busy} onPress={() => void next()} />
+      <FieldList fields={withSexNote(fields, values.sex?.[0])} values={values} errors={errors} onChange={set} activityCards />
+      {step === 4 ? <PlanningFor rows={people.data ?? []} busy={busy} onOpen={(path) => void next(path)} /> : null}
+      <Button label={busy ? "Saving…" : step === 4 ? "Create my plan" : spec.submitLabel} disabled={busy} onPress={() => void next()} />
     </Screen>
   );
 }
+
+export default fresh(OnboardingStep);

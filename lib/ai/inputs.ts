@@ -18,6 +18,7 @@ export function toPerson(m: MemberDraft, fastingToday?: FastingType): Person {
     unmappedAllergies: m.unmappedAllergies ?? [],
     conditions: m.conditions ?? [],
     unmappedConditions: m.unmappedConditions ?? [],
+    medicines: m.medicines ?? [],
     pregnant: m.pregnant ?? false,
     breastfeeding: m.breastfeeding ?? false,
     ...(fastingToday ? { fastingToday } : {}),

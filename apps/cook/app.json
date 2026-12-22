@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "MyMeal AI Cook",
+    "slug": "mymeal-cook",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.mymeal.cook"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "ai.mymeal.cook"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of a meal or a document to send to MyMeal AI.",
+          "cameraPermission": "Take a photo of a meal or a document to send to MyMeal AI.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "scheme": "mymealcook"
+  }
+}

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { calculateTargets } from "./targets";
+import { afterEach, describe, expect, it } from "vitest";
+import { calculateTargets, isMedicallyFlagged, planLimits, setPlanLimits } from "./targets";
+import type { Person } from "./types";
 import { basePerson } from "./fixtures";
 
 describe("calculateTargets (FR-AI-01)", () => {
@@ -40,5 +41,38 @@ describe("calculateTargets (FR-AI-01)", () => {
     expect(calculateTargets({ ...basePerson, breastfeeding: true }).medicalFlag).toBe(true);
     expect(calculateTargets({ ...basePerson, ageYears: 12 }).medicalFlag).toBe(true);
     expect(calculateTargets({ ...basePerson, goal: "lose", paceKgPerWeek: 1 }).medicalFlag).toBe(true);
+  });
+});
+
+describe("AC-ADX-16 limits set by the admin", () => {
+  afterEach(() => setPlanLimits(undefined));
+  const small: Person = { id: "a", name: "A", ageYears: 30, sex: "female", heightCm: 150, weightKg: 45, targetWeightKg: 42, goal: "lose", paceKgPerWeek: 0.5, activity: "sedentary", diet: "vegetarian", allergies: [], unmappedAllergies: [], conditions: [], unmappedConditions: [], medicines: [], pregnant: false, breastfeeding: false };
+
+  it("raises the calorie floor and never lowers it", () => {
+    setPlanLimits({ minKcalFemale: 1400 });
+    expect(calculateTargets(small).kcal).toBe(1400);
+    setPlanLimits({ minKcalFemale: 900, minKcalMale: 100 });
+    expect(planLimits()).toMatchObject({ minKcalFemale: 1200, minKcalMale: 1500 });
+  });
+  it("caps the pace and still flags the pace that was asked for", () => {
+    const fast = { ...small, weightKg: 90, heightCm: 170, paceKgPerWeek: 0.75 };
+    const before = calculateTargets(fast).kcal;
+    setPlanLimits({ maxPace: 0.25 });
+    expect(calculateTargets(fast).kcal).toBeGreaterThan(before);
+    expect(isMedicallyFlagged(fast)).toBe(true);
+    setPlanLimits({ maxPace: 2, reviewAbove: 3 });
+    expect(planLimits()).toMatchObject({ maxPace: 0.75, reviewAbove: 0.5 });
+  });
+  it("sends a slower pace to review when the threshold is lowered", () => {
+    expect(isMedicallyFlagged(small)).toBe(false);
+    setPlanLimits({ reviewAbove: 0.25 });
+    expect(isMedicallyFlagged(small)).toBe(true);
+  });
+  it("uses the built-in values when the saved ones cannot be read", () => {
+    setPlanLimits({ minKcalFemale: 1600 });
+    setPlanLimits(null);
+    expect(planLimits()).toEqual({ minKcalFemale: 1200, minKcalMale: 1500, maxPace: 0.75, reviewAbove: 0.5 });
+    setPlanLimits({ minKcalFemale: "x" as unknown as number });
+    expect(planLimits().minKcalFemale).toBe(1200);
   });
 });

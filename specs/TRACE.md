@@ -87,7 +87,18 @@ Still open for part 2: the Supabase adapter (needs your keys), Home next-meal ca
 | AC-ADM-19..21 (add, turn off, delete, stop after today) | `lib/admin/cooks.test.ts` (17); `admin_cooks.test.sql` |
 
 Last run: `npx vitest run` 38 files, 584 tests pass; `tsc` clean. `admin_cooks.test.sql` passed 73 assertions on the project after migrations 0013 and 0014 (0014 fixed a clash error code found by the test).
-Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active()` policy), AC-ADM-11, 17 and the screens, the clash warnings for leave, availability and area (rules only, not in the database), `change_requests` decisions. Part A screens and the Supabase adapter wait for your keys, as in 003 and 004.
+Not covered in part A: AC-ADM-03 (deactivated admin, relies on 003's `is_active()` policy), the clash warnings for leave, availability and area (rules only, not in the database), `change_requests` decisions (AC-ADM-17).
+
+### Spec 007 part A, admin web screens (`app/admin`, boards 061-064 and 099-102)
+| AC | Test or check |
+|---|---|
+| AC-ADM-04, 05, 06 (verification) | `components/admin/screens.test.tsx`, `lib/admin/screens/views.test.ts` |
+| AC-ADM-08, 09, 11, 14 (directory, assign, warnings with a reason) | `lib/admin/screens/views.test.ts`; `screens.test.tsx` |
+| AC-ADM-16, 18 (week schedule, one-day change, all assignments) | same |
+| AC-ADM-19..21 (add with name and PIN, reset, turn off, delete, stop after today, areas, dishes) | `lib/admin/screens/port.test.ts`; `screens.test.tsx` |
+| Database for the screens | `db/migrations/0039_admin_screens.sql` (applied 2026-12-22 as `admin_screens`), `db/tests/admin_screens.test.sql` (21 assertions passed on the project; rolled back) |
+
+The security advisor adds only the expected "signed-in users can call a security definer function" note for the eight new functions, each of which checks the admin role itself. On 2026-12-22 a super admin opened the screens in a browser on the live project (read only): they load with real data. The same day these saves were tried there on a made-up cook: add, the six checks, approve, dishes and area, new PIN, turn off and on, delete. Assigning, changing a cook and stopping an assignment have not been tried on live data. `lib/admin/screens/actions.test.ts` checks that a save drops the admin pages the browser already loaded. Not built: cook photo (part of AC-ADM-21), rating, on time, pay, message, pause, export, "ask for more". Visit times per meal are fixed in `lib/admin/screens/data.ts` (breakfast 08:00, lunch 11:00, snack 16:00, dinner 18:30) because the design has no time field.
 
 ### Spec 007 (admin operations), part B: oversight (rules and database)
 | AC | Test or check |
@@ -287,3 +298,224 @@ Rebuilt to match the boards exactly: Home (board 00: confirmed-meals headline, c
 Tried by tapping, with the numbers checked in the database where they change: Home Accept, Change and the Grocery chip; Groceries tick, Use tofu (the swap replaced the item) and Send list to cook; Pantry filters, row Add and Add all; confirming today's lunch Partly then Most of it (confirmed 423 to 704 kcal, 75% of 375); Rating (stored as 4 stars, Just right, Clean kitchen); Notifications and Mark all read; Nutrition Calories and Score; Meal history; My plan.
 Checks: full suite 80 files, 1095 tests; root and app `tsc` clean.
 Not matching the board yet, by choice or need: Rate's second star row under "Your cook" (spec 009 has tags only, no cook stars; needs a spec and column change); Pantry's "..." menu and Meal history's download icon (what they do is not in the design); fruit is listed under "Vegetables" because the board has three groups; Home's "Today's meals" and other shortcuts moved to the Weekly plan tab and Profile, as in the board; the My plan description line; AI assistant (board 10) and the photo question (board 12) are spec 014, not built; Today's upcoming meals open to Change or Skip when tapped (the board has no Skip, but the function is kept).
+
+### Customer board-by-board pass 2 (specs 004, 006, 010, 012, 013)
+Compared with their boards in the phone-width preview and fixed: Weekly plan review (board 4: own page with a back arrow, plan name and dates, meal times, tile, Swap, icons on Skip or pause and Fasting day, pinned Confirm week, no bottom bar; `?plan=` opens a named plan), Pause service (27: bar header, month title with arrows on the right, solid green days, today ring, "Service resumes", pinned button), Profile (17: identity card, body grid, allergy chips, edit button, regrouped menus), Household (32: summary card, person cards with chips, who eats which meal), Person profile (33, new screen `member/[id]` with Edit links and Remove from household; rules in `lib/account/person-profile.ts`, 4 tests), Add a person (34: "Goal", "Stay where they are"), Fasting day (16: bar header, banner, switch), Help (29: pinned button, clock icon), Complaint (30: pinned Submit). Matched with no change: Sign in (20), Sign up (19), Choose a plan (25), Subscription (26) apart from two controls, Privacy and data (31).
+Checks: full suite 82 files, 1103 tests; root and app `tsc` clean.
+Not matching the board yet: Fasting's "Pick a date" and "Next upcoming date" options and its calendar (the form only has Every week and On festivals); the first onboarding step offers Healthy growth to the account holder and a Female and Male only sex question (board 21 has three goals and four sex options; the form is shared with the web and covered by tests); Subscription's payment-method "Change" and invoice download (need the gateway and invoice details); Profile's Address row (not collected); photos on meal rows (none supplied).
+Not yet compared: onboarding steps 2 to 4 (22 to 24), Add a person step 2 (35), the plan variants with a fast day and together (14, 18; the test household has one person), Skip meals (28), the second Rate board (15).
+
+### Customer board-by-board pass 3 (specs 004, 006, 012)
+Compared and changed: Onboarding 2 (22: activity as cards), Add a person 2 (35: no Pregnancy or Breastfeeding for a man), Weekly plan fast day and together (14, 18: day tag, banner with Edit, line on each affected meal), and a new Skip meals screen (28, `skip.tsx`: day strip, switches, Save changes; a saved skip cannot be turned back on). Compared, not changed: Onboarding 3 (23), Onboarding 4 (24), second Rate board (15).
+Still differs: Onboarding 2 has no "Your work" or "When do you exercise" (not stored); Onboarding 4 has no "Who are we planning for" list or "Create my plan"; Add a person 2 has no cuisines, dislikes, spice or meals eaten at home; the fast-day banner has no "Remove fasting day"; Rate has no cook stars.
+Test data: "MOCK Rohan" was added to the live mock household, put on the running mock week with a Monday fast; `db/dev/mock_customer_week_cleanup.sql` removes them. The dishes on that day were not replanned for the fast.
+
+### Customer design gaps, part 1 (specs 004, 012, 013)
+Built: Onboarding 4 "Who are we planning for", Add a person and Create my plan (24); Fasting "Pick a date", "Next upcoming date" and calendar (16, AC-ACC-16), which also stops saving from deleting a one-off fast date (tests in `lib/onboarding/form.test.ts` and `values.test.ts`); no "Healthy growth" for an adult on step 1 (21). Not pressed: "Create my plan" (writes a plan). The rest is in `features/015-design-gaps` (below).
+
+
+### Spec 015 design gaps: work, tastes, sex options, cook stars, fast day, address
+Migration `0034_design_gaps.sql` (applied to the live project). Tests: AC-GAP-01 to 03 in `lib/onboarding/form.test.ts`, `values.test.ts`, `form-spec.test.ts`, `lib/domain/targets-sex.test.ts`, `lib/account/person-profile.test.ts`; AC-GAP-04 also in `lib/consumption`; AC-GAP-01 to 07 against the database in `db/tests/design_gaps.test.sql` (run in two parts, 11 and 3 assertions, both rolled back). Screens: work and exercise on onboarding step 2 (22), tastes and meals on Add a person step 2 (35), sex choices (21, 34), cook stars on Rate (15), "Remove fasting day" on the plan (14), Address on Profile (17) and a new `address.tsx` (no board).
+Choices to note: for Other and Prefer not to say the calorie minimum is the higher one (1,500 kcal) and pregnancy questions are still offered; removing a fast does not mark meals for a new safety check, because it cannot make a dish unsafe and marking would block them until the plan is regenerated (differs from the wording of AC-GAP-05); the planner does not yet use a person's own cuisines, dislikes, spice, meals at home, work or exercise time; the web onboarding form does not show the new questions.
+Seen on screen: onboarding 2, Add a person steps 1 and 2, the plan's fast day, Rate, Address, Household. Not pressed: Save address, Send rating, Remove fasting day (all write to the live data).
+
+### Customer side audit (22 December)
+Findings, fixes and open items: `audits/2026-12-22-customer-audit.md`. Migrations 0035 and 0036 applied to the live project. `db/tests/customer_audit.test.sql` passed 10 assertions (rolled back); `admin_oversight.test.sql` was updated for the new complaint rule and not rerun.
+
+### Spec 008 (cook app), screens part 1: boards 36 to 40 and 70
+New Expo app `apps/cook`. AC-COOK-05 and 07: `lib/cook/application.test.ts`. The screens check what is typed; sending codes, PIN sign-in, document upload and submitting are not connected and say so. The status screen shows a labelled example.
+
+### Spec 008 (cook app), screens part 2: daily work, boards 41 to 48
+AC-COOK-19 and 38: `lib/cook/visit.test.ts`. All eight screens show labelled example data; nothing is read from or written to the database. Hygiene checklist and recipe re-accept are P2 in spec 008: screens only.
+
+### Spec 008 (cook app), screens part 3: meal log, boards 71 to 79
+AC-COOK-24, 27, 30 and 33: `lib/cook/log.test.ts`. Example data, held in memory. Not connected: saving, offline outbox and upload (AC-COOK-34, 35), safety re-check (AC-COOK-29), voice notes, AI suggestions and ratings, grocery list.
+
+### Spec 008 (cook app), screens part 4: jobs, pay and account, boards 49 to 59 and 69
+Leave date rules: `lib/cook/jobs.test.ts`. All 12 screens show labelled example data; nothing is read from or written to the database. Schedule, availability and leave, earnings, payouts, ratings, notifications and help are not covered by spec 008 acceptance criteria and need spec additions before real data. Accept and decline (`respond_assignment`) is not connected.
+
+## Spec 008, cook app connected to the database
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-COOK-01 to 04, 11, 15, 22, 28, 32, 33, 35, 38, 39 | `db/migrations/0037_cook_app.sql`, `0038_cook_stock_check.sql` | `db/tests/cook_app.test.sql` |
+| AC-COOK-08 name and PIN sign-in | `lib/auth/cook-sign-in.ts`, `app/api/cook/sign-in/route.ts`, `apps/cook/src/cook-data.ts` | `lib/auth/cook-sign-in.test.ts` |
+
+Not built: offline outbox (AC-COOK-34, 36), safety re-check for dishes other than the planned one (AC-COOK-29: no dish library with
+ingredients, so they are saved as "not checked"), applying to join (AC-COOK-05 to 07), voice notes, photos, and the P2 screens.
+
+## Spec 016, cook app: part A (schedule, availability, leave, ratings, help, profile)
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-CKR-01 to 06 | `db/migrations/0040_cook_app_rest.sql`, `0041_cook_safety_report_log.sql` | `db/tests/cook_app_rest.test.sql` |
+| AC-CKR-01, 03, 04, 06 dates and counts | `lib/cook/schedule.ts` | `lib/cook/schedule.test.ts` |
+
+Differences from the spec: "most homes a day" is not on the Availability board, so it is saved with the application (part D). Pay and
+app-problem reports have no family attached, so they are kept in `cook_reports` and not filed in the complaints queue.
+Parts B to D are not built.
+
+Spec 009 AC-EAT-11 fix: `db/migrations/0042_rating_reaction_safety_log.sql` puts a reaction written in a rating in the safety log; checked by `db/tests/consumption.test.sql`.
+
+## Spec 016, cook app: part B (earnings, payouts)
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-CKR-07, 08 | `db/migrations/0043_cook_pay.sql` | `db/tests/cook_pay.test.sql` |
+| AC-CKR-07 amounts and weeks | `lib/cook/pay.ts` | `lib/cook/pay.test.ts` |
+
+A visit is one served meal. The payouts board shows a bank account; the app keeps none. Admins set the rate and record payments with
+`set_cook_pay_rate`, `record_cook_payout` and `mark_cook_payout_paid`; no admin screen calls them yet.
+
+## Spec 016, cook app: part C (offline logs, photos, documents)
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-CKR-09 | `lib/cook/outbox.ts`, `apps/cook/src/outbox.ts` | `lib/cook/outbox.test.ts` |
+| AC-CKR-10 storage rules | `db/migrations/0044_cook_files.sql` | `db/tests/cook_files.test.sql` |
+
+AC-CKR-10 screens: `apps/cook/src/files.ts`, finish visit and documents screens; upload limits in `lib/cook/upload.ts` (`upload.test.ts`). Photos only, no PDFs. Camera not tried on a real phone. AC-CKR-09 is not tried on a real phone.
+
+## Spec 016 part D: dish ideas, voice notes, applying to join
+
+| Criterion | Where | Test |
+|---|---|---|
+| AC-CKR-11, AC-COOK-29 | `lib/cook/dish-check.ts`, `dish-eaters.ts`, `dish-service.ts`, `app/api/cook/dishes/route.ts`, `apps/cook/src/app/log/dishes.tsx`, `saveLog` in `cook-data.ts`, migration 0045 | `dish-check.test.ts`, `dish-eaters.test.ts`, `dish-service.test.ts`, `log.test.ts`, `db/tests/cook_dishes.test.sql` |
+| AC-CKR-12 | `apps/cook/src/app/log/notes.tsx` | none (screen only; tried in the web preview) |
+| AC-CKR-13, AC-COOK-05 to 07 | migration 0046, `sign-in.tsx`, `apply/[step].tsx`, `application.tsx`, `lib/cook/application.ts` | `application.test.ts`, `db/tests/cook_applications.test.sql` |
+
+Limits:
+- The safety rules of spec 001 do not judge medical conditions, pregnancy or breastfeeding. A home with such a person gets no suggestions beyond the planned dish, and a chosen dish stays "not checked" for that person.
+- The check runs in the server route. The database refuses a dish the route found unsafe, but cannot itself judge a dish the route never saw; such a dish is saved as "not checked".
+- Phone-code sign-in needs an SMS provider. Until then applying cannot be used, and it has not been tried on a phone.
+- An approved applicant is still a customer account: making the cook account is a server step that is not built (AC-COOK-06).
+- Migration 0046 also removes the rule that let a person edit their own cook profile directly.
+
+## 017 Admin screens, part A (running the day)
+| Criteria | Where it is checked |
+|---|---|
+| AC-ADS-10 menu and access by role | `lib/admin/screens/day.test.ts`, `db/tests/admin_running_day.test.sql` |
+| AC-ADM-22 today's visits and late labels | `lib/admin/screens/day.test.ts`, `lib/admin/board.test.ts` |
+| AC-ADM-28 complaints order | `lib/admin/screens/day.test.ts`, `lib/admin/complaints.test.ts` |
+| AC-ADS-02, 03 cook reports and plan review | `db/tests/admin_running_day.test.sql` (PASSED 18, 2026-12-22) |
+
+Migration 0047 is applied. Checked in the browser: Overview, Operations today, Complaints, Safety log and the flagged plans list
+render. Not tried in the browser: any save, and the single plan review page (no plan was waiting).
+Not shown because nothing stores it or it is not built: complaints "Mine", report export, AI charts, and on Overview the households
+chart, safety and AI health, cooks by area and recent activity. Change requests open in part B.
+
+## 017 Admin screens, part B (cooks)
+| Criteria | Where it is checked |
+|---|---|
+| AC-ADS-10 part B pages by role | `lib/admin/screens/day.test.ts` |
+| AC-ADS-04, 05 leave and replacement | `db/tests/admin_cook_work.test.sql` |
+| AC-ADS-06, 07 pay rate and payouts, super admin only | `db/tests/admin_cook_work.test.sql`, `db/tests/cook_pay.test.sql` (PASSED 16) |
+| AC-ADM-05, 06, AC-ADS-08 documents, audit-logged | `db/tests/admin_cook_work.test.sql` (role and audit row) |
+| AC-ADS-09 account for an approved applicant | `db/tests/admin_cook_work.test.sql` (database step only) |
+| AC-ADM-17 change requests | `db/tests/admin_cook_work.test.sql` |
+
+Migrations 0048 and 0049 are applied; `admin_cook_work.test.sql` PASSED 21 on 2026-12-22. Checked in the browser: Leave and replacement,
+Cook payouts, Change requests (all render; no leave or request was waiting), and Cooks and verification. Not tried in the browser: any
+save, opening a document (none is uploaded), and making an account from an application (no applicant), so the sign-in address step
+has no test. Not stored, so shown as a dash or not built: hours, adjustments, holds, export. The customer app shows a change
+request’s status; the reason reaches the customer as a notification only.
+
+## 017 Admin screens, part C (customers, homes, team)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADS-10 part C pages by role | `lib/admin/screens/day.test.ts` |
+| AC-ADM-25 customer list | `db/tests/admin_customers.test.sql`, browser |
+| AC-ADM-26, 27, 36 home page, reveal with a reason, hidden again on leaving | `db/tests/admin_customers.test.sql`, browser |
+| AC-ADM-37 add and edit a home or member | `db/tests/admin_customers.test.sql` |
+| AC-ADM-34, 35 team list and role table | `db/tests/admin_customers.test.sql`, browser |
+
+Migration 0050 is applied; `admin_customers.test.sql` PASSED 21 on 2026-12-22. Checked in the browser: customers, home, edit home, add a
+home, family link, delete home, team, unavailable items, and revealing the mock member (one audit row written). Not tried in the browser:
+any save, delete, pause, invite or role change, making a family link, and adding a home (which also makes a sign-in account for a new
+number). Departures from the design: new members take a name only (no age or health details without consent); plan and start date are not
+taken when adding a home; one fasting food type, not one per meal; the list shows open issues and trial end, no health-based flags; the
+role table shows the real permissions; no export, WhatsApp sending, QR code, erase or "last opened".
+
+## 018 Admin, part A (cook performance)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-01 who can open it | `lib/admin/screens/day.test.ts`, `db/tests/admin_cook_performance.test.sql` |
+| AC-ADX-02 on time, rating, declined | `lib/admin/performance.test.ts`, `db/tests/admin_cook_performance.test.sql` |
+| AC-ADX-03 flag | `lib/admin/performance.test.ts` |
+| AC-ADX-04 needs attention, warning and tips | `lib/admin/performance.test.ts`, `db/tests/admin_cook_performance.test.sql` |
+| AC-ADX-05 hygiene shows a dash | browser |
+
+Migration 0051 is applied; `admin_cook_performance.test.sql` PASSED 13 on 2026-12-22. The page was checked in the browser; no message
+was sent from it. A visit is due when its day is past and it was not skipped. A booking for one meal is judged by its own time, one
+covering several meals by each meal's usual time. A visit logged without pressing Start is left out; a meal already marked served or eaten with no Start is left out too (fixed in 0053); only one with
+none of these counts as missed.
+The 15 minute limit is fixed until part C makes it a setting.
+
+## 018 Admin, part B (analytics)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-06 periods, totals, series, areas | `lib/admin/analytics.test.ts`, `db/tests/admin_analytics.test.sql`, browser |
+| AC-ADX-07 operations and super admin, totals only | `lib/admin/screens/day.test.ts`, `db/tests/admin_analytics.test.sql` |
+| AC-ADX-08 retention dash, reasons not collected | `lib/admin/analytics.test.ts`, browser |
+
+Migrations 0052 and 0053 are applied; `admin_analytics.test.sql` PASSED 10 on 2026-12-22. The "Active households" line shows homes served
+at least one meal in each month, because past subscription states are not kept. Areas come from the text on each home and cook. "Open
+settings" waits for part C.
+
+## 018 Admin, part C (settings)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-09 areas, pins, capacity, status, cooks counted | `lib/admin/settings.test.ts`, `db/tests/admin_settings.test.sql`, browser |
+| AC-ADX-10 prices and trial days | `lib/admin/settings.test.ts`, `db/tests/admin_settings.test.sql`, browser (form only, no price saved) |
+| AC-ADX-11 late and no-show limits used by Today and on-time figures | `db/tests/admin_settings.test.sql`, browser |
+| AC-ADX-12 to 14 notifications, languages, terms and data requests | `db/tests/admin_settings.test.sql` (counts, requests), browser |
+| Super admin only, audit-logged | `lib/admin/screens/day.test.ts`, `db/tests/admin_settings.test.sql` |
+
+Migration 0054 is applied; `admin_settings.test.sql` PASSED 18 on 2026-12-22. Departures from boards 88 to 91: the system's daily, weekly and
+monthly plans replace the board's named plans and "meals a week" shows a dash; a "No show after" line is added; notification ticks,
+languages and documents show only what exists today.
+
+## 018 Admin, part D (AI configuration)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-ADX-15 hard rules cannot be turned off | `db/tests/admin_ai_config.test.sql`, browser |
+| AC-ADX-16 stricter-only limits, read by the planner and the apps | `lib/domain/targets.test.ts`, `db/tests/admin_ai_config.test.sql` |
+| AC-ADX-17 generation switch refuses on the server | `lib/plan-review/generation.test.ts` |
+| AC-ADX-18 versions from recent plans | `db/tests/admin_ai_config.test.sql`, browser |
+
+Migration 0055 is applied; `admin_ai_config.test.sql` PASSED 13 on 2026-12-22. Departures from board 86: "Block medicine and food
+conflicts" is shown off and "not built yet" because no such check exists; calories have a female and a male value; repeats are fixed at
+none, which is already the strictest; the not-medical-advice note waits for AI answers.
+
+## 019 Medicine and food conflicts, part A (review)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-MED-04 "none" words are not medicines (name matching against a list waits for part B) | `lib/domain/medicines.test.ts`, `db/tests/medicine_review.test.sql` |
+| AC-MED-06 a listed medicine needs a dietitian | `lib/domain/medicines.test.ts`, `db/tests/medicine_review.test.sql` |
+| AC-MED-07 an unknown medicine still gets a plan | `lib/domain/medicines.test.ts`; the review screen already lists each medicine |
+| AC-MED-08 a new medicine holds open plans, the cook does not see them, approval releases | `db/tests/medicine_review.test.sql` |
+| AC-MED-09 changes to a held plan go back to review | the medical flag set here, with 006's gate (`db/tests/plan_review.test.sql`) |
+| AC-MED-10 existing plans are held | `db/tests/medicine_review.test.sql` |
+
+Migration 0056 is applied; `medicine_review.test.sql` PASSED 16 (run with the migration, rolled back) and `customer_audit.test.sql`
+PASSED 10 on 2026-12-22. It held no existing plan. A household save now marks a person's meals for a new check only when something other
+than their medicines changed. An approval does not give a confirmed week back if anything else about its people changed or a safety
+flag is open: a new plan is needed. Part B must count medicines as a health change again. Parts B and C are not built.
+
+## 019 part C, screen text that needs no signed list
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-MED-21 safety line never claims medicines were checked, and gives the advice | `lib/domain/medicines.test.ts` |
+| AC-MED-22 health form note | `lib/domain/medicines.test.ts` |
+| AC-MED-23 "not in our list: check by hand" (the other outcomes and marked meals wait for part B) | `lib/domain/medicines.test.ts` |
+| AC-MED-24 AI configuration row, off, no control | `components/admin/ai-screen.tsx`, browser |
+
+Browser, 2026-12-22: seen on a MOCK test account: the health form note, the plan held for review with Confirm week disabled, the advice on the weekly plan, and the AI configuration row. Not seen: the safety line of a passed plan and the advice on My plan (the plan is still held). The plan review label "not in our list: check by hand" was seen on the held plan. The board designs have no medicine note or
+advice line; the spec adds them.

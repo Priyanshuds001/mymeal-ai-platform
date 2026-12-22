@@ -8,9 +8,10 @@ import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
+import { fresh } from "../../fresh";
 
 /** The design's "Raise a complaint" board (spec 013 AC-ACC-20 to 22): category, which meal, what happened, photo buttons, the allergy banner. */
-export default function Complaint() {
+function Complaint() {
   const router = useRouter();
   const params = useLocalSearchParams<{ category?: string }>();
   const { data, error, loading } = useLoad(loadSupport);
@@ -53,7 +54,13 @@ export default function Complaint() {
   const photoNote = () => setMessage({ kind: "notice", text: "Photos are not available yet. You can still send your complaint." });
 
   return (
-    <Screen title="Raise a complaint" header="bar" back={{ href: "/help", label: "Help" }}>
+    <Screen title="Raise a complaint" header="bar" back={{ href: "/help", label: "Help" }}
+      footer={sent === null && data ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={busy ? "Sending" : "Submit complaint"} accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => void submit()}
+      style={{ minHeight: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>
+      <Text style={{ fontSize: 15, fontWeight: "800", color: "#fff" }}>{busy ? "Sending…" : "Submit complaint"}</Text>
+    </Pressable>
+      ) : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {sent !== null ? (
@@ -109,13 +116,10 @@ export default function Complaint() {
             <Icon name="alert" size={16} color={colors.errorText} />
             <Text style={{ flex: 1, fontSize: 12, color: colors.errorText }}><Text style={{ fontWeight: "800", color: colors.errorText }}>Had a reaction? </Text>Get medical help first, then tell us. Allergy reports are handled right away.</Text>
           </View>
-
-          <Pressable accessibilityRole="button" accessibilityLabel={busy ? "Sending" : "Submit complaint"} accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => void submit()}
-            style={{ marginTop: 18, minHeight: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>
-            <Text style={{ fontSize: 15, fontWeight: "800", color: "#fff" }}>{busy ? "Sending…" : "Submit complaint"}</Text>
-          </Pressable>
         </>
       ) : null}
     </Screen>
   );
 }
+
+export default fresh(Complaint);

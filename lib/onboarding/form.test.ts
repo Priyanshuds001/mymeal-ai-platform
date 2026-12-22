@@ -20,7 +20,7 @@ describe("parseAbout (step 1)", () => {
     expect(Number.isNaN(parseAbout(fd({ heightCm: "tall" })).heightCm)).toBe(true);
   });
   it("ignores unknown choices instead of passing them on", () => {
-    expect(parseAbout(fd({ sex: "other", goal: "become-a-giant" }))).toEqual({});
+    expect(parseAbout(fd({ sex: "robot", goal: "become-a-giant" }))).toEqual({});
   });
 });
 
@@ -116,5 +116,45 @@ describe("parsePerson (add a person)", () => {
   });
   it("reads meals at home and the packed lunch flag", () => {
     expect(parsePerson(fd({ name: "A", relation: "child", packedLunch: "on" })).member.packedLunch).toBe(true);
+  });
+});
+
+describe("parseDay with picked fasting dates (AC-ACC-16)", () => {
+  it("reads each real date once and drops anything that is not a date", () => {
+    const p = parseDay(fd({ activity: "light", mealsWanted: ["lunch"], visitWindows: ["any"], fastMode: "date", fastDates: ["2026-12-24", "2026-12-24", "soon", "2026-02-30"], fastType: "fruits_milk" }));
+    expect(p.member.fasting).toEqual([{ kind: "date", onDate: "2026-12-24", type: "fruits_milk" }]);
+  });
+});
+
+describe("design gaps (spec 015)", () => {
+  it("AC-GAP-01 reads work and exercise time, and leaves unknown words out", () => {
+    const p = parseDay(fd({ activity: "light", mealsWanted: ["lunch"], visitWindows: ["any"], fastMode: "none", workType: "shift", exerciseTime: "evening" }));
+    expect(p.member).toMatchObject({ workType: "shift", exerciseTime: "evening" });
+    expect(parseDay(fd({ workType: "astronaut" })).member).not.toHaveProperty("workType");
+  });
+  it("AC-GAP-02 reads a person's own tastes and meals at home, and an emptied list stays emptied", () => {
+    const p = parsePerson(fd({ name: "Rohan", relation: "spouse", cuisines: ["Bengali"], dislikes: "okra, karela", spice: "hot", mealsAtHome: ["dinner", "brunch"] }));
+    expect(p.member).toMatchObject({ cuisines: ["Bengali"], dislikes: ["okra", "karela"], spice: "hot", mealsAtHome: ["dinner"] });
+    expect(parsePerson(fd({ name: "Rohan", relation: "spouse", dislikes: "" })).member).toMatchObject({ cuisines: [], dislikes: [], mealsAtHome: [] });
+    expect(parsePerson(fd({ name: "Rohan", relation: "spouse" })).member).not.toHaveProperty("cuisines");
+  });
+  it("AC-GAP-03 accepts Other and Prefer not to say", () => {
+    expect(parseAbout(fd({ sex: "other" })).sex).toBe("other");
+    expect(parseAbout(fd({ sex: "undisclosed" })).sex).toBe("undisclosed");
+  });
+});
+
+describe("audit fixes: emptying an answer is saved", () => {
+  const person = (extra: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ name: "A", relation: "child", diet: "vegetarian", allergyNone: "on", allergyTyped: "", conditionTyped: "", ...extra })) f.append(k, v);
+    return parsePerson(f).member;
+  };
+  it("AC-ONB-06 an emptied typed allergy or condition is sent as an empty list, so the old value goes", () => {
+    expect(person({})).toMatchObject({ typedAllergies: [], typedConditions: [] });
+  });
+  it("AC-ONB-06 an unticked packed lunch is saved as no", () => {
+    expect(person({}).packedLunch).toBe(false);
+    expect(person({ packedLunch: "on" }).packedLunch).toBe(true);
   });
 });

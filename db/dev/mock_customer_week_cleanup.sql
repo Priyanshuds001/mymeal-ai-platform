@@ -27,6 +27,9 @@ BEGIN
   DELETE FROM mymeal.change_requests WHERE household_id = hh AND reason LIKE 'MOCK:%';
   DELETE FROM mymeal.subscriptions WHERE household_id = hh AND gateway_ref = 'mock_sub';   -- payments and invoices go with it
 
+  -- the mock second person (added through the app for the household and fast-day screens) and the fast day given to them
+  DELETE FROM mymeal.health_profiles WHERE household_id = hh AND name = 'MOCK Rohan' AND NOT is_account_holder;
+  UPDATE mymeal.meal_plans SET fasting = '[]'::jsonb WHERE id = plan;
   DELETE FROM mymeal.assignments WHERE cook_id = cook;
   -- the plan was paused (every meal skipped as paused) when the seed ran; restore that
   UPDATE mymeal.meals SET status = 'skipped', skip_reason = 'paused', slot_date = slot_date + 6 WHERE plan_id = plan;

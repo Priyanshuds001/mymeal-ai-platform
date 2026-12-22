@@ -41,10 +41,12 @@ export async function planContextFrom({ db, userId, offerSwaps, which = "latest"
   const now = () => new Date();
 
   const homes = await db.select("households", { owner_id: userId });
+  if (homes.error) throw new Error("plan_unavailable");
   const householdId = (homes.data?.[0]?.id as string | undefined) ?? null;
   if (!householdId) return { actions, loaded: null, planId: null, householdId: null, pauses: [], now };
 
   const plans = await db.select("meal_plans", { household_id: householdId, status: OPEN }, { column: "created_at", ascending: false });
+  if (plans.error) throw new Error("plan_unavailable");
   const rowsNewestFirst = (plans.data ?? []) as { id: string; status?: string; start_date?: string; end_date?: string }[];
   const todayIst = new Date(now().getTime() + 330 * 60000).toISOString().slice(0, 10);
   const running = which === "current" ? rowsNewestFirst.find((r) => (r.status === "confirmed" || r.status === "in_progress") && !!r.start_date && !!r.end_date && r.start_date <= todayIst && todayIst <= r.end_date) : undefined;

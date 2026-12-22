@@ -11,12 +11,13 @@ import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const DAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 const fmt = (iso: string) => DAY.format(new Date(`${iso}T00:00:00Z`));
 
 /** The design's "Subscription" board (spec 010 AC-SUB-14 to 18, 20): current plan, Pause service, Change plan, payment method, invoices and Cancel. */
-export default function Subscription() {
+function Subscription() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadBilling);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
@@ -183,3 +184,5 @@ export default function Subscription() {
     </Screen>
   );
 }
+
+export default fresh(Subscription);

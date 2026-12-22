@@ -13,16 +13,17 @@ export interface ProfileView {
   tastes: ProfileRow[];
 }
 
-const GOAL: Record<string, string> = { lose: "Lose weight", maintain: "Keep my weight", gain: "Gain weight", healthy_growth: "Grow well" };
-const ACTIVITY: Record<string, string> = { sedentary: "Mostly sitting", light: "Lightly active", moderate: "Moderately active", active: "Very active", very_active: "Very active" };
-const DIET: Record<string, string> = { vegetarian: "Vegetarian", vegan: "Vegan", jain: "Jain", eggetarian: "Eggetarian", non_vegetarian: "Non-vegetarian" };
-const CONDITION: Record<string, string> = { kidney: "Kidney condition", hypertension: "High blood pressure", cholesterol: "High cholesterol", pcos: "PCOS" };
+export const GOAL: Record<string, string> = { lose: "Lose weight", maintain: "Keep my weight", gain: "Gain weight", healthy_growth: "Grow well" };
+export const ACTIVITY: Record<string, string> = { sedentary: "Mostly sitting", light: "Lightly active", moderate: "Moderately active", active: "Very active", very_active: "Very active" };
+export const DIET: Record<string, string> = { vegetarian: "Vegetarian", vegan: "Vegan", jain: "Jain", eggetarian: "Eggetarian", non_vegetarian: "Non-vegetarian" };
+export const CONDITION: Record<string, string> = { kidney: "Kidney condition", hypertension: "High blood pressure", cholesterol: "High cholesterol", pcos: "PCOS" };
 
-const words = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-const title = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-const own = (map: Record<string, string>, k: string) => (Object.hasOwn(map, k) ? map[k] : words(k));
+export const words = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+export const title = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+export const own = (map: Record<string, string>, k: string) => (Object.hasOwn(map, k) ? map[k] : words(k));
 const NOT_SET = "Not set";
-const list = (items: string[] | undefined, none = NOT_SET) => (items && items.length ? items.join(", ") : none);
+export const sexLabel = (s: string | undefined) => (s === "undisclosed" ? "Prefer not to say" : s ? words(s) : NOT_SET);
+export const list = (items: string[] | undefined, none = NOT_SET) => (items && items.length ? items.join(", ") : none);
 
 /**
  * What the Profile screen shows about the account holder, from the answers the customer already gave (FR-CUS-14).
@@ -40,7 +41,7 @@ export function buildProfile(h: HouseholdAnswers, today: string): ProfileView {
   return {
     body: [
       { label: "Age", value: age === null ? NOT_SET : `${age} years` },
-      { label: "Sex", value: m?.sex ? words(m.sex) : NOT_SET },
+      { label: "Sex", value: sexLabel(m?.sex) },
       { label: "Activity", value: m?.activity ? own(ACTIVITY, m.activity) : NOT_SET },
       { label: "Height", value: m?.heightCm ? `${m.heightCm} cm` : NOT_SET },
       { label: "Weight", value: m?.weightKg ? `${m.weightKg} kg` : NOT_SET },

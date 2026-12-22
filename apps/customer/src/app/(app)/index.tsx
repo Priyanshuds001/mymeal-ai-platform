@@ -10,6 +10,7 @@ import { loadHome } from "../../home-data";
 import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const AMBER = "#F5A623";
 const RED = "#E0382F";
@@ -60,7 +61,7 @@ function nextVisit(visits: string | null, now: Date): string | null {
 }
 
 /** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Grocery chips, and the Fasting strip. */
-export default function Home() {
+function Home() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadHome);
   const [accepted, setAccepted] = useState<string | null>(null);
@@ -200,3 +201,5 @@ export default function Home() {
     </ScrollView>
   );
 }
+
+export default fresh(Home);

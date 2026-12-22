@@ -107,7 +107,7 @@ describe("rating", () => {
   const ok = { taste: 4, quantity: "just_right", tags: ["on_time"], comment: "Lovely dal" };
   // AC-EAT-09: stars 1 to 5, quantity from the list, tags from the list
   it("AC-EAT-09 accepts a valid rating", () => {
-    expect(validateRating(ok)).toEqual({ ok: true, rating: { taste: 4, quantity: "just_right", tags: ["on_time"], comment: "Lovely dal" } });
+    expect(validateRating(ok)).toEqual({ ok: true, rating: { taste: 4, quantity: "just_right", tags: ["on_time"], comment: "Lovely dal", cookStars: null } });
   });
   it("AC-EAT-09 refuses a missing or out-of-range taste", () => {
     expect(validateRating({ ...ok, taste: 0 }).ok).toBe(false);

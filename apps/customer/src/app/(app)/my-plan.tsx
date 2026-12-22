@@ -7,10 +7,13 @@ import { canRequestChange, cookCardFor, decisionLine, planName, validateChangeRe
 import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon, type IconName } from "../../icons";
 import { loadPlan } from "../../plan-data";
+import { safetyShown } from "@core/plan-review/plan";
+import { customerSafetyWords } from "@core/domain/medicines";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
+import { fresh } from "../../fresh";
 
 type Request = { id: string; status: "open" | "approved" | "declined"; reason: string };
 
@@ -50,7 +53,7 @@ const WEEK_START = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "num
 const MEALS = ["breakfast", "lunch", "snack", "dinner"];
 
 /** The design's "My plan" board (FR-CUS-12): the plan card with targets, what the plan includes, and the assigned cook with a way to ask for a change. */
-export default function MyPlan() {
+function MyPlan() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadMyPlan);
   const [asking, setAsking] = useState(false);
@@ -62,7 +65,7 @@ export default function MyPlan() {
   const people = plan?.people ?? [];
   const me = people.find((p) => p.id === data?.holderId) ?? people[0];
   const targets = me ? calculateTargets(me) : null;
-  const allergens = [...new Set(people.flatMap((p) => p.allergies.map((a) => a.allergen.replace(/_/g, " "))))];
+  const words = customerSafetyWords(people);
   const mealsADay = plan ? new Set(plan.meals.map((m) => m.slot)).size || MEALS.length : MEALS.length;
   const cook = cookCardFor(data?.cook ? { status: data.cook.status, cookName: data.cook.cook_name } : null);
   const latest = data?.requests[0];
@@ -135,7 +138,9 @@ export default function MyPlan() {
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 6, marginTop: 10 }}>
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>What is in your plan</Text>
             <Row icon="calendar" title="Breakfast, lunch, snack, dinner" note="Planned every week, you approve it first" />
-            <Row icon="shield" title="Safe for you" note={allergens.length ? `No ${allergens.join(" or ")} in any dish` : "Every dish is checked against your health details"} />
+            {plan && safetyShown(plan, data!.plan.ctx.loaded!.hasConsent)
+              ? <Row icon="shield" title="Safe for you" note={[words.checked, words.advice].filter(Boolean).join(" ")} />
+              : <Row icon="shield" title="Safety check" note={plan ? "Not up to date. Open your weekly plan before relying on it" : "Dishes are checked when your plan is made"} />}
             <Row icon="leaf" title="Cooked at home" note={`${plan?.defaults.oil === "low" ? "Low oil, fresh" : "Fresh"}, made in your kitchen`} last />
           </View>
 
@@ -171,3 +176,5 @@ export default function MyPlan() {
     </Screen>
   );
 }
+
+export default fresh(MyPlan);

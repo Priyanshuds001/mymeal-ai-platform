@@ -1,0 +1,73 @@
+import { reviewerMedicines } from "@/lib/domain/medicines";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { PlanReviewScreen } from "@/components/admin/day-screens";
+import { allowedPages } from "@/lib/admin/screens/day";
+import { capital, columnDay, dayMonth } from "@/lib/admin/screens/format";
+import { decidePlan } from "../../day-actions";
+import { Frame, NoAccess, signedIn } from "../../load";
+
+export const metadata: Metadata = { title: "Review a plan · Admin" };
+const ACTIVE = "/admin/plans";
+type Params = Promise<{ id: string }>;
+
+export default function Page({ params }: { params: Params }) {
+  return (
+    <Suspense fallback={<p style={{ padding: 32 }}>Loading…</p>}>
+      <Screen params={params} />
+    </Suspense>
+  );
+}
+
+interface Detail {
+  planId: string; code: string; startDate: string; endDate: string; changedAt: string | null; reasons: string[];
+  people: { name: string; diet: string | null; born: string | null; conditions: string[]; medicines: string[]; pregnant: boolean; breastfeeding: boolean; allergies: string[] }[];
+  meals: { date: string; meal: string; dish: string | null }[];
+  flags: { rule: string; outcome: string; ingredient: string | null }[];
+}
+
+async function Screen({ params }: { params: Params }) {
+  await connection();
+  const { id } = await params;
+  const s = await signedIn();
+  if (!allowedPages(s.me.session).includes(ACTIVE)) return <NoAccess active={ACTIVE} />;
+  const { data, error } = await s.db.rpc("admin_review_plan", { p_plan: id });
+  if (error || !data) {
+    return (
+      <Frame active={ACTIVE}>
+        <main style={{ flex: "999 1 560px", padding: 32 }}>This plan is not waiting for review. <Link href={ACTIVE}>Back to flagged plans</Link></main>
+      </Frame>
+    );
+  }
+  const d = data as Detail;
+  const age = (born: string | null) => (born ? `${Math.floor((Date.parse(s.today) - Date.parse(born)) / (365.25 * 864e5))} years` : "–");
+  const listed = (v: string[]) => v.join(", ") || "None";
+  return (
+    <Frame active={ACTIVE}>
+      <PlanReviewScreen
+        decide={decidePlan}
+        plan={{
+          planId: d.planId,
+          title: `Review plan for #${d.code}`,
+          sub: `${dayMonth(d.startDate)} to ${dayMonth(d.endDate)}`,
+          changedAt: d.changedAt ?? "",
+          reasons: d.reasons,
+          people: d.people.map((p) => ({
+            name: p.name,
+            lines: [
+              { label: "Age", value: age(p.born) },
+              { label: "Diet", value: p.diet ? capital(p.diet.replace("_", " ")) : "–" },
+              { label: "Conditions", value: listed([...p.conditions, ...(p.pregnant ? ["pregnant"] : []), ...(p.breastfeeding ? ["breastfeeding"] : [])]) },
+              { label: "Allergies", value: listed(p.allergies) },
+              { label: "Medicines", value: reviewerMedicines(p.medicines) },
+            ],
+          })),
+          meals: d.meals.map((m, i) => ({ key: `${m.date}-${m.meal}-${i}`, day: columnDay(m.date), meal: capital(m.meal), dish: m.dish ?? "–" })),
+          flags: d.flags.map((f) => `${f.rule}: ${f.outcome}${f.ingredient ? `, ${f.ingredient}` : ""}`),
+        }}
+      />
+    </Frame>
+  );
+}

@@ -1,3 +1,4 @@
+import { loadPlanLimits } from "../domain/load-limits";
 import { requireCustomer } from "../auth/current-user";
 import { adminClient } from "../supabase/admin";
 import { userClient } from "../supabase/server";
@@ -14,6 +15,7 @@ export type { LiveContext } from "./context-from-client";
 export async function liveContext(): Promise<LiveContext> {
   const me = await requireCustomer();
   const client = await userClient();
+  await loadPlanLimits(client);
   return planContextFrom({ db: planDbFrom(client), userId: me.id, offerSwaps: serverOfferSwaps(me.id) });
 }
 

@@ -1,3 +1,4 @@
+import { loadPlanLimits } from "@/lib/domain/load-limits";
 import { customerFromRequest } from "@/lib/auth/token-customer";
 import { serverOfferSwaps } from "@/lib/plan-review/live-context";
 import { planContextFrom } from "@/lib/plan-review/context-from-client";
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
 
     const wanted = typeof body === "object" && body !== null && "planId" in body ? (body as { planId: unknown }).planId : undefined;
     const planId = typeof wanted === "string" && wanted.length > 0 && wanted.length <= 64 ? wanted : undefined;
+    await loadPlanLimits(who.client);
     const ctx = await planContextFrom({ db: planDbFrom(who.client), userId: who.userId, offerSwaps: serverOfferSwaps(who.userId), planId });
     const r = await swapOffers(ctx, key);
     if (r.ok) return reply(200, { status: "ok", options: r.options });

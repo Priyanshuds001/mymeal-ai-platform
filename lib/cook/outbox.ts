@@ -1,0 +1,19 @@
+/** Visit logs written without a connection, kept on the phone until the database takes them. Storage and sending are passed in. */
+export type Pending = { clientId: string; mealId: string; cookId: string; label: string; payload: unknown; failed?: string };
+export type Outcome = { ok: true } | { ok: false; refused: boolean; message: string };
+export type Store = { read(): Promise<Pending[]>; write(list: Pending[]): Promise<void> };
+
+export const queue = (list: Pending[], item: Pending) => [...list.filter((p) => p.clientId !== item.clientId), item];
+
+/**
+ * Sends this cook's waiting logs, oldest first. No connection: stop and try later. Refused by the database: it can never succeed, so it
+ * stays on the phone marked with the reason. The list is read again before each change, so a log added meanwhile is not lost.
+ */
+export async function flush(store: Store, cookId: string, send: (item: Pending) => Promise<Outcome>) {
+  for (const item of (await store.read()).filter((p) => p.cookId === cookId && !p.failed)) {
+    const result = await send(item);
+    if (!result.ok && !result.refused) return;
+    const list = await store.read();
+    await store.write(result.ok ? list.filter((p) => p.clientId !== item.clientId) : list.map((p) => (p.clientId === item.clientId ? { ...p, failed: result.message } : p)));
+  }
+}

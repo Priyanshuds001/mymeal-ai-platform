@@ -8,9 +8,10 @@ import { Icon } from "../../icons";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 /** The design's "Privacy and data" board (spec 013 AC-ACC-24 to 30): three consent switches, what is stored, export, and delete with a second step. */
-export default function Privacy() {
+function Privacy() {
   const { data, error, loading, reload } = useLoad(loadSupport);
   // reload when the screen is shown again, not on the first show (useLoad already loaded it)
   const first = useRef(true);
@@ -122,3 +123,5 @@ export default function Privacy() {
     </Screen>
   );
 }
+
+export default fresh(Privacy);

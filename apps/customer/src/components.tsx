@@ -14,7 +14,7 @@ import { Text, TextInput } from "./ui";
  *  - "bar" (Notifications): back button, the title centred, and an action on the right (`right`).
  * `back` says where the arrow goes; the default is Home.
  */
-export function Screen({ title, subtitle, kicker, back, progress, header, right, footer, close, children }: { title: string; subtitle?: string; kicker?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; footer?: ReactNode; close?: boolean; children: ReactNode }) {
+export function Screen({ title, subtitle, kicker, back, progress, header, right, footer, close, titleSub, children }: { title: string; subtitle?: string; kicker?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; footer?: ReactNode; close?: boolean; /** A small line centred under the title in the "bar" header (the design's "21 to 27 December · draft"). */ titleSub?: string; children: ReactNode }) {
   const b = back ?? { href: "/", label: "Home" };
   const backButton = (
     <Link href={b.href as never} asChild>
@@ -47,7 +47,10 @@ export function Screen({ title, subtitle, kicker, back, progress, header, right,
       ) : header === "bar" ? (
         <View style={{ flexDirection: "row", alignItems: "center", height: 48 }}>
           {backButton}
-          <Text accessibilityRole="header" style={{ flex: 1, textAlign: "center", fontSize: 18, fontWeight: "800", color: colors.text }}>{title}</Text>
+          <View style={{ flex: 1, alignItems: "center" }}>
+            <Text accessibilityRole="header" style={{ textAlign: "center", fontSize: 18, fontWeight: "800", color: colors.text }}>{title}</Text>
+            {titleSub ? <Text style={{ fontSize: 11, color: colors.muted, textAlign: "center" }}>{titleSub}</Text> : null}
+          </View>
           <View style={{ minWidth: 44, alignItems: "flex-end" }}>{right}</View>
         </View>
       ) : (

@@ -1,4 +1,5 @@
-export type Sex = "female" | "male";
+/** `other` and `undisclosed` are planned with the average of the two calorie formulas (AC-GAP-03). */
+export type Sex = "female" | "male" | "other" | "undisclosed";
 export type Goal = "lose" | "maintain" | "gain";
 export type Activity = "sedentary" | "light" | "moderate" | "active" | "very_active";
 export type Diet = "vegetarian" | "vegan" | "jain" | "eggetarian" | "non_vegetarian";
@@ -23,6 +24,8 @@ export interface Person {
   unmappedAllergies: string[];
   conditions: string[];
   unmappedConditions: string[];
+  /** As typed; any listed one needs a dietitian (spec 019) */
+  medicines: string[];
   pregnant: boolean;
   breastfeeding: boolean;
   /** set when this person is fasting on the day being planned */

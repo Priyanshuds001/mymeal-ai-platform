@@ -9,11 +9,12 @@ import { useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
+import { fresh } from "../../fresh";
 
 const AMBER = { bg: "#FFF1D6", text: "#5A3A00", tag: "#A35E00" };
 
 /** The design's "Customer App: Groceries" board (spec 011 AC-GRO-01 to 05, AC-UNA-01, 02): the week's list, tick what is bought, swap what the shop does not have, tell the cook. */
-export default function Groceries() {
+function Groceries() {
   const { data, error, loading, reload } = useLoad(loadGrocery);
   const first = useRef(true);
   useFocusEffect(useCallback(() => { if (first.current) { first.current = false; return; } void reload(); }, [reload]));
@@ -119,7 +120,7 @@ export default function Groceries() {
                         ) : null}
                         {off && !i.offer ? (
                           <View style={{ backgroundColor: AMBER.bg, borderRadius: 16, padding: 12, marginBottom: 8 }}>
-                            <Text style={{ fontSize: 12, color: AMBER.text }}>No safe swap found. Your cook and our team will be told.</Text>
+                            <Text style={{ fontSize: 12, color: AMBER.text }}>No safe swap found. Please tell your cook.</Text>
                             <Pressable accessibilityRole="button" accessibilityLabel={`Keep ${i.name.toLowerCase()}`} disabled={busy} onPress={() => void choose(i, false)} style={{ height: 36, alignSelf: "flex-start", paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", marginTop: 10 }}>
                               <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>Keep {i.name.toLowerCase()}</Text>
                             </Pressable>
@@ -138,3 +139,5 @@ export default function Groceries() {
     </Screen>
   );
 }
+
+export default fresh(Groceries);
