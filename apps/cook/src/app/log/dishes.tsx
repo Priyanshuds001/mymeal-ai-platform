@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
+import { amount } from "@core/cook/visit";
 import { toggleFor, type Made } from "@core/cook/log";
 import { Button, Chip, Chips, Message, Page } from "../../components";
-import { MEMBERS, useLog } from "../../log-state";
-import { Amount, Box, EXAMPLE, Heading, LogHeader } from "../../log-ui";
-import { Plate } from "../../visit-ui";
+import { useLog } from "../../log-state";
+import { useVisit } from "../../visit-state";
+import { Amount, Box, Heading, LogHeader } from "../../log-ui";
+import { Plate, Warning } from "../../visit-ui";
 import { Text, TextInput } from "../../ui";
 import { colors } from "../../theme";
 
@@ -19,19 +21,7 @@ const GROUPS: Record<string, string[]> = {
   Curd: ["Plain curd", "Raita", "Buttermilk"],
   Sweets: ["Kheer", "Sheera", "Shrikhand", "Ladoo", "Fruit"],
 };
-const SECOND: Made[] = [
-  { name: "Dal palak", amount: 1, for: [] },
-  { name: "Jeera rice", amount: 1, for: [] },
-];
-const USES: Record<string, string> = { "Paneer bhurji": "Paneer · Onion · Tomato · Green chilli · Oil" };
-const OPTION: Made[] = [
-  { name: "Roti", amount: 6, for: ["Asha", "Aarav"] },
-  { name: "Paneer bhurji", amount: 1, for: ["Asha", "Aarav"] },
-  { name: "Sabudana khichdi", amount: 1, for: ["Rohan"] },
-  { name: "Kachumber salad", amount: 1, for: ["Asha", "Aarav"] },
-];
-
-/** Boards 73 to 75, step 2: what was made (AC-COOK-26 to 28). The server's safety re-check (AC-COOK-29) is not connected. */
+/** Boards 73 to 75, step 2: what was made (AC-COOK-26 to 28). Only the planned dish has been safety-checked; the database marks every other one "not checked". */
 export default function Dishes() {
   const router = useRouter();
   const [log, set] = useLog();
@@ -40,14 +30,21 @@ export default function Dishes() {
   const [typing, setTyping] = useState(false);
   const [name, setName] = useState("");
   const [note, setNote] = useState<string | null>(null);
-  const [picked, setPicked] = useState<1 | 2 | null>(null);
-  const [useful, setUseful] = useState<string | null>(null);
-  const names =log.made.map((m) => m.name);
-  const add = (dish: string, typed?: boolean) => set((l) => ({ ...l, made: l.made.some((m) => m.name === dish) ? l.made.filter((m) => m.name !== dish) : [...l.made, { name: dish, amount: 1, for: [], typed }] }));
+  const [picked, setPicked] = useState(false);
+  const [{ visit }] = useVisit();
+  if (!visit) return <Redirect href="/today" />;
+  const planned = visit.recipe?.name ?? "";
+  const eaters = visit.eaters.map((e) => e.id);
+  const members = visit.members.map((m) => m.name);
+  const nameOf = (id: string) => visit.members.find((m) => m.id === id)?.name ?? "";
+  const idOf = (name: string) => visit.members.find((m) => m.name === name)!.id;
+  const names = log.made.map((m) => m.name);
+  const leftover = Object.keys(log.leftovers);
+  const add = (dish: string) => set((l) => ({ ...l, made: l.made.some((m) => m.name === dish) ? l.made.filter((m) => m.name !== dish) : [...l.made, { name: dish, amount: 1, for: [], typed: dish !== planned }] }));
   const next = () => (log.made.length ? router.push("/log/stock") : setNote("Add at least one dish that was made."));
-  const use = (option: 1 | 2) => {
-    set((l) => ({ ...l, made: option === 1 ? OPTION : SECOND }));
-    setPicked(option);
+  const use = () => {
+    set((l) => ({ ...l, made: [...l.made.filter((m) => m.name !== planned), { name: planned, amount: 1, for: eaters }] }));
+    setPicked(true);
     setNote(null);
     setOpen("own");
   };
@@ -58,8 +55,8 @@ export default function Dishes() {
         <Amount label={m.name} value={String(m.amount)} onChange={(by) => set((l) => ({ ...l, made: l.made.map((x) => (x.name === m.name ? { ...x, amount: x.amount + by } : x)).filter((x) => x.amount > 0) }))} />
       </View>
       <Text style={{ fontSize: 12, color: colors.muted, marginVertical: 6 }}>For:</Text>
-      <Chips items={MEMBERS} chosen={m.for} onPress={(who) => set((l) => ({ ...l, made: toggleFor(l.made, m.name, who) }))} />
-      {USES[m.name] ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Uses: {USES[m.name]}</Text> : null}
+      <Chips items={members} chosen={m.for.map(nameOf)} onPress={(who) => set((l) => ({ ...l, made: toggleFor(l.made, m.name, idOf(who)) }))} />
+      {m.name === planned && visit.ingredients.length ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 6 }}>Uses: {visit.ingredients.map((x) => `${x.name} ${amount(x.grams)}`).join(" · ")}</Text> : null}
     </Box>
   );
   const section = (key: "ai" | "own", title: string, sub: string) => (
@@ -73,75 +70,34 @@ export default function Dishes() {
   return (
     <Page footer={<><Message text={note} /><Button label="Next: Stock check →" onPress={next} /></>}>
       <LogHeader step={2} />
-      <Message text={`${EXAMPLE} Dishes are not checked for allergies here.`} />
+      {visit.avoid.length ? <Warning tone="red" bold={`Allergy: ${visit.avoid.join(", ")}.`} text="Only the planned dish has been checked. Others are saved as not checked." /> : null}
       <Heading small="2. New dishes" title="What to make today?" />
-      {section("ai", "AI suggestions", picked ? `Option ${picked} selected` : "Meal ideas made for this home")}
+      {section("ai", "AI suggestions", picked ? "The planned meal is selected" : "Today's planned meal for this home")}
       {open === "ai" ? (
         <Box on>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Suggested for lunch</Text>
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setNote("New ideas are not switched on yet.")}><Text style={{ fontSize: 12, fontWeight: "800", color: "#3F7A0A" }}>↻ New ideas</Text></Pressable>
-          </View>
-          <Text style={{ fontSize: 12, color: colors.muted }}>Light lunch using the morning leftovers.</Text>
-          <Box>
-            <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>1 · Paneer bhurji, roti, kachumber</Text>
-            <Text style={{ fontSize: 12, color: colors.muted }}>Matches today plan · uses leftover chilla × ½</Text>
-            {[["From leftovers", "Moong chilla × ½ (for Aarav)"], ["Cook fresh", "Paneer bhurji × 1, Roti × 6, Salad × 1, Khichdi × 1"]].map(([k, v]) => (
-              <View key={k} style={{ backgroundColor: k === "Cook fresh" ? colors.limeTint : "#FFF1CF", borderRadius: 12, padding: 10, marginTop: 8 }}>
-                <Text style={{ fontSize: 10, fontWeight: "800", color: colors.muted, textTransform: "uppercase" }}>{k}</Text>
-                <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{v}</Text>
-              </View>
-            ))}
-            <Text style={{ fontSize: 10, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 10 }}>Each plate</Text>
-            {[["Asha", "Paneer bhurji × 1, Roti × 2"], ["Aarav", "Paneer bhurji × ½, Roti × 1"], ["Rohan", "Upvas: Sabudana khichdi × 1"]].map(([who, what]) => (
-              <View key={who} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-                <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text }}>{who}</Text>
-                <Text style={{ flex: 1, textAlign: "right", fontSize: 12, color: colors.muted }}>{what}</Text>
-              </View>
-            ))}
-            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}><Text style={{ fontWeight: "800", color: colors.text }}>Prep notes: </Text>little oil, smaller portion and less spice for Aarav. No peanut oil, separate utensils.</Text>
-            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}><Text style={{ fontWeight: "800", color: colors.text }}>How to cook: </Text>Crumble paneer, cook with onion, tomato and green chilli for 6 minutes. Soak sabudana for Rohan khichdi.</Text>
-            <Text style={{ fontSize: 10, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 10 }}>Per person, about</Text>
-            <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
-              {[["600", "kcal"], ["32 g", "protein"], ["58 g", "carbs"], ["24 g", "fat"], ["9 g", "fibre"]].map(([n, unit]) => (
-                <View key={unit} style={{ flex: 1, alignItems: "center", backgroundColor: colors.track, borderRadius: 10, paddingVertical: 6 }}>
-                  <Text style={{ fontSize: 13, fontWeight: "800", color: colors.text }}>{n}</Text>
-                  <Text style={{ fontSize: 10, color: colors.muted }}>{unit}</Text>
-                </View>
-              ))}
-            </View>
-            <View style={{ flexDirection: "row", gap: 6, marginTop: 8 }}>
-              {["Iron", "B12", "Calcium"].map((n) => (
-                <Text key={n} style={{ fontSize: 11, fontWeight: "800", color: colors.text, backgroundColor: colors.track, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>{n}</Text>
-              ))}
-            </View>
-            <View style={{ marginTop: 10 }}><Button tone="green" label="Use these dishes" onPress={() => use(1)} /></View>
-          </Box>
-          <Pressable accessibilityRole="button" accessibilityLabel="Use option 2, dal palak and jeera rice" onPress={() => use(2)}>
+          <Text style={{ fontSize: 12, fontWeight: "800", color: colors.muted, textTransform: "uppercase" }}>Planned for {visit.slot}</Text>
+          {planned ? (
             <Box>
-              <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>2 · Dal palak and jeera rice</Text>
-              <Text style={{ fontSize: 12, color: colors.muted }}>560 kcal · 26 g protein · Light and quick</Text>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{planned}</Text>
+              <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>For {visit.eaters.map((e) => e.name).join(", ")}</Text>
+              <View style={{ marginTop: 10 }}><Button tone="green" label="Use these dishes" onPress={use} /></View>
             </Box>
-          </Pressable>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 }}>
-            <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>{useful ?? "Useful?"}</Text>
-            {["👍", "👎"].map((v) => (
-              <Pressable key={v} accessibilityRole="button" accessibilityLabel={v === "👍" ? "Useful" : "Not useful"} hitSlop={10} onPress={() => setUseful(`You chose ${v}. Ratings are not sent yet.`)}>
-                <Text style={{ fontSize: 18 }}>{v}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>AI suggestion. Nutrition is approximate, not medical advice. You can change anything.</Text>
+          ) : <Text style={{ fontSize: 13, color: colors.muted, marginTop: 6 }}>No recipe is set for this meal.</Text>}
+          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Other AI ideas are not switched on yet.</Text>
         </Box>
       ) : null}
       {section("own", "Choose your own", "Pick dishes, kinds and amounts yourself")}
       {open === "own" ? (
         <>
-          <Text style={{ fontSize: 11, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 10 }}>From leftovers</Text>
-          <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6 }}>Left from the meal before. Tap to serve it again.</Text>
-          <View style={{ flexDirection: "row" }}>
-            <Chip label="+ Moong chilla" on={names.includes("Moong chilla")} onPress={() => add("Moong chilla")} />
-          </View>
+          {leftover.length ? (
+            <>
+              <Text style={{ fontSize: 11, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 10 }}>From leftovers</Text>
+              <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6 }}>Left from the meal before. Tap to serve it again.</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {leftover.map((dish) => <Chip key={dish} label={`+ ${dish}`} on={names.includes(dish)} onPress={() => add(dish)} />)}
+              </View>
+            </>
+          ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
             {[...Object.keys(GROUPS), "Other"].map((g) => {
               const count = (GROUPS[g] ?? []).filter((k) => names.includes(k)).length;
@@ -159,12 +115,12 @@ export default function Dishes() {
             <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
               <TextInput accessibilityLabel="Dish name" value={name} onChangeText={setName} maxLength={60} placeholder="Type a name" placeholderTextColor="#9399AE"
                 style={{ flex: 1, height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 12, fontSize: 14, color: colors.text }} />
-              <Button tone="green" label="Add" onPress={() => { if (name.trim() && !names.includes(name.trim())) add(name.trim(), true); setName(""); setTyping(false); }} />
+              <Button tone="green" label="Add" onPress={() => { if (name.trim() && !names.includes(name.trim())) add(name.trim()); setName(""); setTyping(false); }} />
             </View>
           ) : null}
-          <Text style={{ fontSize: 11, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 14 }}>What you are making{picked ? ` · from AI option ${picked}` : ""}</Text>
+          <Text style={{ fontSize: 11, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 14 }}>What you are making{picked ? ` · from the plan` : ""}</Text>
           {log.made.map(dishCard)}
-          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Everyone in the Kulkarni Family home is listed, so you can say who each dish was made for. Rohan is fasting today.</Text>
+          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Everyone in the {visit.householdName} home is listed, so you can say who each dish was made for.{visit.fasting.length ? ` Fasting today: ${visit.fasting.map((f) => f.name).join(", ")}.` : ""}</Text>
           {log.made.length ? <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text, marginTop: 8 }}>{log.made.map((m) => `${m.name} × ${m.amount}`).join(", ")}</Text> : null}
         </>
       ) : null}

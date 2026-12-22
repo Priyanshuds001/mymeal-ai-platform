@@ -5,7 +5,7 @@ import { TAGS } from "@core/cook/log";
 import { toggle } from "@core/cook/application";
 import { Button, Caps, Chips, Message, Page } from "../../components";
 import { useLog } from "../../log-state";
-import { EXAMPLE, Heading, LogHeader } from "../../log-ui";
+import { Heading, LogHeader } from "../../log-ui";
 import { Icon } from "../../icons";
 import { Text, TextInput } from "../../ui";
 import { colors } from "../../theme";
@@ -25,7 +25,7 @@ export default function Notes() {
       </>
     }>
       <LogHeader step={4} />
-      <Message text={message ?? EXAMPLE} />
+      <Message text={message} />
       <Heading small="4. Notes" title="Anything else to note?" />
       <View style={{ alignItems: "center", marginTop: 6 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Tap and speak" onPress={() => setMessage("Voice notes are not switched on yet. Please type.")}
@@ -40,7 +40,7 @@ export default function Notes() {
         style={{ minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 14, fontSize: 13, color: colors.text, backgroundColor: colors.card, textAlignVertical: "top" }} />
       <Caps>Quick tags</Caps>
       <Chips items={TAGS} chosen={log.tags} onPress={(tag) => set((l) => ({ ...l, tags: toggle(l.tags, tag) }))} />
-      <Text style={{ fontSize: 11, color: colors.muted, marginTop: 10 }}>Nothing reaches our team from this example. If someone is unwell, call the admin team now.</Text>
+      <Text style={{ fontSize: 11, color: colors.muted, marginTop: 10 }}>Someone unwell and Complaint reach our team when you submit. If it is urgent, call the admin team now.</Text>
     </Page>
   );
 }

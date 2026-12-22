@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyLog, groceryItems, halves, leftoversAnswered, nextLevel, review, setLeftover, toggleFor } from "./log";
+import { emptyLog, groceryItems, halves, leftoversAnswered, nextLevel, review, setLeftover, toggleFor, logPayload } from "./log";
 
 describe("AC-COOK-24 step 1 needs food left, or Nothing left", () => {
   it("is unanswered at first, answered either way", () => {
@@ -52,5 +52,23 @@ describe("AC-COOK-33 the review says what each step holds", () => {
   });
   it("says when a step is empty", () => {
     expect(review({ ...emptyLog(), nothingLeft: true })).toEqual(["Nothing left.", "No dishes added.", "Not marked.", "No notes."]);
+  });
+});
+
+describe("sending a log", () => {
+  const log = { ...emptyLog(), leftovers: { Poha: { halves: 1, by: ["p1", "unsure"] } }, made: [{ name: "Poha", amount: 2, for: ["p1"] }], stock: { rice: "Low" as const }, note: "  ok ", tags: ["Complaint"] };
+  it("AC-COOK-35 turns the filled-in log into what the database takes", () => {
+    expect(logPayload(log)).toEqual({
+      leftovers: [{ dish: "Poha", halves: 1, by: ["p1", "unsure"] }],
+      made: [{ name: "Poha", amount: 2, for: ["p1"] }],
+      stock: [{ item: "rice", level: "Low" }],
+      bought: [], note: "ok", tags: ["Complaint"],
+    });
+  });
+  it("AC-COOK-33 reviews with names, never ids", () => {
+    const [left, made, stock] = review(log, { p1: "Asha", unsure: "Not sure", rice: "Rice" });
+    expect(left).toBe("½ Poha left by Asha and Not sure.");
+    expect(made).toBe("2 Poha for Asha.");
+    expect(stock).toBe("Rice low. Rice to buy.");
   });
 });

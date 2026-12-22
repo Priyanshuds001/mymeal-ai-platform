@@ -1,21 +1,26 @@
 import { View } from "react-native";
-import { useRouter } from "expo-router";
-import { emptyLog } from "@core/cook/log";
+import { Redirect, useRouter } from "expo-router";
 import { Button, Card, Page } from "../../components";
 import { useLog } from "../../log-state";
+import { signOut } from "../../cook-data";
+import { useVisit } from "../../visit-state";
 import { Icon } from "../../icons";
 import { Text } from "../../ui";
 import { colors } from "../../theme";
 
-/** Board 79. Nothing is stored yet, so this says so where the design says "Uploaded". */
+/** Board 79, after the database has taken the log. */
 export default function Saved() {
   const router = useRouter();
-  const [, set] = useLog();
+  const [, , { job }] = useLog();
+  const [{ visit }] = useVisit();
+  if (!visit || !job?.sent) return <Redirect href="/today" />;
+  const sent = job.sent;
   return (
     <Page footer={
       <View style={{ gap: 8 }}>
-        <Button label="Back to today" onPress={() => { set(emptyLog); router.replace("/today"); }} />
-        <Button tone="white" label="Log out" onPress={() => { set(emptyLog); router.replace("/sign-in"); }} />
+        <Button label="Finish visit" onPress={() => router.replace("/finish")} />
+        <Button tone="white" label="Back to today" onPress={() => router.replace("/today")} />
+        <Button tone="white" label="Log out" onPress={() => void signOut().then(() => router.replace("/sign-in"))} />
       </View>
     }>
       <View style={{ alignItems: "center", marginTop: 140 }}>
@@ -26,9 +31,9 @@ export default function Saved() {
       </View>
       <Card>
         <View style={{ alignItems: "center" }}>
-          <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Kulkarni Family · all sections done</Text>
-          <Text style={{ fontSize: 12, color: colors.muted }}>Today: 1 of 3 meals logged (example)</Text>
-          <Text style={{ fontSize: 12, fontWeight: "800", color: "#8A5A00" }}>Not saved or uploaded</Text>
+          <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{visit.householdName} · all sections done</Text>
+          <Text style={{ fontSize: 12, color: colors.muted }}>{sent.unchecked.length ? `Saved as not checked: ${sent.unchecked.join(", ")}` : "Uploaded"}</Text>
+          <Text style={{ fontSize: 12, fontWeight: "800", color: "#8A5A00" }}>{sent.stockNotSaved.length ? `Stock not saved: ${sent.stockNotSaved.join(", ")}` : "Your log is saved"}</Text>
         </View>
       </Card>
     </Page>

@@ -43,13 +43,14 @@ export const groceryItems = (stock: Record<string, Level>) => Object.keys(stock)
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
 
 /** One line for each step, in order. */
-export function review(log: MealLog): [string, string, string, string] {
-  const left = Object.entries(log.leftovers).map(([dish, l]) => `${halves(l.halves)} ${dish} left by ${list(l.by)}.`).join(" ");
-  const made = log.made.map((m) => `${m.amount} ${m.name}${m.for.length ? ` for ${list(m.for)}` : ""}${m.typed ? " (not checked)" : ""}.`).join(" ");
-  const jars = Object.entries(log.stock).map(([item, level]) => `${item} ${level.toLowerCase()}`).join(", ");
+export function review(log: MealLog, names: Record<string, string> = {}): [string, string, string, string] {
+  const named = (ids: string[]) => list(ids.map((id) => names[id] ?? id));
+  const left = Object.entries(log.leftovers).map(([dish, l]) => `${halves(l.halves)} ${dish} left by ${named(l.by)}.`).join(" ");
+  const made = log.made.map((m) => `${m.amount} ${m.name}${m.for.length ? ` for ${named(m.for)}` : ""}${m.typed ? " (not checked)" : ""}.`).join(" ");
+  const jars = Object.entries(log.stock).map(([item, level]) => `${names[item] ?? item} ${level.toLowerCase()}`).join(", ");
   const buy = groceryItems(log.stock);
   const bought = log.bought.length ? `Bought today: ${log.bought.map((b) => `${b.item} ${b.amount} ${b.unit}`).join(", ")}.` : "";
-  const stock = [jars ? `${jars}.${buy.length ? ` ${list(buy)} to buy.` : ""}` : "", bought].filter(Boolean).join(" ");
+  const stock = [jars ? `${jars}.${buy.length ? ` ${named(buy)} to buy.` : ""}` : "", bought].filter(Boolean).join(" ");
   const notes =[log.tags.length ? `${log.tags.join(", ")}.` : "", log.note.trim()].filter(Boolean).join(" ");
   return [
     left || (log.nothingLeft ? "Nothing left." : "Not answered."),
@@ -58,3 +59,13 @@ export function review(log: MealLog): [string, string, string, string] {
     notes || "No notes.",
   ];
 }
+
+/** What the database takes for one meal's log (cook_save_log). */
+export const logPayload = (log: MealLog) => ({
+  leftovers: Object.entries(log.leftovers).map(([dish, l]) => ({ dish, halves: l.halves, by: l.by })),
+  made: log.made.map((m) => ({ name: m.name, amount: m.amount, for: m.for })),
+  stock: Object.entries(log.stock).map(([item, level]) => ({ item, level })),
+  bought: log.bought,
+  note: log.note.trim(),
+  tags: log.tags,
+});

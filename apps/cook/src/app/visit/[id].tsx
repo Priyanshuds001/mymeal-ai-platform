@@ -1,83 +1,94 @@
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Linking, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { readyCount } from "@core/cook/visit";
+import { clock, dayLabel, readyCount, title, portions } from "@core/cook/visit";
 import { Button, Card, Message, Page } from "../../components";
 import { Icon } from "../../icons";
-import { CHECKS, INGREDIENTS } from "../../sample";
+import { readVisit, startMeal, useCook } from "../../cook-data";
+import { useLog } from "../../log-state";
 import { useVisit } from "../../visit-state";
-import { Dark, EXAMPLE, Header, LinkCard, Pill, Plate, Warning } from "../../visit-ui";
+import { CHECKS } from "../../sample";
+import { Dark, Header, LinkCard, Pill, Plate, Warning } from "../../visit-ui";
 import { Text } from "../../ui";
 import { colors } from "../../theme";
 
 /** Boards 42 (an ordinary day) and 46 (a fasting day). No health condition is ever shown here (AC-COOK-19, 20). */
 export default function Visit() {
-  const upvas = useLocalSearchParams<{ id: string }>().id === "upvas";
+  const id = useLocalSearchParams<{ id: string }>().id;
   const router = useRouter();
-  const [visit] = useVisit();
+  const [state, , open] = useVisit();
+  const [, , { begin }] = useLog();
+  const { data, error, loading, reload } = useCook(() => readVisit(id), id);
   const [note, setNote] = useState<string | null>(null);
-  const ready = readyCount(INGREDIENTS.map(([n]) => n), visit.ingredients);
-  const checks = readyCount(CHECKS.map((c) => c.key), visit.checks);
+  useEffect(() => { if (data) open(data); }, [data, open]);
+
+  if (!data) return <Page><Header title="Visit details" /><Message text={error ?? (loading ? "Loading the visit…" : "This visit could not be opened.")} /></Page>;
+  const ready = readyCount(data.ingredients.map((i) => i.id), state.ingredients);
+  const checks = readyCount(CHECKS.map((c) => c.key), state.checks);
+  const upvas = data.fasting.length > 0;
+  const log = () => { begin(data.mealId); router.push("/log/leftovers"); };
+  const startNow = async () => {
+    const r = await startMeal(data.mealId);
+    setNote(r.ok ? "Started. Log the meal when it is ready." : r.message);
+    if (r.ok) reload();
+  };
+  const footer =
+    data.status === "served" ? <Message text="This meal is served." />
+    : data.status === "skipped" ? <Message text="The family skipped this meal." />
+    : data.status === "preparing" || data.status === "prepared"
+      ? <Button label={data.logged ? "Finish visit" : "Log this meal"} onPress={data.logged ? () => router.push("/finish") : log} />
+      : <Button label="Start preparing" onPress={() => void startNow()} />;
   return (
-    <Page footer={<Button label="Start preparing" onPress={() => setNote("Recording the start time is not switched on yet.")} />}>
+    <Page footer={footer}>
       <Header title="Visit details" />
-      <Message text={note ?? EXAMPLE} />
+      <Message text={note ?? error ?? (data.changed ? "The family changed this meal after confirming it. Check the recipe again." : null)} />
       <Dark>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ fontSize: 12, color: "#B9BDD0" }}>{upvas ? "Mon 21 Dec · 11:00 am · Baner" : "Today · 11:00 am to 1:00 pm"}</Text>
+          <Text style={{ fontSize: 12, color: "#B9BDD0" }}>{dayLabel(data.day)} · {clock(data.visitStart)} to {clock(data.visitEnd)}</Text>
           <Pill text={upvas ? "Upvas day" : "Accepted"} tone={upvas ? "amber" : "green"} />
         </View>
-        <Text style={{ fontSize: 24, fontWeight: "800", color: "#fff", marginTop: 8 }}>Lunch for 3</Text>
-        <Text style={{ fontSize: 13, color: "#D5D8E6", marginTop: 4 }}>{upvas ? "Two menus today: one person is fasting." : "Paneer bhurji, 6 multigrain roti, kachumber salad"}</Text>
+        <Text style={{ fontSize: 24, fontWeight: "800", color: "#fff", marginTop: 8 }}>{title(data.slot)} for {data.eaters.length}</Text>
+        <Text style={{ fontSize: 13, color: "#D5D8E6", marginTop: 4 }}>{data.recipe?.name ?? "No recipe is set for this meal."}</Text>
       </Dark>
-      {upvas ? (
-        <>
-          <Card>
-            {[["Asha · upvas", "Kuttu roti, potato curry, raita"], ["Rohan and Aarav", "Paneer bhurji, roti, salad (packed for the day)"]].map(([who, what]) => (
-              <View key={who} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
-                <Plate size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, color: colors.muted }}>{who}</Text>
-                  <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{what}</Text>
-                </View>
-              </View>
-            ))}
-          </Card>
-          <Card>
-            <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase", marginBottom: 8 }}>Upvas rules for Asha</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {["Rock salt only", "No grains", "No onion or garlic", "Separate utensils"].map((r) => <Pill key={r} text={r} tone="grey" />)}
-              <Pill text="Peanut-free" tone="red" />
-            </View>
-            <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Sabudana and kuttu dishes must be made without peanuts. Do not use the pan or oil from the regular menu.</Text>
-          </Card>
-        </>
-      ) : (
-        <>
-          <Card>
-            <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={18} color={colors.limeDark} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>Household #H-2041 · Baner</Text>
-                <Text style={{ fontSize: 12, color: colors.muted }}>[building and flat] · access note: [note]</Text>
-              </View>
-            </View>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-              {["Directions", "Contact via support"].map((label) => (
-                <Pressable key={label} accessibilityRole="button" onPress={() => setNote(`${label} is not switched on yet.`)} style={{ flex: 1, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}>
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text, textAlign: "center" }}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </Card>
-          <Warning tone="red" bold="Severe peanut allergy." text="Separate utensils, no shared oil." />
-        </>
-      )}
-      {upvas ? <LinkCard title="Ingredients" note="Upvas items added to the list" pill="2 of 8" onPress={() => setNote("The upvas ingredient list is an example and does not open yet.")} />
-        : <LinkCard title="Ingredients" note="Confirm what is ready" pill={`${ready.done} of ${ready.total}`} onPress={() => router.push("/ingredients")} />}
-      <LinkCard title="Hygiene checklist" note={upvas ? "Includes separate upvas utensils" : "Before you start cooking"} pill={upvas ? "0 of 6" : `${checks.done} of ${checks.total}`} onPress={() => router.push("/hygiene")} />
-      {upvas ? null : <LinkCard title="Recipe and quantities" note="Serves 3 · 45 min" pill="Open" tone="green" onPress={() => router.push("/recipe")} />}
-      {upvas ? null : <View style={{ marginTop: 10 }}><Button tone="white" label="Finish visit" onPress={() => router.push("/finish")} /></View>}
+      <Card>
+        {data.eaters.map((e) => (
+          <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
+            <Plate size={32} />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: "700", color: colors.text }}>{e.name}{data.fasting.some((f) => f.name === e.name) ? " · fasting" : ""}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted }}>{portions(e.portion)}</Text>
+          </View>
+        ))}
+      </Card>
+      {data.fasting.map((f) => (
+        <Card key={`${f.name}-${f.type}`}>
+          <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase", marginBottom: 8 }}>Upvas rules for {f.name}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {[f.type === "fruits_milk" ? "Fruit and milk only" : "Upvas food only", ...(f.rockSalt ? ["Rock salt only"] : []), "Separate utensils"].map((r) => <Pill key={r} text={r} tone="grey" />)}
+          </View>
+        </Card>
+      ))}
+      <Card>
+        <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={18} color={colors.limeDark} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{data.householdName} · {data.code}{data.area ? ` · ${data.area}` : ""}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted }}>{data.address ? `${data.address.line}${data.address.notes ? ` · ${data.address.notes}` : ""}` : "The address has not been added. Ask the admin team."}</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+          {[["Directions", () => (data.address ? void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address.line)}`) : setNote("There is no address yet."))] as const,
+            ["Contact via support", () => setNote("Contacting through support is not switched on yet. Call the admin team.")] as const].map(([label, press]) => (
+            <Pressable key={label} accessibilityRole="button" onPress={press} style={{ flex: 1, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}>
+              <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text, textAlign: "center" }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Card>
+      {data.avoid.length ? <Warning tone="red" bold={`Allergy: ${data.avoid.join(", ")}.`} text="Separate utensils, no shared oil." /> : null}
+      <LinkCard title="Ingredients" note="Confirm what is ready" pill={`${ready.done} of ${ready.total}`} onPress={() => router.push("/ingredients")} />
+      <LinkCard title="Check stock" note="Tell the family what is low" pill="Open" tone="green" onPress={() => router.push("/stock-check")} />
+      <LinkCard title="Hygiene checklist" note="Before you start cooking" pill={`${checks.done} of ${checks.total}`} onPress={() => router.push("/hygiene")} />
+      {data.recipe ? <LinkCard title="Recipe and quantities" note={`Serves ${data.eaters.length}${data.recipe.minutes ? ` · ${data.recipe.minutes} min` : ""}`} pill="Open" tone="green" onPress={() => router.push("/recipe")} /> : null}
     </Page>
   );
 }

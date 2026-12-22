@@ -1,48 +1,61 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
+import { amount } from "@core/cook/visit";
 import { Button, Card, Message, Page } from "../components";
-import { EXAMPLE } from "../account-ui";
+import { saveStockCheck } from "../cook-data";
+import { useVisit } from "../visit-state";
 import { Dark, Header, Round } from "../visit-ui";
 import { Text } from "../ui";
 import { colors } from "../theme";
 
-const ITEMS: [string, string][] = [["Cooking oil", "500 ml"], ["Whole wheat atta", "2 kg"], ["Paneer", "900 g"], ["Rock salt", "2 tsp"], ["Onion", "1.2 kg"]];
 const STATES: [string, string][] = [["In stock", colors.limeDark], ["Low", "#F5A623"], ["Out", "#E5392F"]];
 
 /** Board 69, Check stock before cooking. */
 export default function StockCheck() {
   const router = useRouter();
-  const [stock, setStock] = useState<Record<string, string>>({ "Cooking oil": "Low", "Whole wheat atta": "Low", Paneer: "Out", "Rock salt": "Out", Onion: "In stock" });
+  const [{ visit }] = useVisit();
+  const [stock, setStock] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!visit) return <Redirect href="/today" />;
+  const save = async () => {
+    const levels = Object.entries(stock).map(([item, level]) => ({ item, level }));
+    if (!levels.length) return setNote("Mark at least one item.");
+    if (busy) return;
+    setBusy(true);
+    const r = await saveStockCheck(visit.mealId, levels);
+    setBusy(false);
+    setNote(r.ok ? "Saved. The family can see this in their Pantry." : r.message);
+  };
   return (
-    <Page footer={<><Message text={note} /><Button label="Save stock check" onPress={() => setNote("Saving is not switched on yet. The customer cannot see this.")} /></>}>
+    <Page footer={<><Message text={note} /><Button label={busy ? "Saving…" : "Save stock check"} onPress={() => void save()} /></>}>
       <Header title="Check stock" right={<Round icon="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace("/today"))} />} />
-      <Message text={EXAMPLE} />
       <Dark>
-        <Text style={{ fontSize: 14, fontWeight: "800", color: "#fff" }}>Kitchen check · #H-2041</Text>
-        <Text style={{ fontSize: 12, color: "#B9BDD0" }}>Tap what is in the kitchen before you start. The customer will see this in their Pantry once saving is switched on.</Text>
+        <Text style={{ fontSize: 13, fontWeight: "700", color: "#fff" }}>Kitchen check · #{visit.code}</Text>
+        <Text style={{ fontSize: 12, color: "#B9BDD0", marginTop: 4 }}>Tap what is in the kitchen before you start. The family sees this in their Pantry.</Text>
       </Dark>
       <Card>
-        {ITEMS.map(([item, need]) => (
-          <View key={item} style={{ paddingVertical: 8 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
-              <Text style={{ fontSize: 13, fontWeight: "800", color: colors.text }}>{item}</Text>
-              <Text style={{ fontSize: 12, color: colors.muted }}>needs {need}</Text>
+        {visit.ingredients.map((i) => (
+          <View key={i.id} style={{ paddingVertical: 8 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{i.name}</Text>
+              <Text style={{ fontSize: 12, color: colors.muted }}>needs {amount(i.grams)}</Text>
             </View>
-            <View style={{ flexDirection: "row", gap: 6 }}>
+            <View style={{ flexDirection: "row", gap: 6, marginTop: 6 }}>
               {STATES.map(([state, color]) => {
-                const on = stock[item] === state;
+                const on = stock[i.id] === state;
                 return (
-                  <Pressable key={state} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${item}: ${state}`} onPress={() => { setNote(null); setStock((s) => ({ ...s, [item]: state })); }}
-                    style={{ flex: 1, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? color : colors.card, borderWidth: 1, borderColor: on ? color : colors.borderStrong }}>
-                    <Text style={{ fontSize: 12, fontWeight: "800", color: on ? "#fff" : colors.text }}>{state}</Text>
+                  <Pressable key={state} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${i.name}: ${state}`} onPress={() => { setNote(null); setStock((s) => ({ ...s, [i.id]: state })); }}
+                    style={{ flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: on ? color : colors.border, backgroundColor: on ? color : colors.card }}>
+                    <Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#fff" : colors.text }}>{state}</Text>
                   </Pressable>
                 );
               })}
             </View>
           </View>
         ))}
+        {visit.ingredients.length ? null : <Text style={{ fontSize: 13, color: colors.muted }}>This meal has no ingredient list.</Text>}
       </Card>
     </Page>
   );

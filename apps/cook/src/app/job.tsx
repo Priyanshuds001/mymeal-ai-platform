@@ -1,51 +1,59 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Button, Card, Message, Page } from "../components";
-import { EXAMPLE, Facts, Small, Tags } from "../account-ui";
-import { Dark, Header, Plate } from "../visit-ui";
-import { Icon } from "../icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { clock, dayLabel } from "@core/cook/visit";
+import { Button, Card, Chips, Message, Page } from "../components";
+import { Facts, Small, Tags } from "../account-ui";
+import { answerJob, readJobs, useCook } from "../cook-data";
+import { Dark, Header } from "../visit-ui";
 import { Text } from "../ui";
 import { colors } from "../theme";
 
+const REASONS = ["Not available those days", "Too far", "Already full", "Other"];
+
 /** Board 50, Job request detail. No address before accepting and never health details (spec 008). */
 export default function Job() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data, error, loading } = useCook(readJobs, id);
   const [note, setNote] = useState<string | null>(null);
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const job = data?.find((j) => j.id === id);
+  if (!job || job.status !== "requested") {
+    return <Page><Header title="Job request" /><Message text={error ?? (loading ? "Loading…" : "This request is no longer waiting for an answer.")} /></Page>;
+  }
+  const answer = async (accept: boolean) => {
+    if (busy) return;
+    if (!accept && !reason) return setNote("Choose why you cannot take this job.");
+    setBusy(true);
+    const r = await answerJob(job.id, accept, accept ? undefined : reason);
+    setBusy(false);
+    if (!r.ok) return setNote(r.message);
+    router.replace("/jobs");
+  };
+  const needs = [...job.avoid.map((a) => `No ${a}`), ...job.diets.map((d) => d.replace("_", "-")), `Cook for ${job.people}`, ...(job.fasting ? ["Cook upvas food on fasting days"] : [])];
   return (
     <Page footer={
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Button tone="white" label="Decline" onPress={() => setNote("Declining is not switched on yet.")} /></View>
-        <View style={{ flex: 2 }}><Button tone="green" label="Accept job" onPress={() => setNote("Accepting is not switched on yet. No job was accepted.")} /></View>
+        <View style={{ flex: 1 }}><Button tone="white" label={declining ? "Send decline" : "Decline"} onPress={() => (declining ? void answer(false) : setDeclining(true))} /></View>
+        <View style={{ flex: 2 }}><Button tone="green" label="Accept job" onPress={() => void answer(true)} /></View>
       </View>
     }>
       <Header title="Job request" />
-      <Message text={note ?? EXAMPLE} />
+      <Message text={note} />
       <Dark>
         <Text style={{ fontSize: 12, color: "#B9BDD0" }}>Chosen for you by our team</Text>
-        <Text style={{ fontSize: 22, fontWeight: "800", color: "#fff" }}>#H-2041 · Baner</Text>
-        <Text style={{ fontSize: 12, color: "#B9BDD0" }}>Lean and Green · 3 people · starts Mon 21 Dec</Text>
+        <Text style={{ fontSize: 22, fontWeight: "800", color: "#fff" }}>#{job.code}{job.area ? ` · ${job.area}` : ""}</Text>
+        <Text style={{ fontSize: 12, color: "#B9BDD0" }}>{job.people} people · starts {dayLabel(job.start)}</Text>
       </Dark>
-      <View accessibilityLabel="Map showing Baner, about 1 km away" style={{ height: 92, borderRadius: 20, backgroundColor: "#E4E6EE", marginTop: 10, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
-        <View style={{ position: "absolute", left: 0, right: 0, top: 58, height: 8, backgroundColor: "#fff" }} />
-        <View style={{ position: "absolute", top: 0, bottom: 0, left: 90, width: 8, backgroundColor: "#fff" }} />
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={18} color="#fff" /></View>
-        <Text style={{ position: "absolute", right: 8, bottom: 6, fontSize: 11, fontWeight: "700", color: colors.text, backgroundColor: "#fff", borderRadius: 8, paddingHorizontal: 6 }}>Baner · about 1 km</Text>
-      </View>
-      <Card><Facts rows={[["Meals", "14 a week, 4 a day"], ["Visits", "11:00 am and 6:30 pm"], ["Distance", "About 1 km"], ["Per visit", "[amount]"]]} /></Card>
+      {declining ? <Card><Small>Why can you not take it?</Small><Chips items={REASONS} chosen={[reason]} onPress={setReason} /></Card> : null}
+      <Card><Facts rows={[["Meals", `${job.meals.length * 7} a week, ${job.meals.length} a day`], ["Visits", `${clock(job.visitStart)} to ${clock(job.visitEnd)}`], ["Per visit", "Set by the admin"]]} /></Card>
       <Card>
         <Small>They need a cook who can</Small>
-        <Tags items={["Follow peanut and shellfish rules", "Vegetarian", "Low oil", "Cook for 3", "Cook upvas food on fasting days"]} />
+        <Tags items={needs} />
         <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>You see recipes and prep notes only, never health details.</Text>
-      </Card>
-      <Card>
-        <Small>Sample dishes</Small>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          {["Moong chilla", "Paneer bhurji", "Dal palak"].map((d) => (
-            <View key={d} style={{ flex: 1, alignItems: "center", backgroundColor: colors.track, borderRadius: 14, padding: 8 }}>
-              <Plate size={40} />
-              <Text style={{ fontSize: 11, color: colors.text, textAlign: "center", marginTop: 4 }}>{d}</Text>
-            </View>
-          ))}
-        </View>
       </Card>
       <Text style={{ fontSize: 11, color: colors.muted, textAlign: "center", marginTop: 10 }}>You will see the full address after you accept.</Text>
     </Page>

@@ -1,11 +1,12 @@
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button, Message, Page } from "../../components";
-import { EXAMPLE } from "../../log-ui";
 import { Pill } from "../../visit-ui";
 import { Icon } from "../../icons";
 import { Text } from "../../ui";
 import { colors } from "../../theme";
+
+const EXAMPLE = "Example only. These are not your visits.";
 
 /** Board 71, the day after logging, offline, with a fasting note. */
 export default function Day() {

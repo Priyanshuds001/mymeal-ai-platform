@@ -322,3 +322,13 @@ AC-COOK-24, 27, 30 and 33: `lib/cook/log.test.ts`. Example data, held in memory.
 
 ### Spec 008 (cook app), screens part 4: jobs, pay and account, boards 49 to 59 and 69
 Leave date rules: `lib/cook/jobs.test.ts`. All 12 screens show labelled example data; nothing is read from or written to the database. Schedule, availability and leave, earnings, payouts, ratings, notifications and help are not covered by spec 008 acceptance criteria and need spec additions before real data. Accept and decline (`respond_assignment`) is not connected.
+
+## Spec 008, cook app connected to the database
+
+| Criteria | Code | Test |
+| --- | --- | --- |
+| AC-COOK-01 to 04, 11, 15, 22, 28, 32, 33, 35, 38, 39 | `db/migrations/0037_cook_app.sql`, `0038_cook_stock_check.sql` | `db/tests/cook_app.test.sql` |
+| AC-COOK-08 name and PIN sign-in | `lib/auth/cook-sign-in.ts`, `app/api/cook/sign-in/route.ts`, `apps/cook/src/cook-data.ts` | `lib/auth/cook-sign-in.test.ts` |
+
+Not built: offline outbox (AC-COOK-34, 36), safety re-check for dishes other than the planned one (AC-COOK-29: no dish library with
+ingredients, so they are saved as "not checked"), applying to join (AC-COOK-05 to 07), voice notes, photos, and the P2 screens.

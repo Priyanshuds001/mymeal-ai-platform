@@ -3,17 +3,18 @@ import { Pressable, View } from "react-native";
 import { BackButton } from "./components";
 import { Text } from "./ui";
 import { colors } from "./theme";
+import { title } from "@core/cook/visit";
+import { useVisit } from "./visit-state";
 
 /** Pieces shared by the meal log boards, 72 to 78. */
 
-export const EXAMPLE = "Example only. Nothing you log here is saved or sent.";
-
 export function LogHeader({ step }: { step: 1 | 2 | 3 | 4 }) {
+  const [{ visit }] = useVisit();
   return (
     <View style={{ marginBottom: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <BackButton />
-        <Text style={{ flex: 1, fontSize: 14, fontWeight: "800", color: colors.text }}>Kulkarni Family · Lunch</Text>
+        <Text style={{ flex: 1, fontSize: 14, fontWeight: "800", color: colors.text }}>{visit ? `${visit.householdName} · ${title(visit.slot)}` : ""}</Text>
         <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>{step} / 4</Text>
       </View>
       <View style={{ flexDirection: "row", gap: 6, marginTop: 10 }}>

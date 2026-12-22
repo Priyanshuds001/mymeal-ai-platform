@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { LEVELS, nextLevel, type Level } from "@core/cook/log";
 import { Button, Message, Page } from "../../components";
 import { useLog } from "../../log-state";
-import { Box, EXAMPLE, Heading, LogHeader } from "../../log-ui";
+import { useVisit } from "../../visit-state";
+import { Box, Heading, LogHeader } from "../../log-ui";
 import { Text, TextInput } from "../../ui";
 import { colors } from "../../theme";
 
 const FILL: Record<Level, [number, string]> = { Finished: [0, "#E5392F"], "Almost gone": [0.12, "#F2762B"], Low: [0.3, "#F5A623"], Half: [0.55, "#7DB32E"], Full: [1, "#4C8A0E"] };
-const USED = ["Atta", "Paneer", "Cooking oil", "Onion", "Tomato", "Sabudana"];
 
 /** Board 76, step 3: how full each jar is (AC-COOK-30). Optional. */
 export default function Stock() {
@@ -20,7 +20,10 @@ export default function Stock() {
   const [item, setItem] = useState("");
   const [amount, setAmount] = useState("");
   const [unit, setUnit] = useState("kg");
-  const unmarked = USED.filter((i) => !log.stock[i]).length;
+  const [{ visit }] = useVisit();
+  if (!visit) return <Redirect href="/today" />;
+  const used = visit.ingredients;
+  const unmarked = used.filter((i) => !log.stock[i.id]).length;
   const addBought = () => {
     const n = Number(amount);
     if (!item.trim() || !(n > 0)) return;
@@ -29,16 +32,16 @@ export default function Stock() {
     setAmount("");
   };
   const input = { height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 12, fontSize: 14, color: colors.text } as const;
-  const jar =(item: string) => {
+  const jar = (item: string, label = item) => {
     const level = log.stock[item];
     const [full, color] = level ? FILL[level] : [0, colors.borderStrong];
     return (
-      <Pressable key={item} accessibilityRole="button" accessibilityLabel={`${item}: ${level ?? "not marked"}. Tap to change`} onPress={() => set((l) => ({ ...l, stock: { ...l.stock, [item]: nextLevel(l.stock[item]) } }))}
+      <Pressable key={item} accessibilityRole="button" accessibilityLabel={`${label}: ${level ?? "not marked"}. Tap to change`} onPress={() => set((l) => ({ ...l, stock: { ...l.stock, [item]: nextLevel(l.stock[item]) } }))}
         style={{ width: "31%", alignItems: "center", marginTop: 10 }}>
         <View style={{ width: 52, height: 62, borderRadius: 12, borderWidth: 2, borderStyle: level ? "solid" : "dashed", borderColor: color, justifyContent: "flex-end", overflow: "hidden", alignItems: "stretch" }}>
           {level ? <View style={{ height: `${full * 100}%`, backgroundColor: color }} /> : <Text style={{ textAlign: "center", marginBottom: 18, fontSize: 18, fontWeight: "800", color: colors.muted }}>?</Text>}
         </View>
-        <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text, marginTop: 4 }}>{item}</Text>
+        <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text, marginTop: 4 }}>{label}</Text>
         <Text style={{ fontSize: 11, fontWeight: "700", color: level ? color : colors.muted }}>{level ?? "Tap"}</Text>
       </Pressable>
     );
@@ -46,25 +49,24 @@ export default function Stock() {
   return (
     <Page footer={<Button label="Next: Notes →" onPress={() => router.push("/log/notes")} />}>
       <LogHeader step={3} />
-      <Message text={EXAMPLE} />
       <Heading small="Kitchen stock check" title="How full is each jar? Tap a jar to change it." />
       <Box>
         <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Used in today cooking (optional)</Text>
-        <Text style={{ fontSize: 11, color: colors.muted }}>For Paneer bhurji, Roti, Sabudana khichdi</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>{USED.map(jar)}</View>
+        <Text style={{ fontSize: 11, color: colors.muted }}>For {visit.recipe?.name ?? "this meal"}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>{used.map((i) => jar(i.id, i.name))}</View>
         <Text style={{ fontSize: 11, color: colors.muted, textAlign: "center", marginTop: 8 }}>{LEVELS.join(" · ")}</Text>
         {unmarked ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 4 }}>{unmarked} not marked, that is fine</Text> : null}
       </Box>
       <Box>
         <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Other items (optional)</Text>
         <Text style={{ fontSize: 11, color: colors.muted }}>Rice, dals, spices, milk, eggs and more</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{others.map(jar)}</View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{others.map((o) => jar(o))}</View>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
           <TextInput accessibilityLabel="Item name" value={name} onChangeText={setName} maxLength={40} placeholder="Item name" placeholderTextColor="#9399AE"
             style={{ flex: 1, height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, fontSize: 14, color: colors.text }} />
-          <Button tone="green" label="Add" onPress={() => { if (name.trim() && !others.includes(name.trim()) && !USED.includes(name.trim())) setOthers([...others, name.trim()]); setName(""); }} />
+          <Button tone="green" label="Add" onPress={() => { if (name.trim() && !others.includes(name.trim()) && !used.some((i) => i.name === name.trim())) setOthers([...others, name.trim()]); setName(""); }} />
         </View>
-        <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Low and Finished items will go on the customer grocery list once saving is switched on.</Text>
+        <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Low and Finished items show in the family's Pantry after you submit.</Text>
       </Box>
       <Box>
         <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Bought today</Text>

@@ -1,0 +1,55 @@
+import { cookSignIn, type CookSignInPort, type PinCheck } from "@/lib/auth/cook-sign-in";
+import { adminClient } from "@/lib/supabase/admin";
+
+/**
+ * AC-COOK-08: the cook app's name-and-PIN sign-in. Checking a PIN needs the server key, which a phone never holds. The reply holds a
+ * one-time token; the phone swaps it for its own session, and everything after that is under row-level security.
+ */
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+const reply = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { ...CORS, "Cache-Control": "no-store" } });
+
+export function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS });
+}
+
+function livePort(): CookSignInPort {
+  const db = adminClient();
+  return {
+    async allow(address) {
+      const { data, error } = await db.rpc("throttle_hit", { p_key: `cook-pin:${address}`, p_max: 20, p_window_sec: 600 });
+      if (error) throw new Error("throttle failed");
+      return (data as { allowed?: boolean } | null)?.allowed !== false;
+    },
+    async checkPin(name, pin): Promise<PinCheck> {
+      const { data, error } = await db.rpc("verify_cook_pin", { p_name: name, p_pin: pin });
+      if (error || !data) throw new Error("pin check failed");
+      const r = data as { ok: boolean; user_id?: string; reason?: "wrong" | "locked" | "admin_reset" | "inactive" };
+      return r.ok && r.user_id ? { ok: true, userId: r.user_id } : { ok: false, reason: r.reason ?? "wrong" };
+    },
+    async makeToken(userId) {
+      const { data: found, error: readError } = await db.auth.admin.getUserById(userId);
+      if (readError) console.error("cook sign-in: the account could not be read:", readError.message);
+      const email = found.user?.email;
+      if (!email) return null;
+      // makes the token only; no email is sent
+      const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email });
+      if (error) console.error("cook sign-in: no token was made:", error.message);
+      return error ? null : (data.properties?.hashed_token ?? null);
+    },
+  };
+}
+
+export async function POST(request: Request) {
+  try {
+    const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const result = await cookSignIn(livePort(), await request.json().catch(() => null), address);
+    return reply(result.status === "bad_request" ? 400 : 200, result);
+  } catch {
+    return reply(500, { status: "save_failed" });
+  }
+}

@@ -1,15 +1,29 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { emptyLog, type MealLog } from "@core/cook/log";
+import { supabase } from "./supabase";
 
-/** The meal log being filled in. Held in memory only: saving and uploading (AC-COOK-34, 35) are not connected yet. */
-const Ctx = createContext<[MealLog, (change: (log: MealLog) => MealLog) => void]>([emptyLog(), () => {}]);
+/**
+ * The meal log being filled in, for one meal. Its id is made here so that sending it twice saves it once (AC-COOK-35).
+ * It is held in memory: the offline outbox (AC-COOK-34, 36) is not built, so closing the app loses an unsent log.
+ */
+export type Sent = { unchecked: string[]; stockNotSaved: string[] };
+type Job = { mealId: string; clientId: string; sent?: Sent };
+type Value = [MealLog, (change: (log: MealLog) => MealLog) => void, { job?: Job; begin: (mealId: string) => void; done: (sent: Sent) => void }];
+
+const Ctx = createContext<Value>([emptyLog(), () => {}, { begin: () => {}, done: () => {} }]);
+
+const newId = () => "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 
 export function LogProvider({ children }: { children: ReactNode }) {
-  const [log, setLog] = useState(emptyLog);
-  return <Ctx.Provider value={[log, setLog]}>{children}</Ctx.Provider>;
+  const [state, set] = useState<{ log: MealLog; job?: Job }>({ log: emptyLog() });
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") set({ log: emptyLog() }); });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  const setLog = useCallback((change: (log: MealLog) => MealLog) => set((s) => ({ ...s, log: change(s.log) })), []);
+  const begin = useCallback((mealId: string) => set((s) => (s.job?.mealId === mealId ? s : { log: emptyLog(), job: { mealId, clientId: newId() } })), []);
+  const done = useCallback((sent: Sent) => set((s) => (s.job ? { ...s, job: { ...s.job, sent } } : s)), []);
+  return <Ctx.Provider value={[state.log, setLog, { job: state.job, begin, done }]}>{children}</Ctx.Provider>;
 }
 
 export const useLog = () => useContext(Ctx);
-
-/** Example household from the design boards. */
-export const MEMBERS = ["Asha", "Aarav", "Rohan"];
