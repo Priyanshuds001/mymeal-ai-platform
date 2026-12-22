@@ -148,7 +148,7 @@ export async function setFamilyLink(_: ActionState, form: FormData): Promise<Act
 }
 
 export async function inviteStaff(_: ActionState, form: FormData): Promise<ActionState> {
-  return save("invite_staff", { p_email: text(form, "email"), p_admin_role: text(form, "role") }, "Invited. No email is sent yet: ask them to sign up with this address within 7 days.");
+  return save("invite_staff", { p_email: text(form, "email"), p_admin_role: text(form, "role") }, "Invited. No email is sent yet: ask them to sign in at /admin/sign-in with this address within 7 days.");
 }
 
 export async function changeRole(_: ActionState, form: FormData): Promise<ActionState> {
@@ -158,4 +158,20 @@ export async function changeRole(_: ActionState, form: FormData): Promise<Action
 export async function setStaffActive(_: ActionState, form: FormData): Promise<ActionState> {
   const active = text(form, "active") === "1";
   return save("set_user_active", { p_user: text(form, "userId"), p_active: active }, active ? "Turned on." : "Turned off.");
+}
+
+/** AC-ASI-09: the database checks who may and records it; only then is the authenticator removed, with the server key. */
+export async function resetAuthenticator(_: ActionState, form: FormData): Promise<ActionState> {
+  const userId = text(form, "userId");
+  const s = await signedIn();
+  const { error } = await s.db.rpc("admin_log_mfa_reset", { p_user: userId });
+  if (error) return { error: said(error) };
+  const mfa = adminClient().auth.admin.mfa;
+  const { data, error: listError } = await mfa.listFactors({ userId });
+  if (listError) return { error: plainError(listError) };
+  for (const f of data.factors) {
+    const { error: removeError } = await mfa.deleteFactor({ id: f.id, userId });
+    if (removeError) return { error: plainError(removeError) };
+  }
+  return { done: "Authenticator removed. They set up a new one at their next sign-in." };
 }

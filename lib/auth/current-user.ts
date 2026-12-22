@@ -18,11 +18,21 @@ export async function currentUser(): Promise<{ id: string; session: SessionUser 
   return session ? { id: data.user.id, session } : null;
 }
 
+/** Spec 028: staff need the authenticator code (AC-ASI-07), and a session unused for 12 hours is over (AC-ASI-10). */
+async function requireStaffSession(): Promise<void> {
+  const db = await userClient();
+  const { data: level } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (level?.currentLevel !== "aal2") redirect("/admin/sign-in");
+  const { data: live } = await db.rpc("touch_staff_session");
+  if (live !== true) redirect("/admin/sign-in");
+}
+
 /** Sends a signed-out, switched-off or wrong-area person away; otherwise returns who they are. */
 export async function requireArea(area: Area): Promise<{ id: string; session: SessionUser }> {
   const me = await currentUser();
   const access = decideAccess(me?.session ?? null, area);
   if (!access.allow || !me) redirect(access.allow ? "/sign-in" : access.redirectTo);
+  if (area === "admin") await requireStaffSession();
   return me;
 }
 

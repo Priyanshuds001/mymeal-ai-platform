@@ -19,7 +19,7 @@ const current: CSSProperties = { ...item, background: C.lime, color: C.dark, fon
 /** Pages that need their own permission. Every other linked page needs the assignment roles, the same as Overview. */
 const OWN = ["/admin/overview", "/admin/today", "/admin/complaints", "/admin/safety", "/admin/plans", "/admin/leave", "/admin/payouts", "/admin/changes", "/admin/visit-notes", "/admin/customers", "/admin/unavailable", "/admin/team", "/admin/performance", "/admin/analytics", "/admin/settings", "/admin/ai-config"];
 
-export function Shell({ active, pages, children }: { active: string; pages?: string[]; children: ReactNode }) {
+export function Shell({ active, pages, signOut, children }: { active: string; pages?: string[]; signOut?: () => Promise<void>; children: ReactNode }) {
   // a role sees only what it can open (AC-ADS-10); the pages and the database check again
   const opens = (href: string) => !pages || pages.includes(OWN.includes(href) ? href : "/admin/overview");
   const menu = MENU.filter((m) => typeof m === "string" || !m[1] || opens(m[1]));
@@ -36,6 +36,11 @@ export function Shell({ active, pages, children }: { active: string; pages?: str
             <button key={m[0]} type="button" disabled title="Not available yet" style={item}>{m[0]}</button>
           ),
         )}
+        {signOut ? (
+          <form action={signOut} style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
+            <button type="submit" style={item}>Sign out</button>
+          </form>
+        ) : null}
       </aside>
       {children}
     </>

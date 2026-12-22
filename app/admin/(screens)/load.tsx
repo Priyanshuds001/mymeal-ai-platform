@@ -9,6 +9,7 @@ import { loadAdminData, type ReadDb } from "@/lib/admin/screens/port";
 import { requireArea } from "@/lib/auth/current-user";
 import { can } from "@/lib/auth/permissions";
 import { userClient } from "@/lib/supabase/server";
+import { signOutStaff } from "../sign-in/actions";
 
 export type Query = Promise<Record<string, string | string[] | undefined>>;
 export const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
@@ -28,7 +29,7 @@ export async function signedIn() {
 
 export async function Frame({ active, children }: { active: string; children: ReactNode }) {
   const me = await requireArea("admin");
-  return <Shell active={active} pages={allowedPages(me.session)}>{children}</Shell>;
+  return <Shell active={active} pages={allowedPages(me.session)} signOut={signOutStaff}>{children}</Shell>;
 }
 
 /** Reads what the screens show; a role that may not see it gets a message and nothing is read. */

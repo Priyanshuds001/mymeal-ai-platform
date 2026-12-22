@@ -30,7 +30,7 @@ import { loadAdminData } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
 import { sendCookNote } from "../day-actions";
 import { saveAiConfig, saveArea, savePrices, saveSettings } from "../settings-actions";
-import { changeRole, inviteStaff, setStaffActive } from "../customer-actions";
+import { changeRole, inviteStaff, resetAuthenticator, setStaffActive } from "../customer-actions";
 import { Frame, isDate, NoAccess, one, signedIn, type Query } from "../load";
 
 const TITLES: Record<string, string> = { overview: "Overview", today: "Operations today", complaints: "Complaints", safety: "Safety log", plans: "AI monitoring", leave: "Leave and replacement", payouts: "Cook payouts", changes: "Cook change requests", "visit-notes": "Visit notes", customers: "Customers", unavailable: "Unavailable items", team: "Admin team and roles", performance: "Cook performance", analytics: "Analytics", settings: "Settings", "ai-config": "AI configuration" };
@@ -429,7 +429,7 @@ async function team(s: Session) {
   const has = (...actions: string[]) => ADMIN_ROLES.map((role) => !!matrix.find((m) => m.role === role)?.actions.some((a) => actions.includes(a)));
   return (
     <TeamScreen
-      act={{ invite: inviteStaff, role: changeRole, active: setStaffActive }}
+      act={{ invite: inviteStaff, role: changeRole, active: setStaffActive, reset: resetAuthenticator }}
       roles={ADMIN_ROLES.map((r) => [r, ROLE_LABEL[r]] as [string, string])}
       staff={d.members.map((m) => ({
         id: m.id, name: m.name || m.email || "Staff", role: m.role, roleLabel: ROLE_LABEL[m.role] ?? m.role,

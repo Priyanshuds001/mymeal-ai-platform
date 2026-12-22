@@ -12,7 +12,7 @@ export interface Ability { label: string; roles: boolean[] }
 
 export function TeamScreen({ staff, invites, roles, abilities, act }: {
   staff: StaffLine[]; invites: { email: string; role: string; until: string }[]; roles: [string, string][]; abilities: Ability[];
-  act: { invite: Action; role: Action; active: Action };
+  act: { invite: Action; role: Action; active: Action; reset?: Action };
 }) {
   const [inviting, setInviting] = useState(false);
   const options = roles.map(([v, l]) => <option key={v} value={v}>{l}</option>);
@@ -57,6 +57,11 @@ export function TeamScreen({ staff, invites, roles, abilities, act }: {
                     {m.me ? <span style={muted}>You</span> : (
                       <ActionForm action={act.active} fields={{ userId: m.id, active: m.active ? "0" : "1" }}>
                         <button style={{ ...(m.active ? button.danger : button.plain), ...small }}>{m.active ? "Turn off" : "Turn on"}</button>
+                      </ActionForm>
+                    )}
+                    {m.me || !act.reset ? null : (
+                      <ActionForm action={act.reset} fields={{ userId: m.id }} style={{ marginTop: 6 }}>
+                        <button style={{ ...button.plain, ...small }}>Reset authenticator</button>
                       </ActionForm>
                     )}
                   </td>
