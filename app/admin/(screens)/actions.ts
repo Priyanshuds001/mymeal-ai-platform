@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/admin/action-form";
 import { planAssignment } from "@/lib/admin/screens/plan-assign";
@@ -19,12 +19,15 @@ const text = (form: FormData, k: string) => {
 const many = (form: FormData, k: string) => form.getAll(k).filter((v): v is string => typeof v === "string" && !!v.trim()).map((v) => v.trim());
 const chips = (form: FormData, k: string) => [...new Set([...many(form, k), ...many(form, `${k}New`)])].slice(0, 20);
 
+/** A save can change any admin screen, including ones the browser already holds; refresh() would keep those. */
+const stale = () => revalidatePath("/admin", "layout");
+
 async function call(fn: string, args: Record<string, unknown>, done?: string): Promise<ActionState> {
   const s = await signedIn();
   if (!s.allowed) return DENIED;
   const { error } = await s.db.rpc(fn, args);
   if (error) return { error: plainError(error) };
-  refresh();
+  stale();
   return done ? { done } : {};
 }
 
@@ -97,7 +100,7 @@ export async function saveCook(_: ActionState, form: FormData): Promise<ActionSt
     })
     .eq("user_id", text(form, "cookId"));
   if (error) return { error: plainError(error) };
-  refresh();
+  stale();
   return { done: "Saved." };
 }
 
@@ -153,6 +156,6 @@ export async function addCook(_: ActionState, form: FormData): Promise<ActionSta
     specialDishes: chips(form, "specialDishes"),
   });
   if (!made.ok) return { error: made.error };
-  refresh();
+  stale();
   return { done: "Cook added. Give them this PIN:", pin: made.pin, cookId: made.cookId };
 }
