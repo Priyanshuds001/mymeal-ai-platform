@@ -19,9 +19,11 @@ BEGIN
   INSERT INTO mymeal.cook_profiles (user_id, verification_status) VALUES (ck,'approved') ON CONFLICT (user_id) DO UPDATE SET verification_status = 'approved';
   INSERT INTO mymeal.households (id, owner_id, name) VALUES (h,cust,'K');
   INSERT INTO mymeal.health_profiles (id, household_id, name, relation, is_account_holder) VALUES (p,h,'Asha','self',true);
+  INSERT INTO mymeal.consent_records (household_id, profile_id, action, version, recorded_by) VALUES (h,p,'given','1',cust);
   INSERT INTO mymeal.assignments (household_id, cook_id, status, meals, start_date, visit_start, visit_end) VALUES (h, ck, 'accepted', ARRAY['breakfast','lunch'], today, '08:00', '09:00');
   INSERT INTO mymeal.meal_plans (id, household_id, start_date, end_date, status, engine_version, prompt_version) VALUES (pl, h, today, today + 3, 'in_progress', 'e', 'p');
   INSERT INTO mymeal.meals (id, plan_id, slot_date, slot, engine_version, prompt_version) VALUES (m1, pl, today, 'breakfast', 'e', 'p'), (m2, pl, today, 'lunch', 'e', 'p');
+  INSERT INTO mymeal.meal_eaters (meal_id, profile_id, portion) VALUES (m1,p,1),(m2,p,1);
   INSERT INTO mymeal.meal_status_events (meal_id, status, actor_id) VALUES (m1, 'preparing', ck), (m2, 'preparing', ck);
 
   IF pg_temp.run(ck, 'select count(*)::text from mymeal.dish_checks') NOT LIKE 'ERR 42501%' THEN RAISE EXCEPTION 'FAIL the cook reads checks'; END IF; n := n + 1;

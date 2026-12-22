@@ -519,3 +519,13 @@ flag is open: a new plan is needed. Part B must count medicines as a health chan
 
 Browser, 2026-12-22: seen on a MOCK test account: the health form note, the plan held for review with Confirm week disabled, the advice on the weekly plan, and the AI configuration row. Not seen: the safety line of a passed plan and the advice on My plan (the plan is still held). The plan review label "not in our list: check by hand" was seen on the held plan. The board designs have no medicine note or
 advice line; the spec adds them.
+
+## Cook view holds meals that are not safe to cook (22 December audit, item 1)
+
+| Criterion | Where it is checked |
+|---|---|
+| AC-PLN-24 a withdrawn person's meals are not shown to the cook | `db/tests/cook_hold.test.sql` |
+| AC-ONB-26 meals changed by a health update on a flagged week are not shown until checked again | `db/tests/cook_hold.test.sql` |
+
+Migration 0059 is applied. On 2026-12-22 `cook_hold.test.sql` PASSED 8, `cook_app.test.sql` PASSED 25 and `cook_dishes.test.sql`
+PASSED 6. Not covered: the cook gets no message about a held meal, and nothing checked this in the cook app screens.
