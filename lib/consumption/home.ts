@@ -28,6 +28,14 @@ export function slotTime(slot: string): string {
   return TIMES[slot] ?? "";
 }
 
+/** Whether a meal's time today has gone by: an hour after the time shown for it, India time. */
+export function mealTimeOver(slot: string, now: Date): boolean {
+  const m = /^(\d+):(\d+) (am|pm)$/.exec(slotTime(slot));
+  if (!m) return false;
+  const starts = ((Number(m[1]) % 12) + (m[3] === "pm" ? 12 : 0)) * 60 + Number(m[2]);
+  return (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440 > starts + 60;
+}
+
 /** The Grocery chip's second line: "2 of 7 ready". */
 export function groceryChip(items: { state: string }[]): string {
   if (items.length === 0) return "No list yet";

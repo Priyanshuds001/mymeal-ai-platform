@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingToServe, readyCount, amount, clock, nextVisit, portions } from "./visit";
+import { missingToServe, readyCount, amount, clock, nextVisit, portions, visitState } from "./visit";
 
 describe("AC-COOK-19 what is still to confirm is counted", () => {
   it("counts only the ticks that belong to the list", () => {
@@ -28,5 +28,26 @@ describe("showing a visit from the database", () => {
     const v = (mealId: string, status: string) => ({ mealId, status });
     expect(nextVisit([v("a", "served"), v("b", "skipped"), v("c", "scheduled")])?.mealId).toBe("c");
     expect(nextVisit([v("a", "served")])).toBeUndefined();
+  });
+});
+
+describe("a visit's state", () => {
+  const at = (india: string) => new Date(`${india}+05:30`);
+  const visit = (status: string) => ({ status, visitEnd: "12:00:00" });
+
+  it("is open until the visit ends, then time over", () => {
+    expect(visitState(visit("scheduled"), "2026-12-23", at("2026-12-23T12:00:00"))).toBe("open");
+    expect(visitState(visit("scheduled"), "2026-12-23", at("2026-12-23T12:01:00"))).toBe("time_over");
+    expect(visitState(visit("scheduled"), "2026-12-24", at("2026-12-23T23:00:00"))).toBe("open");
+    expect(visitState(visit("scheduled"), "2026-12-22", at("2026-12-23T00:10:00"))).toBe("time_over");
+  });
+
+  it("keeps a started meal open so it can be logged", () => {
+    expect(visitState(visit("preparing"), "2026-12-23", at("2026-12-23T15:00:00"))).toBe("open");
+  });
+
+  it("says served or skipped whatever the time", () => {
+    expect(visitState(visit("confirmed_eaten"), "2026-12-23", at("2026-12-23T08:00:00"))).toBe("served");
+    expect(visitState(visit("skipped"), "2026-12-23", at("2026-12-23T08:00:00"))).toBe("skipped");
   });
 });

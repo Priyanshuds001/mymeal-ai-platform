@@ -24,6 +24,23 @@ export const amount = (grams: number) => (grams >= 1000 ? `${Math.round(grams / 
 
 export const nextVisit = <T extends { status: string }>(visits: T[]) => visits.find((v) => v.status !== "served" && v.status !== "skipped");
 
+const SERVED = ["served", "confirmed_eaten", "partially_eaten", "unconfirmed"];
+
+export type VisitState = "open" | "served" | "skipped" | "time_over";
+
+/**
+ * Where a visit stands at `now`, in India's time. A visit whose time has ended without the meal being started is over. One the cook has
+ * started stays open, so that it can still be logged. Nothing is written: "time over" is only what the screen shows.
+ */
+export function visitState(visit: { status: string; visitEnd: string }, day: string, now: Date): VisitState {
+  if (SERVED.includes(visit.status)) return "served";
+  if (visit.status === "skipped") return "skipped";
+  if (visit.status === "preparing" || visit.status === "prepared") return "open";
+  const india = new Date(now.getTime() + 330 * 60_000).toISOString();
+  const ends = `${day}T${visit.visitEnd.slice(0, 5)}`;
+  return india.slice(0, 16) > ends ? "time_over" : "open";
+}
+
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 

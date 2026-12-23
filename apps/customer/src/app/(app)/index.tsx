@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useRouter } from "expo-router";
-import { homeHeadline, ringFraction, slotTime } from "@core/consumption/home";
+import { homeHeadline, mealTimeOver, ringFraction, slotTime } from "@core/consumption/home";
 import { remainingLine } from "@core/consumption/intake";
 import { Button, Chip, Loading, Notice, card } from "../../components";
 import { Icon } from "../../icons";
@@ -70,11 +70,17 @@ function Home() {
   const [keepError, setKeepError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const [mealNote, setMealNote] = useState<string | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const day = data?.day;
   const person = day?.people.find((p) => p.personId === who) ?? day?.people[0] ?? null;
   const loaded = day?.base.ctx.loaded ?? null;
-  const next = day?.meals.find((m) => !m.card.skipped && m.status !== "served" && m.status !== "confirmed_eaten" && m.status !== "partially_eaten" && m.status !== "unconfirmed") ?? null;
+  // the next meal is by the clock: skipped, eaten and past ones are passed over
+  const next = day?.meals.find((m) => !m.card.skipped && !mealTimeOver(m.card.slot, now) && m.status !== "served" && m.status !== "confirmed_eaten" && m.status !== "partially_eaten" && m.status !== "unconfirmed") ?? null;
   const head = homeHeadline(person?.intake.eaten ?? 0);
   const left = person ? remainingLine(person.goalKcal, person.intake.kcal) : null;
   const nextEater = next?.eaters.find((e) => e.personId === person?.personId) ?? next?.eaters[0];
@@ -151,6 +157,12 @@ function Home() {
             <Macro label="Fat" grams={person.intake.fatG} goal={person.goals.fatG} color={AMBER} text="#B7791F" />
             <Macro label="Protein" grams={person.intake.proteinG} goal={person.goals.proteinG} color={RED} text="#B4231B" />
           </View>
+        </View>
+      ) : null}
+
+      {day && day.meals.length > 0 && !next ? (
+        <View style={[card, { marginTop: 12, borderRadius: 24, padding: 14 }]}>
+          <Text style={{ fontSize: 13, color: colors.muted }}>No more meals today.</Text>
         </View>
       ) : null}
 

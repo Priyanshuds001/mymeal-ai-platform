@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { savedLine, withWaiting } from "@core/cook/offline";
-import { clock, dayLabel, nextVisit, readyCount, title } from "@core/cook/visit";
+import { clock, dayLabel, readyCount, title, visitState } from "@core/cook/visit";
 import { Card, Message, Page } from "../components";
+import { DoneCard } from "../done-card";
 import { Icon } from "../icons";
 import { readToday, readVisit, useCook, type VisitRow } from "../cook-data";
 import { useVisit } from "../visit-state";
@@ -20,10 +21,17 @@ export default function Today() {
   // read again when something waiting has been sent
   const { data, error, loading, savedAt } = useCook(readToday, String(waiting.length));
   const visits = (data?.visits ?? []).map((v) => withWaiting(v, waiting));
-  const next = nextVisit(visits);
-  const over = (v: VisitRow) => v.status === "served" || v.status === "skipped";
-  const later = visits.filter((v) => v !== next && !over(v));
-  const done = visits.filter(over);
+  // the clock moves on while the screen is open
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const stateOf = (v: VisitRow) => visitState(v, data?.day ?? "", now);
+  const waitingToCook = visits.filter((v) => stateOf(v) === "open");
+  const next = waitingToCook[0];
+  const later = waitingToCook.slice(1);
+  const done = visits.filter((v) => stateOf(v) !== "open");
   const [state, tick, openVisit] = useVisit();
   const [note, setNote] = useState<string | null>(null);
   const mine = next && state.visit?.mealId === next.mealId ? state.checks : [];
@@ -106,18 +114,18 @@ export default function Today() {
           {next.fasting.length ? <Message text={`Fasting today: ${next.fasting.map((f) => f.name).join(", ")}.`} /> : null}
         </>
       ) : data ? (
-        <Card><Text style={{ fontSize: 13, color: colors.muted }}>{visits.length ? "All of today's meals are done." : "No meals are assigned to you today."}</Text></Card>
+        <Card><Text style={{ fontSize: 13, color: colors.muted }}>{visits.length ? "No more meals to cook today." : "No meals are assigned to you today."}</Text></Card>
       ) : null}
-      {([[next ? "Later today" : "Today", later], ["Done today", done]] as const).map(([heading, list]) => list.length ? (
-        <View key={heading}>
-          <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text, marginTop: 14 }}>{heading}</Text>
-          {list.map((v) => (
+      {later.length ? (
+        <View>
+          <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text, marginTop: 14 }}>{next ? "Later today" : "Today"}</Text>
+          {later.map((v) => (
             <Pressable key={v.mealId} accessibilityRole="button" onPress={() => open(v)}>
               <Card>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, opacity: over(v) ? 0.6 : 1 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                   <Plate size={44} dish={v.dish} />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 12, color: colors.muted }}>{clock(v.visitStart)} · {v.householdName} · {v.code}{v.status === "served" ? " · Served" : v.status === "skipped" ? " · Skipped" : ""}</Text>
+                    <Text style={{ fontSize: 12, color: colors.muted }}>{clock(v.visitStart)} · {v.householdName} · {v.code}</Text>
                     <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{count(v)}: {v.dish}</Text>
                   </View>
                 </View>
@@ -125,7 +133,16 @@ export default function Today() {
             </Pressable>
           ))}
         </View>
-      ) : null)}
+      ) : null}
+      {done.length ? (
+        <View>
+          <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text, marginTop: 14 }}>Done today</Text>
+          {done.map((v) => {
+            const st = stateOf(v);
+            return <DoneCard key={v.mealId} visit={v} count={count(v)} state={st === "served" ? "Served" : st === "skipped" ? "Skipped by the family" : "Skipped · time over"} served={st === "served"} />;
+          })}
+        </View>
+      ) : null}
       {savedAt && !waiting.some((w) => w.failed) ? <Text style={{ fontSize: 11, color: "#5E637A", textAlign: "center", marginTop: 10 }}>All saved</Text> : null}
     </Page>
   );
