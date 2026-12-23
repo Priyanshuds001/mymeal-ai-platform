@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { demoStaffAllowed, totpCode } from "@/lib/auth/demo-staff";
 import { requestLink, type StaffLinkPort } from "@/lib/auth/staff-sign-in";
 import { adminClient } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/supabase/env";
@@ -77,6 +78,21 @@ export async function checkCode(_: CodeState, form: FormData): Promise<CodeState
   if (error) return { error: "That code did not work. Wait for the next one and try again." };
   const { data: live } = await db.rpc("touch_staff_session");
   if (live !== true) return { error: AGAIN };
+  redirect("/admin");
+}
+
+/** This computer only: both sign-in steps for the demo account, so no email or authenticator app is needed. */
+export async function demoSignIn(): Promise<CodeState> {
+  if (!demoStaffAllowed(process.env, (await headers()).get("host"))) return { error: "Demo sign-in is not available." };
+  const db = await userClient();
+  const failed = { error: "The demo account did not work. Run db/dev/make-demo-admin.mjs again." };
+  const { data, error } = await db.auth.signInWithPassword({ email: process.env.DEMO_ADMIN_EMAIL!, password: process.env.DEMO_ADMIN_PASSWORD! });
+  const factor = data.user?.factors?.find((f) => f.factor_type === "totp" && f.status === "verified");
+  if (error || !factor) return failed;
+  const code = await db.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totpCode(process.env.DEMO_ADMIN_TOTP!, Date.now()) });
+  if (code.error) return failed;
+  const { data: live } = await db.rpc("touch_staff_session");
+  if (live !== true) return failed;
   redirect("/admin");
 }
 

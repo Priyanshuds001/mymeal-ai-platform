@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { button, C, fieldLabel, input } from "@/components/admin/ui";
-import { checkCode, sendLink, startSetup, type CodeState, type LinkState, type SetupState } from "./actions";
+import { checkCode, demoSignIn, sendLink, startSetup, type CodeState, type LinkState, type SetupState } from "./actions";
 
 const wide = { ...button.primary, width: "100%", height: 46, borderRadius: 23 };
 const Problem = ({ text }: { text?: string }) => (text ? <p role="alert" style={{ color: "#C4281F", fontSize: 13, fontWeight: 600, margin: "12px 0 0" }}>{text}</p> : null);
@@ -52,5 +52,17 @@ export function SetupForm() {
       <p style={{ fontSize: 12, color: C.muted, wordBreak: "break-all", textAlign: "center" }}>Cannot scan? Type this key: <b>{state.secret}</b></p>
       <CodeForm factorId={state.factorId} />
     </div>
+  );
+}
+
+/** Shown only on this computer in a development run; the live site never renders it. */
+export function DemoForm() {
+  const [state, action, pending] = useActionState<CodeState>(demoSignIn, {});
+  return (
+    <form action={action} style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #E5E7EB" }}>
+      <p style={{ fontSize: 12, color: C.muted, margin: "0 0 8px" }}>Development sign-in (this computer only)</p>
+      <button type="submit" disabled={pending} style={wide}>{pending ? "Signing in…" : "Demo sign-in"}</button>
+      <Problem text={state.error} />
+    </form>
   );
 }

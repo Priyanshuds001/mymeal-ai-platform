@@ -1,12 +1,14 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { button, C, card } from "@/components/admin/ui";
+import { demoStaffAllowed } from "@/lib/auth/demo-staff";
 import { staffStep } from "@/lib/auth/staff-sign-in";
 import { userClient } from "@/lib/supabase/server";
 import { signOutStaff } from "./actions";
-import { CodeForm, EmailForm, SetupForm } from "./forms";
+import { CodeForm, DemoForm, EmailForm, SetupForm } from "./forms";
 import "@/components/admin/admin.css";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
@@ -30,6 +32,7 @@ async function Step() {
     hasFactor: !!factor,
   });
   if (step === "done") redirect("/admin");
+  const demo = demoStaffAllowed(process.env, (await headers()).get("host"));
 
   return (
     <>
@@ -38,6 +41,7 @@ async function Step() {
       {step === "setup" ? <SetupForm /> : null}
       {step === "code" && factor ? <CodeForm factorId={factor.id} /> : null}
       {step === "not_staff" ? <p style={{ fontSize: 14, marginTop: 0 }}>This account is not a staff account.</p> : null}
+      {demo ? <DemoForm /> : null}
       {user ? (
         <form action={signOutStaff} style={{ marginTop: 14, textAlign: "center" }}>
           <button type="submit" style={{ ...button.plain, height: 34 }}>Sign out</button>
