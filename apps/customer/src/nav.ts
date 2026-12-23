@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { BackHandler } from "react-native";
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
-import { addVisit, previousVisit, type Visit } from "@core/account/nav-trail";
+import { addVisit, backStep, previousVisit, type Visit } from "@core/account/nav-trail";
 
 // one trail for the running app; cleared on sign out
 let trail: Visit[] = [];
@@ -11,8 +11,9 @@ export const clearTrail = () => { trail = []; };
 export function useBack() {
   const router = useRouter();
   return useCallback((fallback: string) => {
-    const previous = previousVisit(trail);
-    router.navigate((previous ? { pathname: previous.path, params: previous.params } : fallback) as never);
+    const step = backStep(trail, fallback);
+    trail = [...step.trail];
+    router.navigate({ pathname: step.to.path, params: step.to.params } as never);
   }, [router]);
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addVisit, previousVisit, type Visit } from "./nav-trail";
+import { addVisit, backStep, previousVisit, type Visit } from "./nav-trail";
 
 const go = (...paths: string[]) => paths.reduce<Visit[]>((t, path) => addVisit(t, { path, params: {} }), []);
 
@@ -21,5 +21,14 @@ describe("back goes to the screen the person came from", () => {
   it("keeps what the earlier screen was opened with", () => {
     const trail = addVisit(addVisit([], { path: "/plan", params: { plan: "p1" } }), { path: "/skip", params: {} });
     expect(previousVisit(trail)).toEqual({ path: "/plan", params: { plan: "p1" } });
+  });
+});
+
+describe("back from the first screen opened", () => {
+  it("does not return to it from the fallback", () => {
+    const step = backStep(go("/pantry"), "/groceries");
+    expect(step.to.path).toBe("/groceries");
+    const after = addVisit(step.trail, step.to);
+    expect(backStep(after, "/").to.path).toBe("/");
   });
 });

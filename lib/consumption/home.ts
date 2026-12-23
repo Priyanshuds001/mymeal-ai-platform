@@ -36,6 +36,13 @@ export function mealTimeOver(slot: string, now: Date): boolean {
   return (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440 > starts + 60;
 }
 
+/** The Pantry chip's second line: what has run low or out at home, so it is clear what to buy. */
+export function pantryChip(levels: { level: string }[]): string {
+  if (levels.length === 0) return "Not checked yet";
+  const short = levels.filter((l) => ["finished", "almost_gone", "low"].includes(l.level)).length;
+  return short ? `${short} to buy` : "All in stock";
+}
+
 /** The Grocery chip's second line: "2 of 7 ready". */
 export function groceryChip(items: { state: string }[]): string {
   if (items.length === 0) return "No list yet";

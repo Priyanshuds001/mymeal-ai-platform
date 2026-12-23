@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { Link, useFocusEffect, useRouter } from "expo-router";
 import { filterItems } from "@core/groceries/view";
 import { addPantryItemToGroceries, addPantryToGroceries, loadPantry } from "../../grocery-data";
 import { Loading, Notice, Screen } from "../../components";
+import { Icon } from "../../icons";
 import { useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
@@ -19,6 +20,7 @@ const PILL = {
 
 /** The design's "Customer App: Pantry" board (spec 011 AC-PAN-01 to 04): what is at home as the cook last checked it, and adding low or out items to the grocery list. */
 function Pantry() {
+  const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadPantry, "pantry");
   const first = useRef(true);
   useFocusEffect(useCallback(() => { if (first.current) { first.current = false; return; } void reload(); }, [reload]));
@@ -47,13 +49,14 @@ function Pantry() {
   const allAdded = !!pantry && pantry.view.addable.every((i) => added.has(i.ingredientId) || pantry.onList.has(i.ingredientId));
   // the bottom button counts only what is not already on the list
   const toAdd = pantry ? pantry.view.addable.filter((i) => !added.has(i.ingredientId) && !pantry.onList.has(i.ingredientId)).length : 0;
-  const addWords = toAdd === 0 ? "All on your list" : `Add ${toAdd} ${toAdd === 1 ? "item" : "items"} to groceries`;
+  const addWords = toAdd === 0 ? "Open grocery list" : `Add ${toAdd} ${toAdd === 1 ? "item" : "items"} to groceries`;
 
   return (
-    <Screen title="Pantry" header="bar" back={{ href: "/groceries", label: "Groceries" }}
+    <Screen title="Pantry" header="bar" back={{ href: "/", label: "Home" }}
+      right={<Link href={"/groceries" as never} asChild><Pressable accessibilityRole="button" accessibilityLabel="Grocery list" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}><Icon name="plan" size={20} /></Pressable></Link>}
       footer={pantry?.view.addLabel ? (
-      <Pressable accessibilityRole="button" accessibilityLabel={addWords} accessibilityState={{ disabled: busy || allAdded }} disabled={busy || allAdded} onPress={() => void addAll()}
-        style={{ height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, opacity: busy || allAdded ? 0.45 : 1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={addWords} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => (allAdded ? router.push("/groceries" as never) : void addAll())}
+        style={{ height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, opacity: busy ? 0.45 : 1 }}>
         <Text style={{ fontSize: 15, fontWeight: "700", color: "#fff" }}>{addWords}</Text>
       </Pressable>
     ) : undefined}>

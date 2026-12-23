@@ -28,7 +28,8 @@ export default function StockCheck() {
     setBusy(true);
     const r = await saveStockCheck(visit.mealId, levels);
     setBusy(false);
-    setNote(r.ok ? "Saved. The family can see this in their Pantry." : r.message);
+    if (!r.ok) return setNote(r.message);
+    router.navigate(`/visit/${visit.mealId}`);
   };
   return (
     <Page footer={<><Message text={note} /><Button label={busy ? "Saving…" : "Save stock check"} onPress={() => void save()} /></>}>

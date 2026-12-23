@@ -15,7 +15,7 @@ function Stats({ items }: { items: Stat[] }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
       {items.map((s, i) => {
-        const tile = { ...card, flex: "1 1 160px", borderRadius: 18, padding: 16 };
+        const tile = { ...card, flex: "1 1 136px", borderRadius: 18, padding: 16 };
         const inside = (
           <>
             <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{s.label}</div>

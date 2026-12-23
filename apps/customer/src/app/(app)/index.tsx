@@ -64,7 +64,7 @@ function nextVisit(visits: string | null, now: Date): string | null {
   return times.find((t) => mins(t) >= nowMin) ?? times[0] ?? null;
 }
 
-/** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Grocery chips, and the Fasting strip. */
+/** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Pantry chips, and the Fasting strip. */
 function Home() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadHome, "home");
@@ -243,14 +243,14 @@ function Home() {
               <Text style={{ fontSize: 11, color: "#C9CCDA" }}>{data.cook ? "Assigned by our team" : data.cookUnknown ? "Open to see" : "We are choosing one"}</Text>
             </View>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Grocery list. ${data.groceryLine ?? "Open the list"}`} onPress={() => router.push("/groceries" as never)}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Pantry. ${data.pantryLine ?? "Open the pantry"}`} onPress={() => router.push("/pantry" as never)}
             style={{ flex: 1, minHeight: 62, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
               <Icon name="bag" size={18} color={colors.limeDark} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, fontWeight: "800", color: colors.text }}>Grocery list</Text>
-              <Text style={{ fontSize: 11, color: colors.muted }}>{data.groceryLine ?? "Open the list"}</Text>
+              <Text style={{ fontSize: 13, fontWeight: "800", color: colors.text }}>Pantry</Text>
+              <Text style={{ fontSize: 11, color: colors.muted }}>{data.pantryLine ?? "Open the pantry"}</Text>
             </View>
           </Pressable>
         </View>

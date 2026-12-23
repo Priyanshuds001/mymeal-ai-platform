@@ -48,7 +48,7 @@ export function Shell({ active, pages, signOut, children }: { active: string; pa
   }
   return (
     <>
-      <aside style={{ flex: shrunk ? "0 0 60px" : "0 0 232px", boxSizing: "border-box", background: C.dark, color: "#fff", padding: shrunk ? "20px 10px" : "20px 16px", display: "flex", flexDirection: "column", gap: 1, position: "sticky", top: 0, alignSelf: "flex-start", height: "100vh", overflowY: "auto" }}>
+      <aside data-open={shrunk ? undefined : ""} style={{ flex: shrunk ? "0 0 60px" : "0 0 232px", boxSizing: "border-box", background: C.dark, color: "#fff", padding: shrunk ? "20px 10px" : "20px 16px", display: "flex", flexDirection: "column", gap: 1, position: "sticky", top: 0, alignSelf: "flex-start", height: "100vh", overflowY: "auto" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: shrunk ? "0 0 12px" : "0 0 12px 8px" }}>
           {shrunk ? null : <div style={{ fontWeight: 800, fontSize: 18 }}>MyMeal AI <span style={{ fontWeight: 500, color: C.onDark }}>Admin</span></div>}
           <button type="button" onClick={() => setShrunk(!shrunk)} aria-expanded={!shrunk} aria-label={shrunk ? "Show menu" : "Hide menu"} title={shrunk ? "Show menu" : "Hide menu"} style={{ ...item, width: 40, justifyContent: "center", padding: 0 }}>
