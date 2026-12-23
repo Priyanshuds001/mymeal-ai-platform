@@ -6,6 +6,7 @@ import { loadPerson, partOfErrors, runPerson } from "@core/onboarding/person-flo
 import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
 import { FieldList } from "../../../fields";
+import { recheckOnServer } from "../../../api";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { fresh } from "../../../fresh";
@@ -62,6 +63,7 @@ function PersonScreen() {
       // a new context for each press: one context makes one save
       const r = await runPerson(await onboardingFrom(supabase), memberId, values);
       if (r.ok) {
+        void recheckOnServer();
         router.replace("/household");
         return;
       }

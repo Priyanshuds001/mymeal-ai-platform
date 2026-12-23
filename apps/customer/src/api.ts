@@ -28,6 +28,9 @@ export async function callServer<T extends { status: string }>(path: string, bod
   }
 }
 
+/** Spec 029: after health answers change, the server checks the held meals again and releases the safe ones. A failure leaves them held. */
+export const recheckOnServer = () => callServer<{ status: "ok" | "save_failed" | "sign_in"; released?: number }>("/api/plan/recheck", {});
+
 export type CheckoutResult =
   | { status: "ok"; url: string; subscriptionId: string }
   | { status: "payments_not_ready" | "not_available" | "plan_open" | "no_household" | "gateway_error" | "save_failed" | "sign_in" | "forbidden" | "bad_request" };

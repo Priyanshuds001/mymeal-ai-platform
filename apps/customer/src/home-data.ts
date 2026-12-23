@@ -1,6 +1,8 @@
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { nextFastDate } from "@core/account/fasting";
 import { fastingLine, groceryChip } from "@core/consumption/home";
+import { isHeld } from "@core/plan-review/recheck";
+import { recheckOnServer } from "./api";
 import { loadDay } from "./consumption-data";
 import { supabase } from "./supabase";
 
@@ -18,7 +20,13 @@ function shortDay(date: string): string {
  * is left out rather than failing the whole screen.
  */
 export async function loadHome() {
-  const dayLoad = loadDay();
+  // AC-RCK-06: meals still held are checked again when Home is opened, then the day is read afresh
+  const dayLoad = loadDay().then(async (d) => {
+    const plan = d.base.ctx.loaded?.plan;
+    if (!plan?.meals.some((m) => !m.skip && isHeld(plan, m))) return d;
+    const r = await recheckOnServer();
+    return r.status === "ok" && "released" in r && r.released ? loadDay() : d;
+  });
 
   let myName: string | null = null;
   const [day, acceptR, cookR, groceryR, fasting] = await Promise.all([

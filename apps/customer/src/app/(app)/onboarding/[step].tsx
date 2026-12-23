@@ -9,6 +9,7 @@ import { loadStep, runStep, type StepNumber } from "@core/onboarding/step-flow";
 import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
 import { FieldList } from "../../../fields";
+import { recheckOnServer } from "../../../api";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { colors, ui } from "../../../theme";
@@ -102,6 +103,7 @@ function OnboardingStep() {
       const ctx = await onboardingFrom(supabase);
       const r = await runStep(ctx, step, values);
       if (r.ok) {
+        void recheckOnServer();
         if (r.next !== "done") router.replace(`/onboarding/${r.next}`);
         else if (then) router.push(then as never);
         else router.replace("/start-date");

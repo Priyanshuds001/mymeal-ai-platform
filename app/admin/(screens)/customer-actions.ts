@@ -1,5 +1,6 @@
 "use server";
 
+import { recheckHousehold } from "@/lib/plan-review/recheck-live";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/admin/action-form";
@@ -122,12 +123,20 @@ export async function saveMember(_: ActionState, form: FormData): Promise<Action
     name: text(form, "name"), birth_date: text(form, "birthDate") || null, sex: text(form, "sex") || null, height_cm: number("heightCm"),
     weight_kg: number("weightKg"), activity: text(form, "activity") || null, goal: text(form, "goal") || null, diet: text(form, "diet") || null,
   };
-  return save("admin_save_member", {
+  const saved = await save("admin_save_member", {
     p_profile: text(form, "profileId"), p_reason: text(form, "reason"), p_basics: basics,
     p_conditions: all(form, "condition"), p_typed_conditions: list(form, "typedConditions"),
     p_allergies: all(form, "allergy"), p_typed_allergies: list(form, "typedAllergies"),
     p_weekdays: all(form, "weekday").map(Number), p_dates: all(form, "fastDate"), p_fasting_type: text(form, "fastingType") || null,
   }, "Saved.");
+  // AC-RCK-01: held meals are checked again straight after a staff edit. If this cannot run they stay held.
+  if (!("error" in saved && saved.error)) {
+    try {
+      const { data } = await adminClient().from("health_profiles").select("household_id").eq("id", text(form, "profileId")).single();
+      if (data) await recheckHousehold((data as { household_id: string }).household_id);
+    } catch {}
+  }
+  return saved;
 }
 
 export async function makeFamilyLink(householdId: string): Promise<{ token?: string; error?: string }> {

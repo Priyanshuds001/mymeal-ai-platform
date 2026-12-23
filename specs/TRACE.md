@@ -709,3 +709,13 @@ All database tests: 50 of 50 files.
 | AC-ASI-13 | `specs/features/028-admin-sign-in/first-super-admin.md` | by hand |
 
 AC-ASI-01, 07 and 10 are checked by hand.
+
+## Spec 029: re-check held meals
+
+| Criteria | Code | Test |
+|---|---|---|
+| AC-RCK-01, 06 | `apps/customer/src/home-data.ts`, `app/api/plan/recheck/route.ts`, `app/admin/(screens)/customer-actions.ts` | on screen |
+| AC-RCK-02..04, 11 | `lib/plan-review/recheck.ts`, `recheck-live.ts` | `lib/plan-review/recheck.test.ts` |
+| AC-RCK-05, 07, 10 | `db/migrations/0091_recheck_held_meals.sql` | `db/tests/recheck_held.test.sql` (8) |
+| AC-RCK-08 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/index.tsx` | on screen |
+| AC-RCK-09 | `db/migrations/0091_recheck_held_meals.sql`, `app/admin/(screens)/[screen]/page.tsx` | on screen |

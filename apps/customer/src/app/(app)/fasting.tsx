@@ -9,6 +9,7 @@ import { fastingSummary, nextFastDate, upcomingFastDates } from "@core/account/f
 import { Calendar } from "../../calendar";
 import { Button, Chip, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
+import { recheckOnServer } from "../../api";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
@@ -97,7 +98,7 @@ function Fasting() {
     try {
       const ctx = await onboardingFrom(supabase);
       const r = current.holder ? await runStep(ctx, 2, values) : await runPerson(ctx, current.id, values);
-      if (r.ok) { setSaved(true); void reload(); } else setErrors(r.errors);
+      if (r.ok) { setSaved(true); void recheckOnServer(); void reload(); } else setErrors(r.errors);
     } catch {
       setErrors({ form: "We could not save that. Nothing was changed. Please try again." });
     }

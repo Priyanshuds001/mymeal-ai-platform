@@ -179,6 +179,17 @@ function Home() {
               {nextEater?.planned ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 1 }}>{KCAL.format(nextEater.planned.kcal)} kcal · {Math.round(nextEater.planned.proteinG)} g protein</Text> : null}
             </View>
           </View>
+          {next.card.held ? (
+            // AC-RCK-08: not shown as kept, and said plainly that it will not be cooked yet
+            <View style={{ marginTop: 12 }}>
+              <Text accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "700", color: "#7A5200" }}>Waiting for a safety check. It will not be cooked yet.</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={next.card.canChange ? `Change ${next.card.name}` : "Contact support"}
+                onPress={() => (next.card.canChange ? router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } }) : router.push("/help"))}
+                style={{ marginTop: 10, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{next.card.canChange ? "Change" : "Contact support"}</Text>
+              </Pressable>
+            </View>
+          ) : (<>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
             <Pressable accessibilityRole="button" accessibilityLabel={kept ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: kept, disabled: kept }} disabled={kept}
               onPress={() => void accept()}
@@ -194,6 +205,7 @@ function Home() {
           </View>
           {mealNote ? <Text accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "700", color: colors.text, marginTop: 8 }}>{mealNote}</Text>
             : !next.card.canChange && next.card.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{next.card.lockedReason}</Text> : null}
+          </>)}
         </View>
       ) : null}
 
@@ -202,7 +214,7 @@ function Home() {
           <Text accessibilityRole="header" style={{ fontSize: 11, fontWeight: "800", color: colors.muted, letterSpacing: 0.4 }}>TODAY'S MEAL TIMES</Text>
           {Object.entries(SLOT).map(([slot, label]) => {
             const meal = day.meals.find((m) => m.card.slot === slot);
-            const state = !meal ? "" : meal.card.skipped ? "Skipped" : EATEN.includes(meal.status) ? "Done" : meal === next ? "Next" : mealTimeOver(slot, now) ? "Time over" : "Later";
+            const state = !meal ? "" : meal.card.skipped ? "Skipped" : EATEN.includes(meal.status) ? "Done" : meal.card.held ? "On hold" : meal === next ? "Next" : mealTimeOver(slot, now) ? "Time over" : "Later";
             return (
               <View key={slot} accessible accessibilityLabel={`${label}, ${slotTime(slot)}, ${meal ? `${meal.card.name}, ${state}` : "not planned today"}`}
                 style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, opacity: !meal || state === "Skipped" || state === "Time over" ? 0.5 : 1 }}>

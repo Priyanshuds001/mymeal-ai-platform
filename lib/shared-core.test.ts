@@ -16,6 +16,7 @@ const WEB_ONLY = new Set([
   "onboarding/live-context.ts",
   "plan-review/live-context.ts",
   "plan-review/generate-live.ts",
+  "plan-review/recheck-live.ts",
   "billing/gateway.ts",
 ]);
 
