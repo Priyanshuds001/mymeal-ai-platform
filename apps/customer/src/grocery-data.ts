@@ -41,7 +41,7 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Result<u
     const r = await supabase.rpc(fn, args);
     if (r.error) {
       console.warn(`${fn} failed`, r.error.code);
-      return { ok: false, text: FAILED };
+      return { ok: false, text: r.error.details === "sent_recently" ? "You sent the list a few minutes ago, so your cook has it. You can send it again in 5 minutes." : FAILED };
     }
     return { ok: true, value: r.data };
   } catch {

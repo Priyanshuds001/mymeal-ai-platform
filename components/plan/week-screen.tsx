@@ -61,6 +61,7 @@ export function WeekScreen({ view, title, confirmAction, skipAction, notice, err
     <main className="mx-auto max-w-2xl px-4 py-6">
       <h1 className="text-2xl font-bold text-neutral-900">{title}</h1>
       <p className="mt-1 text-base text-neutral-800">{view.status}</p>
+      {view.standard ? <p className="mt-1 text-sm text-neutral-600">Standard plan, not made by the AI dietitian.</p> : null}
       <Messages notice={notice} error={error} />
 
       {!view.confirmed ? (

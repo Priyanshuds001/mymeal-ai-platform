@@ -732,4 +732,20 @@ AC-ASI-01, 07 and 10 are checked by hand.
 
 ## Spec 030: AI dietitian
 
-`specs/features/030-ai-dietitian/spec.md`: draft, not built.
+`specs/features/030-ai-dietitian/spec.md`
+
+| Criteria | Code | Test |
+|---|---|---|
+| AC-DIE-01..03, 10 | `lib/ai/model/tools.ts` | `tools.test.ts` |
+| AC-DIE-04, 05, 08, 11, 12 | `lib/ai/model/engine.ts`, `groq.ts`, `db/migrations/0094_diet_answers.sql` | `model.test.ts`, `groq.test.ts`, `diet_answers.test.sql` |
+| AC-DIE-06, 07, 09 | `lib/ai/questions.ts`, `lib/plan-review/planner.ts`, `generation.ts`, `apps/customer/src/app/(app)/diet-questions.tsx` | `questions.test.ts`, `planner.test.ts`, `diet_answers.test.sql` |
+| AC-DIE-13 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/plan.tsx`, `components/plan/week-screen.tsx` | on screen |
+
+## Cook stock list and sending the grocery list (2026-12-23)
+
+| What | Where | Checked by |
+|---|---|---|
+| Sending again within 5 minutes says so, not "could not save" | `apps/customer/src/grocery-data.ts` | tried in the customer preview |
+| Every send reaches the cook, even with an unread notice of the same words; items marked "Refilled" or "Bought new" | `db/migrations/0095_cook_stock_list.sql` | `db/tests/list_names.test.sql` |
+| Cook: unread dot, Stock list on Today, Visit details and Ingredients; stock can be marked on Ingredients | `apps/cook/src/app/` | type check, cook preview |
+| Out of date or no longer relevant diet answers are asked again (spec 030) | `lib/ai/questions.ts` | `lib/ai/questions.test.ts` |

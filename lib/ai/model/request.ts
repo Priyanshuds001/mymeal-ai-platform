@@ -1,13 +1,16 @@
 // Spec 020, AC-MOD-01 to 03. The only place that decides what leaves the platform. Built field by field on purpose: a new field
 // on Person is not sent unless someone adds it here. Names, ids, height, weight, medicines and typed text are never read into the payload.
 import { calculateTargets } from "../../domain/targets";
-import type { Ingredient } from "../../domain/types";
+import { validAnswer } from "../questions";
 import type { Person, PlanRequest } from "../types";
 
-export const PROMPT_VERSION = "dietitian-1";
+export const PROMPT_VERSION = "dietitian-2";
 
 const SYSTEM = `You plan Indian home meals the way a careful dietitian would, for a home cook to prepare.
-Return one dish for every requested slot and group of people, using only the ingredient ids listed.
+Work like this. Call get_targets for each person, and find_ingredients for each group that eats together. Call check_dish when you
+are unsure about a dish. Call ask_customer only when the answer would change what that person should eat; "answers" already holds what
+they have told us. Finish by calling submit_plan once, with one dish for every requested slot and group of people, using only
+ingredient ids that find_ingredients returned for them. Several tools may be called at once; you have few turns.
 Amounts are for ONE reference serving. Portions are scaled by the platform, so aim near the calorie share of the slot.
 Respect every allergy, diet, condition and fasting rule. Never name an ingredient in the dish name or method that is not in
 that dish's ingredient list, including as a garnish or an optional extra. Make no medical claim.
@@ -16,7 +19,7 @@ In "reviewNotes", for anyone with a condition, pregnancy or breastfeeding, say i
 dietitian should check. Use an empty list when nobody has one.
 "hasUnlistedCondition" means a dietitian will look into something else about that person: keep their dishes plain and moderate.`;
 
-export function buildModelRequest(req: PlanRequest, ingredients: Record<string, Ingredient>, cuisines: string[]) {
+export function buildModelRequest(req: PlanRequest, cuisines: string[], answers: Record<string, Record<string, string>> = {}) {
   const everyone = new Map<string, Person>();
   for (const s of req.slots) for (const e of s.eaters) if (!everyone.has(e.id)) everyone.set(e.id, e);
   const alias = new Map([...everyone.keys()].map((id, i) => [id, `person ${i + 1}`]));
@@ -36,6 +39,8 @@ export function buildModelRequest(req: PlanRequest, ingredients: Record<string, 
       breastfeeding: p.breastfeeding,
       // only that there is something else: typed words can hold a name, a number or a medicine (AC-MOD-01)
       hasUnlistedCondition: p.unmappedConditions.length > 0,
+      // fixed choices only: anything that is not one of them is not sent
+      answers: Object.fromEntries(Object.entries(answers[p.id] ?? {}).filter(([q, a]) => validAnswer(q, a))),
     })),
     cuisines,
     spice: req.defaults.spice,
@@ -51,20 +56,16 @@ export function buildModelRequest(req: PlanRequest, ingredients: Record<string, 
       avoidDishNames: s.avoidDishNames,
       preferHighProtein: s.preferHighProtein,
     })),
-    ingredients: Object.values(ingredients).map((i) => ({
-      id: i.id, name: i.name, allergens: i.allergens, groups: i.groups, fastingAllowed: i.upvasAllowed,
-      per100g: { kcal: i.kcalPer100g, protein: i.proteinPer100g },
-    })),
   };
 
-  return { system: SYSTEM, payload, realId: new Map([...alias].map(([id, a]) => [a, id])), schema: outputSchema(Object.keys(ingredients)) };
+  return { system: SYSTEM, payload, realId: new Map([...alias].map(([id, a]) => [a, id])) };
 }
 
 const object = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
 const oneOf = (...values: string[]) => ({ type: "string", enum: values });
 
 /** AC-MOD-05: the shape the model is held to. The 005 schemas parse it again afterwards. */
-function outputSchema(ingredientIds: string[]) {
+export function outputSchema(ingredientIds: string[]) {
   return object({
     reviewNotes: { type: "array", items: { type: "string" } },
     meals: {

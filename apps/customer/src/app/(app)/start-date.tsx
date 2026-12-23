@@ -13,6 +13,7 @@ import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
 import { fresh } from "../../fresh";
+import { clearQuestions, heldQuestions, holdQuestions } from "../../pending-questions";
 
 const SHORT = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const short = (iso: string) => SHORT.format(new Date(`${iso}T00:00:00Z`));
@@ -33,8 +34,8 @@ function StartDate() {
   const router = useRouter();
   const { data: wanted, error, loading, reload } = useLoad(loadMeals);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
-  const [pickedFrom, setFrom] = useState<string | null>(null);
-  const [until, setUntil] = useState<string | null>(null);
+  const [pickedFrom, setFrom] = useState<string | null>(() => heldQuestions()?.from ?? null);
+  const [until, setUntil] = useState<string | null>(() => heldQuestions()?.until ?? null);
   const [editing, setEditing] = useState<"from" | "until">("from");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -52,7 +53,14 @@ function StartDate() {
       const saved = await supabase.rpc("set_service_dates", { p_from: from, p_until: until });
       if (saved.error) return setProblem(makePlanWords("bad_dates"));
       const r = await makePlanOnServer({ from, until });
-      if ((r.status === "saved" || r.status === "exists") && r.planId) router.replace({ pathname: "/plan", params: { plan: r.planId } });
+      if ((r.status === "saved" || r.status === "exists") && r.planId) {
+        clearQuestions();
+        router.replace({ pathname: "/plan", params: { plan: r.planId } });
+      }
+      else if (r.status === "needs_answers") {
+        holdQuestions({ ask: (r.questions ?? []).map((q) => `${q.personId}:${q.questionId}`), from, until });
+        router.push("/diet-questions");
+      }
       else if (r.status === "sign_in" || r.status === "forbidden") setProblem("Please sign in again.");
       else setProblem(r.message ?? makePlanWords(r.status));
     } catch {

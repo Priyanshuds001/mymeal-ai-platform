@@ -31,6 +31,7 @@ const MAKE: Record<string, string> = {
   bad_dates: "Please choose a start date in the next 30 days, and a last date that is not before it.",
   switched_off: "Making new weekly plans is paused by our team just now. Please try again later.",
   needs_input: "We need a few more details about your household first. Please finish your household steps.",
+  needs_answers: "Our dietitian needs a few answers first. Please open the MyMeal app to answer them.",
   already_running: "Your plan is already being made. Please check again in a minute.",
   engine_unavailable: "We could not make your plan just now. Please try again in a few minutes.",
   save_failed: "We could not save your plan. Nothing was changed. Please try again.",

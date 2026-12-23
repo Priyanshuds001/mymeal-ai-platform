@@ -6,7 +6,7 @@ import { clock, dayLabel, readyCount, title, portions, visitState, homeColor } f
 import { sendOrKeep, useWaiting } from "../../outbox";
 import { Button, Card, Message, Page } from "../../components";
 import { Icon } from "../../icons";
-import { readVisit, startMeal, useCook } from "../../cook-data";
+import { readReadyItems, readVisit, startMeal, useCook } from "../../cook-data";
 import { useLog } from "../../log-state";
 import { useVisit } from "../../visit-state";
 import { CHECKS } from "../../sample";
@@ -26,6 +26,8 @@ export default function Visit() {
   const [placeNote, setPlaceNote] = useState<string | null>(null);
   useEffect(() => { if (read) open(read); }, [read, open]);
   const data = read ? withWaiting(read, waiting) : undefined;
+  const { data: sent } = useCook(readReadyItems);
+  const bought = sent?.find((h) => h.code === data?.code)?.items.length ?? 0;
 
   if (!data) return <Page><Header title="Visit details" /><Message text={error ?? (loading ? "Loading the visit…" : "This visit could not be opened.")} /></Page>;
   const ready = readyCount(data.ingredients.map((i) => i.id), state.ingredients);
@@ -103,6 +105,7 @@ export default function Visit() {
       {data.avoid.length ? <Warning tone="red" bold={`Allergy: ${data.avoid.join(", ")}.`} text="Separate utensils, no shared oil." /> : null}
           {data.note ? <Warning tone="amber" bold="Note from the home:" text={data.note} /> : null}
       <LinkCard title="Ingredients" note="Confirm what is ready" pill={`${ready.done} of ${ready.total}`} onPress={() => router.push("/ingredients")} />
+      <LinkCard title="Stock list" note={bought ? "Refilled and newly bought items" : "Nothing new sent by this home"} pill={bought ? `${bought} item${bought === 1 ? "" : "s"}` : "Open"} tone="green" onPress={() => router.push("/ready-items")} />
       <LinkCard title="Check stock" note="Tell the family what is low" pill="Open" tone="green" onPress={() => router.push("/stock-check")} />
       <LinkCard title="Hygiene checklist" note="Before you start cooking" pill={`${checks.done} of ${checks.total}`} onPress={() => router.push("/hygiene")} />
       {data.recipe ? <LinkCard title="Recipe and quantities" note={`Serves ${data.eaters.length}${data.recipe.minutes ? ` · ${data.recipe.minutes} min` : ""}`} pill="Open" tone="green" onPress={() => router.push("/recipe")} /> : null}
