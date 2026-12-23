@@ -6,11 +6,17 @@ import { addDays, monthName, shortDay, weekdayOf, weekOf } from "@core/cook/sche
 import { Card, Message, Page } from "../components";
 import { Segments, TabHeader } from "../account-ui";
 import { indiaToday, readSchedule, useCook, type ScheduleVisit } from "../cook-data";
-import { Pill, Plate, TabBar, Warning } from "../visit-ui";
+import { TabBar, Warning } from "../visit-ui";
 import { Text } from "../ui";
 import { colors } from "../theme";
 
 const ORDER = ["breakfast", "lunch", "snack", "dinner"];
+const LOOK = {
+  accepted: { label: "Accepted", color: "#3F7A0A", tint: "#F1F8E6" },
+  reply: { label: "Needs reply", color: "#B26A00", tint: "#FFF4DC" },
+  done: { label: "Done", color: "#5E637A", tint: "#EEF0F5" },
+};
+const look = (v: ScheduleVisit) => (!v.accepted ? LOOK.reply : v.status === "served" || v.status === "skipped" ? LOOK.done : LOOK.accepted);
 
 /** Board 51, Schedule. */
 export default function Schedule() {
@@ -63,20 +69,36 @@ export default function Schedule() {
         <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{shortDay(day)} {monthName(day)}</Text>
         {visits.length ? <Text style={{ fontSize: 12, color: colors.muted }}>{homes} home{homes === 1 ? "" : "s"} · {visits.length} visit{visits.length === 1 ? "" : "s"}</Text> : null}
       </View>
-      {visits.map((v) => (
-        <Pressable key={`${v.mealId ?? v.jobId}-${v.slot}`} accessibilityRole="button" onPress={() => open(v)}>
-          <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <Plate size={40} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 11, color: colors.muted }}>{clock(v.visitStart)} · {v.area ?? v.code}</Text>
-                <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{title(v.slot)} for {v.people}{v.upvas ? " · includes upvas" : ""}</Text>
-              </View>
-              <Pill text={v.accepted ? "Accepted" : "Needs reply"} tone={v.accepted ? "green" : "amber"} />
+      {visits.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
+          {Object.values(LOOK).map((l) => (
+            <View key={l.label} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+              <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: l.color }} />
+              <Text style={{ fontSize: 11, color: colors.muted }}>{l.label}</Text>
             </View>
+          ))}
+        </View>
+      ) : null}
+      {[...new Set(visits.map((v) => v.code))].map((code) => {
+        const meals = visits.filter((v) => v.code === code);
+        const waiting = meals.filter((v) => look(v) === LOOK.reply).length;
+        return (
+          <Card key={code}>
+            <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{meals.find((v) => v.home)?.home ?? "New home"}</Text>
+            <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>{[code, meals[0].area, waiting ? `${waiting} need${waiting === 1 ? "s" : ""} your reply` : `${meals.length} accepted`].filter(Boolean).join(" · ")}</Text>
+            {meals.map((v) => (
+              <Pressable key={`${v.mealId ?? v.jobId}-${v.slot}`} accessibilityRole="button" accessibilityLabel={`${title(v.slot)}, ${look(v).label}`} onPress={() => open(v)}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6, padding: 8, borderRadius: 14, borderLeftWidth: 4, borderLeftColor: look(v).color, backgroundColor: look(v).tint }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{title(v.slot)} for {v.people}{v.upvas ? " · includes upvas" : ""}</Text>
+                  <Text style={{ fontSize: 11, color: colors.muted }}>{clock(v.visitStart)}</Text>
+                </View>
+                <Text style={{ fontSize: 11, fontWeight: "800", color: look(v).color }}>{look(v).label}</Text>
+              </Pressable>
+            ))}
           </Card>
-        </Pressable>
-      ))}
+        );
+      })}
       {data && !visits.length ? <Card><Text style={{ fontSize: 13, color: colors.muted }}>{chosen?.leave ? "A leave day." : "No visits on this day."}</Text></Card> : null}
       {leave.length ? <Warning tone="green" bold={`Leave asked: ${leave.map((d) => `${shortDay(d)} ${monthName(d)}`).join(", ")}.`} text="Our team arranges cooks for your homes once it is approved." /> : null}
     </Page>

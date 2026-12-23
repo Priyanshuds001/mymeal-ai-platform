@@ -23,6 +23,7 @@ export default function Visit() {
   const waiting = useWaiting();
   const { data: read, error, loading, reload, savedAt } = useCook(() => readVisit(id), `${id}:${waiting.length}`);
   const [note, setNote] = useState<string | null>(null);
+  const [placeNote, setPlaceNote] = useState<string | null>(null);
   useEffect(() => { if (read) open(read); }, [read, open]);
   const data = read ? withWaiting(read, waiting) : undefined;
 
@@ -31,6 +32,13 @@ export default function Visit() {
   const checks = readyCount(CHECKS.map((c) => c.key), state.checks);
   const upvas = data.fasting.length > 0;
   const log = () => { begin(data.mealId); router.push("/log/leftovers"); };
+  // the full address when there is one, else the area; the note sits by the button so it is seen
+  const directions = () => {
+    const place = data.address?.line ?? data.area;
+    if (!place) return setPlaceNote("This home has not added an address yet. Ask the admin team.");
+    setPlaceNote(data.address ? null : "No full address yet, so the map shows the area only.");
+    void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`).catch(() => setPlaceNote("The map could not be opened."));
+  };
   const startNow = async () => {
     const at = new Date().toISOString();
     const r = await sendOrKeep({ clientId: `start-${data.mealId}`, mealId: data.mealId, label: `${title(data.slot)} · ${data.householdName}`, payload: {}, kind: "start", at }, () => startMeal(data.mealId));
@@ -59,7 +67,7 @@ export default function Visit() {
       <Card>
         {data.eaters.map((e) => (
           <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
-            <Plate size={32} />
+            <Plate size={32} dish={data.recipe?.name} />
             <Text style={{ flex: 1, fontSize: 14, fontWeight: "700", color: colors.text }}>{e.name}{data.fasting.some((f) => f.name === e.name) ? " · fasting" : ""}</Text>
             <Text style={{ fontSize: 12, color: colors.muted }}>{portions(e.portion)}</Text>
           </View>
@@ -82,13 +90,14 @@ export default function Visit() {
           </View>
         </View>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-          {[["Directions", () => (data.address ? void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address.line)}`) : setNote("There is no address yet."))] as const,
+          {[["Directions", directions] as const,
             ["Contact via support", () => router.push({ pathname: "/help", params: { topic: "household", home: data.code } })] as const].map(([label, press]) => (
             <Pressable key={label} accessibilityRole="button" onPress={press} style={{ flex: 1, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}>
               <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text, textAlign: "center" }}>{label}</Text>
             </Pressable>
           ))}
         </View>
+        {placeNote ? <Text accessibilityRole="alert" style={{ fontSize: 12, color: "#7A5200", marginTop: 8 }}>{placeNote}</Text> : null}
       </Card>
       {data.avoid.length ? <Warning tone="red" bold={`Allergy: ${data.avoid.join(", ")}.`} text="Separate utensils, no shared oil." /> : null}
           {data.note ? <Warning tone="amber" bold="Note from the home:" text={data.note} /> : null}

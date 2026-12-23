@@ -20,7 +20,7 @@ export function clock(time: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
-export const amount = (grams: number) => (grams >= 1000 ? `${Math.round(grams / 100) / 10} kg` : `${grams} g`);
+export const amount = (grams: number) => (grams >= 1000 ? `${Math.round(grams / 100) / 10} kg` : `${Math.round(grams)} g`);
 
 export const nextVisit = <T extends { status: string }>(visits: T[]) => visits.find((v) => v.status !== "served" && v.status !== "skipped");
 

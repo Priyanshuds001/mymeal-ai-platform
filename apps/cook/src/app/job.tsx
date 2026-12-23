@@ -14,10 +14,10 @@ const REASONS = ["Not available those days", "Too far", "Already full", "Other"]
 /** Board 50, Job request detail. No address before accepting and never health details (spec 008). */
 export default function Job() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, decline } = useLocalSearchParams<{ id: string; decline?: string }>();
   const { data, error, loading } = useCook(readJobs, id);
   const [note, setNote] = useState<string | null>(null);
-  const [declining, setDeclining] = useState(false);
+  const [declining, setDeclining] = useState(decline === "1");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const job = data?.find((j) => j.id === id);
@@ -55,6 +55,7 @@ export default function Job() {
         <Tags items={needs} />
         <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>You see recipes and prep notes only, never health details.</Text>
       </Card>
+      {job.dishes?.length ? <Card><Small>Sample dishes</Small><Tags items={job.dishes} /></Card> : null}
       <Text style={{ fontSize: 11, color: colors.muted, textAlign: "center", marginTop: 10 }}>You will see the full address after you accept.</Text>
     </Page>
   );

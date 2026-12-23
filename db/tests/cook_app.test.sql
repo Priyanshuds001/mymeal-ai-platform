@@ -106,6 +106,26 @@ BEGIN
   t := pg_temp.run(ck2, format('select mymeal.cook_stock_check(%L, ''[]''::jsonb)::text', m1));
   IF t <> 'ERR 42501' THEN RAISE EXCEPTION 'FAIL another cook saved a stock check (%)', t; END IF; n := n + 1;
 
+  -- 0089: confirming the ingredients takes what was used off what the home bought
+  INSERT INTO mymeal.grocery_lists (household_id, plan_id, sent_to_cook_at) VALUES (h, pl, clock_timestamp());
+  INSERT INTO mymeal.grocery_items (list_id, household_id, ingredient_id, grams, state) SELECT id, h, ing, 500, 'ready' FROM mymeal.grocery_lists WHERE plan_id = pl;
+  t := pg_temp.run(ck, format('select mymeal.cook_confirm_ingredients(%L, ARRAY[%L])::text', m1, ing));
+  t := pg_temp.run(ck, format('select mymeal.cook_confirm_ingredients(%L, ARRAY[%L])::text', m1, ing));
+  IF t <> '1' THEN RAISE EXCEPTION 'FAIL confirm list (%)', t; END IF; n := n + 1;
+  j := pg_temp.run(ck, format('select mymeal.cook_home_stock(%L)::text', m1))::jsonb;
+  IF (j->0->>'usedToday')::numeric <> 100 OR (j->0->>'left')::numeric <> 400 THEN RAISE EXCEPTION 'FAIL stock left (%)', j; END IF; n := n + 1;
+  t := pg_temp.run(ck2, format('select mymeal.cook_home_stock(%L)::text', m1));
+  IF t <> 'ERR 42501' THEN RAISE EXCEPTION 'FAIL another cook read the stock (%)', t; END IF; n := n + 1;
+  t := pg_temp.run(ck, format('select mymeal.cook_confirm_ingredients(%L, ARRAY[''no-such''])::text', m1));
+  IF t <> 'ERR 22023' THEN RAISE EXCEPTION 'FAIL unknown ingredient (%)', t; END IF; n := n + 1;
+  t := pg_temp.run(ck, 'select mymeal.cook_schedule(mymeal.india_today(), mymeal.india_today())::text');
+  IF t NOT LIKE '%Kulkarni%' THEN RAISE EXCEPTION 'FAIL schedule names the home (%)', t; END IF; n := n + 1;
+  t := pg_temp.run(ck, 'select mymeal.update_my_cook_profile(''Aundh'', 6, ARRAY[''Hindi''], ARRAY[''Gujarati''], ''{}'')::text');
+  SELECT count(*) INTO c FROM mymeal.cook_profiles WHERE user_id = ck AND area = 'Aundh' AND experience_years = 6;
+  IF t LIKE 'ERR%' OR c <> 1 THEN RAISE EXCEPTION 'FAIL profile edit (%)', t; END IF; n := n + 1;
+  t := pg_temp.run(cust, 'select mymeal.update_my_cook_profile(''Aundh'', 6, ARRAY[''Hindi''], ARRAY[''Gujarati''], ''{}'')::text');
+  IF t <> 'ERR 42501' THEN RAISE EXCEPTION 'FAIL a customer edited a cook profile (%)', t; END IF; n := n + 1;
+
   -- nothing is writable directly
   t := pg_temp.run(ck, format('insert into mymeal.visit_logs (client_id, meal_id, household_id, cook_id, log) values (gen_random_uuid(), %L, %L, %L, ''{}'') returning ''wrote''', m1, h, ck));
   IF t <> 'ERR 42501' THEN RAISE EXCEPTION 'FAIL a log was written directly (%)', t; END IF; n := n + 1;
