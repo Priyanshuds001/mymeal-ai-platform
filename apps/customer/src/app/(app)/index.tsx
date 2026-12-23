@@ -14,6 +14,7 @@ import { useLoad } from "../../useLoad";
 import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
 import { fresh } from "../../fresh";
+import { Bell } from "../../bell";
 
 const AMBER = "#F5A623";
 const RED = "#E0382F";
@@ -112,10 +113,7 @@ function Home() {
           <AvatarIcon size={44} />
         </Pressable>
         <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>{greeting}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => router.push("/notifications")}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
-          <Icon name="bell" size={20} />
-        </Pressable>
+        <Bell size={44} />
       </View>
 
       {loading && !data ? <Loading /> : null}

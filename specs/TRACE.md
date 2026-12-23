@@ -749,3 +749,4 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | Every send reaches the cook, even with an unread notice of the same words; items marked "Refilled" or "Bought new" | `db/migrations/0095_cook_stock_list.sql` | `db/tests/list_names.test.sql` |
 | Cook: unread dot, Stock list on Today, Visit details and Ingredients; stock can be marked on Ingredients | `apps/cook/src/app/` | type check, cook preview |
 | Out of date or no longer relevant diet answers are asked again (spec 030) | `lib/ai/questions.ts` | `lib/ai/questions.test.ts` |
+| Customer: red dot on the bell while a cook or admin notice is unread, refreshed every 30 seconds | `apps/customer/src/bell.tsx` | type check, customer preview |

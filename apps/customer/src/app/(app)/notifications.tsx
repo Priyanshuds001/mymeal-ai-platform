@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { groupNotices, noticeRoute, timeLabel, type NoticeKind, type NoticeRow } from "@core/account/notifications";
@@ -9,6 +9,7 @@ import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
 import { fresh } from "../../fresh";
+import { useFocusRefresh } from "../../bell";
 
 const KIND: Record<NoticeKind, { icon: IconName; bg: string; fg: string }> = {
   cook: { icon: "users", bg: colors.limeTint, fg: colors.limeDark },
@@ -36,6 +37,9 @@ function Notifications() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadNotices, "notices");
   const [problem, setProblem] = useState<string | null>(null);
+  // new notices appear while this screen stays open
+  const refresh = useCallback(() => void reload(), [reload]);
+  useFocusRefresh(refresh);
   const now = new Date();
   const unread = data?.filter((n) => n.read_at === null).length ?? 0;
 

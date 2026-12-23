@@ -2,6 +2,7 @@ import { useRef, type ComponentRef, type ReactNode, type Ref } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View, type TextInput as RNTextInput } from "react-native";
 import { Link } from "expo-router";
 import { useBack } from "./nav";
+import { Bell } from "./bell";
 import { Icon } from "./icons";
 import { AvatarIcon } from "./avatar";
 import { colors, ui } from "./theme";
@@ -38,11 +39,7 @@ export function Screen({ title, subtitle, kicker, back, progress, header, right,
             <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "800", color: colors.text, letterSpacing: -0.5 }}>{title}</Text>
           </View>
           {right ?? (
-            <Link href={"/notifications" as never} asChild>
-              <Pressable accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
-                <Icon name="bell" size={20} />
-              </Pressable>
-            </Link>
+            <Bell />
           )}
         </View>
       ) : header === "bar" ? (
