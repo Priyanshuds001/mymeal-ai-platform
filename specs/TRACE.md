@@ -719,3 +719,17 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-RCK-05, 07, 10 | `db/migrations/0091_recheck_held_meals.sql` | `db/tests/recheck_held.test.sql` (8) |
 | AC-RCK-08 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/index.tsx` | on screen |
 | AC-RCK-09 | `db/migrations/0091_recheck_held_meals.sql`, `app/admin/(screens)/[screen]/page.tsx` | on screen |
+
+## Pre-launch audit, 23 December 2026
+
+| Fix | Code | Test |
+|---|---|---|
+| Kidney conditions get no raised protein target; portions keep each ingredient inside its limit | `lib/domain/targets.ts`, `safety.ts`, `lib/ai/generate-plan.ts`, `lib/plan-review/swap.ts`, `lib/admin/recommend.ts` | `targets.test.ts`, `safety.test.ts` |
+| Typed health text is not sent to the model (AC-MOD-03) | `lib/ai/model/request.ts` | `model.test.ts` |
+| A week can be filled for every diet with common allergies | `lib/ai/rule-based/dishes.ts` (needs a dietitian's review) | `coverage.test.ts` |
+| Rate limits keyed on the host's address; limits on cook sign-in, code checks and signed-in routes | `lib/auth/client-address.ts`, `token-customer.ts`, `app/api` | `client-address.test.ts` |
+| Ended cooks, home row, planner notes, cook profile insert, safety queue flooding | `db/migrations/0093_access_hardening.sql` | `db/tests/access_hardening.test.sql` |
+
+## Spec 030: AI dietitian
+
+`specs/features/030-ai-dietitian/spec.md`: draft, not built.

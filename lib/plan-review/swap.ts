@@ -4,7 +4,7 @@ import { PORTION_MAX, PORTION_MIN, SLOT_SHARE } from "../ai/generate-plan";
 import { parsePlanOutput, type EngineMeal } from "../ai/schemas";
 import type { MealSlot, ValidationLogEntry } from "../ai/types";
 import { computeNutrition } from "../domain/nutrition";
-import { validateMeal } from "../domain/safety";
+import { maxPortion, validateMeal } from "../domain/safety";
 import { calculateTargets } from "../domain/targets";
 import type { Ingredient, Person } from "../domain/types";
 import { isBeforeCutoff, mealDate } from "./cutoff";
@@ -93,7 +93,7 @@ function build(em: EngineMeal, personIds: string[], plan: ReviewPlan, db: Record
   for (const id of personIds) {
     const person = plan.people.find((p) => p.id === id)!;
     const target = targetKcalFor(person, em.slot);
-    const f = dishKcal > 0 ? clamp(target / dishKcal) : PORTION_MAX;
+    const f = Math.min(dishKcal > 0 ? clamp(target / dishKcal) : PORTION_MAX, maxPortion(em.lines));
     portions[id] = f;
     nutritionPerPerson[id] = computeNutrition(em.lines, db, f);
     if (Math.abs(nutritionPerPerson[id].kcal - target) / target > KCAL_DRIFT) drifted = true;
@@ -221,7 +221,7 @@ export function changePortion(
   if (!person || !meal.personIds.includes(personId)) return { ok: false, error: "not_an_eater" };
   const dishKcal = computeNutrition(meal.lines, ctx.ingredients, 1).kcal;
   const base = dishKcal > 0 ? targetKcalFor(person, meal.slot) / dishKcal : PORTION_MAX;
-  const portions = { ...meal.portions, [personId]: clamp(base * SIZE_FACTOR[size]) };
+  const portions = { ...meal.portions, [personId]: Math.min(clamp(base * SIZE_FACTOR[size]), maxPortion(meal.lines)) };
   const total = Object.values(portions).reduce((a, b) => a + b, 0);
   const changed: PlanMeal = {
     ...meal,

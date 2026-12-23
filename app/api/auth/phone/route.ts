@@ -1,4 +1,5 @@
 import { createClient, type Session } from "@supabase/supabase-js";
+import { clientAddress } from "@/lib/auth/client-address";
 import { SmsNotEnabled, askForCode, checkCode, codeErrorKind, type PhoneSignInDeps } from "@/lib/auth/phone-sign-in";
 import { adminClient } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/supabase/env";
@@ -87,9 +88,14 @@ export async function POST(request: Request) {
   try {
     const body: unknown = await request.json().catch(() => null);
     const action = (body as { action?: unknown } | null)?.action;
-    const ip = request.headers.get("x-nf-client-connection-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    const ip = clientAddress(request.headers);
     if (action === "send") return reply(200, await askForCode(liveDeps(), body, ip));
-    if (action === "verify") return reply(200, await checkCode(liveDeps(), body));
+    if (action === "verify") {
+      // per address too, so one caller cannot use up the wrong-code limit of number after number
+      const deps = liveDeps();
+      if (!(await deps.throttle.tryHit(`otp-verify-ip:${ip}`, 30, 600)).allowed) return reply(429, { status: "failed" });
+      return reply(200, await checkCode(deps, body));
+    }
     return reply(400, { status: "failed" });
   } catch {
     return reply(500, { status: "failed" });

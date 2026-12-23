@@ -108,3 +108,11 @@ describe("no calorie cut in pregnancy or breastfeeding (AC-SF2-01)", () => {
     expect(calculateTargets({ ...p, goal: "lose", paceKgPerWeek: 0.5 }).kcal).toBe(calculateTargets({ ...p, goal: "maintain" }).kcal);
   });
 });
+
+describe("kidney conditions and portions", () => {
+  it("gives a kidney condition no raised protein target", () => {
+    const p = { ...basePerson, weightKg: 80, activity: "active" as const };
+    expect(calculateTargets({ ...p, conditions: ["kidney"] }).proteinG).toBeCloseTo(64);
+    expect(calculateTargets(p).proteinG).toBeCloseTo(128);
+  });
+});

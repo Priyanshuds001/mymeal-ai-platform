@@ -1,5 +1,5 @@
 import { computeNutrition } from "../domain/nutrition";
-import { fastCovers, requiresDietitianReview, validateMeal } from "../domain/safety";
+import { maxPortion, fastCovers, requiresDietitianReview, validateMeal } from "../domain/safety";
 import { calculateTargets } from "../domain/targets";
 import type { Ingredient } from "../domain/types";
 import type { AiEngine } from "./engine";
@@ -126,7 +126,8 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
     const nutritionPerPerson: StoredMeal["nutritionPerPerson"] = {};
     for (const id of personIds) {
       const target = targets.get(id)!.kcal * SLOT_SHARE[em.slot];
-      const f = dishKcal > 0 ? Math.min(PORTION_MAX, Math.max(PORTION_MIN, target / dishKcal)) : PORTION_MAX;
+      const wanted = dishKcal > 0 ? Math.min(PORTION_MAX, Math.max(PORTION_MIN, target / dishKcal)) : PORTION_MAX;
+      const f = Math.min(wanted, maxPortion(em.lines)); // a bigger portion never carries more salt, sugar or oil than one serving may
       portions[id] = f;
       nutritionPerPerson[id] = computeNutrition(em.lines, db, f);
     }

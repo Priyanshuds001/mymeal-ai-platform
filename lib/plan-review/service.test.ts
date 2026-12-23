@@ -45,9 +45,8 @@ describe("review service (AC-PLN-10, 16, 21, 24, 25)", () => {
     const meal = plan.meals.find((m) => m.slot === "lunch")!;
     const opts = await svc.swapOptions(plan.id, mealKey(meal));
     if (!opts.ok) throw new Error(opts.error);
-    const index = opts.options.findIndex((o) => o.meal.lines.some((l) => (ingredients[l.ingredientId]?.allergens ?? []).length > 0));
-    if (index < 0) throw new Error("no offered option has an allergen-tagged ingredient to provoke");
-    const allergen = opts.options[index].meal.lines.flatMap((l) => ingredients[l.ingredientId]?.allergens ?? [])[0];
+    const index = 0;
+    const allergen = `ingredient:${opts.options[index].meal.lines[0].ingredientId}`;
     port.replace({ ...plan, people: plan.people.map((p) => ({ ...p, allergies: [{ allergen, severity: "severe" as const }] })) });
     expect(await svc.chooseSwap(plan.id, mealKey(meal), index, "cust1")).toMatchObject({ ok: false, error: "unsafe_option" });
     expect(port.swaps.length).toBe(0);

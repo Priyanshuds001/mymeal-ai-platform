@@ -1,3 +1,4 @@
+import { clientAddress } from "@/lib/auth/client-address";
 import { cookSignIn, type CookSignInPort, type PinCheck } from "@/lib/auth/cook-sign-in";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -23,7 +24,11 @@ function livePort(): CookSignInPort {
     async allow(address) {
       const { data, error } = await db.rpc("throttle_hit", { p_key: `cook-pin:${address}`, p_max: 20, p_window_sec: 600 });
       if (error) throw new Error("throttle failed");
-      return (data as { allowed?: boolean } | null)?.allowed !== false;
+      if ((data as { allowed?: boolean } | null)?.allowed === false) return false;
+      // and a ceiling for everyone together, against guesses spread over many addresses
+      const all = await db.rpc("throttle_hit", { p_key: "cook-pin:all", p_max: 200, p_window_sec: 600 });
+      if (all.error) throw new Error("throttle failed");
+      return (all.data as { allowed?: boolean } | null)?.allowed !== false;
     },
     async checkPin(name, pin, phone): Promise<PinCheck> {
       const { data, error } = await db.rpc("verify_cook_sign_in", { p_name: name, p_pin: pin, p_phone: phone });
@@ -51,7 +56,7 @@ function livePort(): CookSignInPort {
 
 export async function POST(request: Request) {
   try {
-    const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const address = clientAddress(request.headers);
     const result = await cookSignIn(livePort(), await request.json().catch(() => null), address);
     return reply(result.status === "bad_request" ? 400 : 200, result);
   } catch {

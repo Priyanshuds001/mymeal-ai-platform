@@ -45,7 +45,8 @@ export function recommend(people: ReviewPerson[], meals: ReviewMeal[], blocked: 
     if (Math.abs(kcal - wantKcal) > wantKcal * 0.1) {
       changes.push(`${p.name}: ${kcal > wantKcal ? "lower" : "raise"} calories by about ${Math.abs(kcal - wantKcal)} a day (plan ${kcal}, target ${wantKcal}).`);
     }
-    if (protein < wantProtein * 0.9) {
+    // with a kidney condition, more protein is never suggested by the software
+    if (protein < wantProtein * 0.9 && !p.conditions.includes("kidney")) {
       changes.push(`${p.name}: add about ${wantProtein - protein} g of protein a day (plan ${protein} g, target ${wantProtein} g), with foods that suit their diet and allergies.`);
     }
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateMeal, requiresDietitianReview } from "./safety";
+import { validateMeal, requiresDietitianReview, maxPortion } from "./safety";
 import { basePerson, ingredientDb } from "./fixtures";
 import type { Person } from "./types";
 
@@ -121,5 +121,11 @@ describe("amount limits (AC-SF-04)", () => {
 
   it("allows ordinary amounts", () => {
     expect(amounts([{ ingredientId: "rock_salt", grams: 1 }, { ingredientId: "potato", grams: 400 }])).toEqual([]);
+  });
+});
+
+describe("the biggest portion a dish may be scaled to", () => {
+  it("keeps each ingredient inside its limit for one serving", () => {
+    expect(maxPortion([{ ingredientId: "salt", grams: 4 }, { ingredientId: "rice", grams: 80 }])).toBe(1.25);
   });
 });

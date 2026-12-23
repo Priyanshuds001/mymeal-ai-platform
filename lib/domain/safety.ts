@@ -38,6 +38,10 @@ const MAX_GRAMS: Record<string, number> = {
 };
 const DEFAULT_MAX_GRAMS = 400;
 
+/** How many times a dish may be scaled before one ingredient passes its limit for one serving. */
+export const maxPortion = (lines: RecipeLine[]): number =>
+  Math.min(...lines.filter((l) => l.grams > 0).map((l) => (MAX_GRAMS[l.ingredientId] ?? DEFAULT_MAX_GRAMS) / l.grams));
+
 /** An allergy tag, or an ingredient match ("ingredient:wheat_flour"), in plain words. */
 export const allergenName = (a: string) => a.replace(/^ingredient:/, "").replace(/_/g, " ");
 
