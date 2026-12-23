@@ -19,6 +19,7 @@ const RED = "#E0382F";
 const SOFT = "#9399AE";
 const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+const EATEN = ["served", "confirmed_eaten", "partially_eaten", "unconfirmed"];
 
 /** The big open ring: 270 degrees, from the bottom left round to the bottom right, filled as far as `fraction`. */
 function Arc({ fraction }: { fraction: number }) {
@@ -80,7 +81,7 @@ function Home() {
   const person = day?.people.find((p) => p.personId === who) ?? day?.people[0] ?? null;
   const loaded = day?.base.ctx.loaded ?? null;
   // the next meal is by the clock: skipped, eaten and past ones are passed over
-  const next = day?.meals.find((m) => !m.card.skipped && !mealTimeOver(m.card.slot, now) && m.status !== "served" && m.status !== "confirmed_eaten" && m.status !== "partially_eaten" && m.status !== "unconfirmed") ?? null;
+  const next = day?.meals.find((m) => !m.card.skipped && !mealTimeOver(m.card.slot, now) && !EATEN.includes(m.status)) ?? null;
   const head = homeHeadline(person?.intake.eaten ?? 0);
   const left = person ? remainingLine(person.goalKcal, person.intake.kcal) : null;
   const nextEater = next?.eaters.find((e) => e.personId === person?.personId) ?? next?.eaters[0];
@@ -193,6 +194,27 @@ function Home() {
           </View>
           {mealNote ? <Text accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "700", color: colors.text, marginTop: 8 }}>{mealNote}</Text>
             : !next.card.canChange && next.card.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{next.card.lockedReason}</Text> : null}
+        </View>
+      ) : null}
+
+      {day && day.meals.length > 0 ? (
+        <View style={[card, { marginTop: 12, borderRadius: 24, padding: 14 }]}>
+          <Text accessibilityRole="header" style={{ fontSize: 11, fontWeight: "800", color: colors.muted, letterSpacing: 0.4 }}>TODAY'S MEAL TIMES</Text>
+          {Object.entries(SLOT).map(([slot, label]) => {
+            const meal = day.meals.find((m) => m.card.slot === slot);
+            const state = !meal ? "" : meal.card.skipped ? "Skipped" : EATEN.includes(meal.status) ? "Done" : meal === next ? "Next" : mealTimeOver(slot, now) ? "Time over" : "Later";
+            return (
+              <View key={slot} accessible accessibilityLabel={`${label}, ${slotTime(slot)}, ${meal ? `${meal.card.name}, ${state}` : "not planned today"}`}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, opacity: !meal || state === "Skipped" || state === "Time over" ? 0.5 : 1 }}>
+                <Text style={{ width: 62, fontSize: 12, fontWeight: "800", color: colors.text }}>{slotTime(slot)}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{label}</Text>
+                  <Text style={{ fontSize: 12, color: colors.muted }}>{meal ? meal.card.name : "Not planned today"}</Text>
+                </View>
+                <Text style={{ fontSize: 11, fontWeight: "800", color: state === "Next" ? colors.limeDark : colors.muted }}>{state}</Text>
+              </View>
+            );
+          })}
         </View>
       ) : null}
 
