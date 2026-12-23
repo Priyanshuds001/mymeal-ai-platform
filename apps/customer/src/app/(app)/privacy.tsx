@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { DELETE_CONFIRM, DELETE_UNDONE, EXPORT_DONE, EXPORT_NOTE, PRIVACY_CHOICES, STORED_TEXT, deleteDateLine, type ChoiceKey } from "@core/support/support";
 import { AI_CONSENT_TEXT, AI_CONSENT_TITLE } from "@core/ai/model/consent";
 import { cancelDelete, requestDelete, requestExport, setAiPlanning, setHealthData, setPhotosOrNotes, loadSupport, downloadExport, saveCookNote } from "../../support-data";
@@ -21,6 +21,7 @@ function Privacy() {
   const first = useRef(true);
   useFocusEffect(useCallback(() => { if (first.current) { first.current = false; return; } void reload(); }, [reload]));
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
   const inFlight = useRef(false);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<{ kind: "notice" | "error"; text: string } | null>(null);
@@ -91,6 +92,13 @@ function Privacy() {
               </View>
             ))}
           </View>
+
+          {data.aiPlanning ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Diet questions" onPress={() => router.push("/diet-questions")}
+              style={{ marginTop: 10, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Diet questions</Text>
+            </Pressable>
+          ) : null}
 
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 10 }}>
             <Text accessibilityRole="header" style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>WHAT WE STORE</Text>

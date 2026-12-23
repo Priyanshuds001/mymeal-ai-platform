@@ -46,6 +46,8 @@ export interface WeekView {
   status: string;
   confirmed: boolean;
   confirm: { enabled: boolean; reasons: string[] };
+  /** AC-DIE-13: some or all of these dishes come from the fixed list, not the AI dietitian, and the screen says so. */
+  standard: boolean;
   days: DayView[];
 }
 
@@ -101,6 +103,7 @@ export function buildWeekView(plan: ReviewPlan, ctx: ViewContext): WeekView {
     planId: plan.id,
     status: customerStatus(plan),
     confirmed,
+    standard: plan.meals.some((m) => m.engineVersion?.startsWith("rule-based")),
     confirm: { enabled: c.ok, reasons: c.ok ? [] : c.reasons },
     days: [...byDay.entries()]
       .sort((a, b) => a[0] - b[0])

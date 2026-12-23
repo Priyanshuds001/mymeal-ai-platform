@@ -146,7 +146,7 @@ export interface ReadyHome {
   code: string;
   name: string | null;
   sentAt: string;
-  items: { name: string; grams: number }[];
+  items: { id?: string; name: string; grams: number; refill?: boolean; level?: string | null }[];
 }
 export async function readReadyItems(): Promise<Done<ReadyHome[]>> {
   const { data, error } = await supabase.rpc("cook_ready_items");

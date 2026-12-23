@@ -31,7 +31,7 @@ const DAIRY_ALLERGEN = "milk";
  * The most of one ingredient, in grams, one serving of a dish may hold (AC-SF-04). Cautious kitchen amounts chosen by the
  * developer, not clinical values: a dietitian has to confirm them.
  */
-const MAX_GRAMS: Record<string, number> = {
+export const MAX_GRAMS: Record<string, number> = {
   salt: 5, rock_salt: 5, turmeric: 5, cumin: 10, mustard_seeds: 10, green_chilli: 20, ginger: 30, garlic: 30,
   coriander_leaves: 60, sunflower_oil: 30, groundnut_oil: 30, ghee: 30, sugar: 30, jaggery: 30, sesame: 30,
   peanut: 60, almond: 60, cashew: 60, coconut: 100, milk: 500, buttermilk: 500,

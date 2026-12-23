@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Pressable, Switch, View } from "react-native";
+import { AI_CONSENT_TEXT, AI_CONSENT_TITLE, AI_CONSENT_VERSION } from "@core/ai/model/consent";
 import { makePlanWords } from "@core/plan-review/error-words";
 import { buildHouseholdView, type MemberRow } from "@core/onboarding/household-view";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
@@ -10,6 +11,7 @@ import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
 import { FieldList } from "../../../fields";
 import { recheckOnServer } from "../../../api";
+import { setAiPlanning } from "../../../support-data";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { colors, ui } from "../../../theme";
@@ -20,6 +22,12 @@ async function loadPeople() {
   const ctx = await onboardingFrom(supabase);
   const h = await ctx.submit.answers(ctx.householdId);
   return h ? buildHouseholdView(h, ctx.today()).rows : [];
+}
+
+async function aiOffer() {
+  const ctx = await onboardingFrom(supabase);
+  const r = await supabase.rpc("model_access", { p_household: ctx.householdId, p_version: AI_CONSENT_VERSION });
+  return (r.data as { on?: boolean } | null)?.on ? { householdId: ctx.householdId } : null;
 }
 
 /** Step 4's "Who are we planning for": each person, whether their details are in, and Add a person (board 24). */
@@ -64,6 +72,9 @@ function OnboardingStep() {
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // spec 030: asked here only once our team has switched AI planning on
+  const ai = useLoad(async () => (step === 4 ? aiOffer() : null));
+  const [aiYes, setAiYes] = useState(false);
 
   // an empty text box is always part of a submitted form, as on the web
   useEffect(() => {
@@ -103,6 +114,13 @@ function OnboardingStep() {
       const ctx = await onboardingFrom(supabase);
       const r = await runStep(ctx, step, values);
       if (r.ok) {
+        if (step === 4 && aiYes && ai.data) {
+          const saved = await setAiPlanning(ai.data.householdId, true);
+          if (!saved.ok) {
+            setErrors({ form: saved.text });
+            return setBusy(false);
+          }
+        }
         void recheckOnServer();
         if (r.next !== "done") router.replace(`/onboarding/${r.next}`);
         else if (then) router.push(then as never);
@@ -122,6 +140,15 @@ function OnboardingStep() {
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
       <FieldList fields={withSexNote(fields, values.sex?.[0])} values={values} errors={errors} onChange={set} activityCards />
       {step === 4 ? <PlanningFor rows={people.data ?? []} busy={busy} onOpen={(path) => void next(path)} /> : null}
+      {ai.data ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 18, backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{AI_CONSENT_TITLE}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted }}>{AI_CONSENT_TEXT}</Text>
+          </View>
+          <Switch accessibilityLabel={AI_CONSENT_TITLE} value={aiYes} disabled={busy} onValueChange={setAiYes} trackColor={{ false: "#CFD3E0", true: colors.limeDark }} thumbColor="#fff" />
+        </View>
+      ) : null}
       <Button label={busy ? "Saving…" : step === 4 ? "Create my plan" : spec.submitLabel} disabled={busy} onPress={() => void next()} />
     </Screen>
   );

@@ -32,7 +32,7 @@ describe("a matched ingredient", () => {
 
   it("goes to the model as an ingredient to avoid, not as an allergen", () => {
     const req = buildModelRequest({ householdId: "h", startDate: START, defaults: { spice: "medium", oil: "low", weeklyBudgetInr: null, equipment: [] },
-      slots: [{ day: 0, slot: "lunch", eaters: [eater()], packed: false, avoidDishNames: [], preferHighProtein: false }] }, db, []);
+      slots: [{ day: 0, slot: "lunch", eaters: [eater()], packed: false, avoidDishNames: [], preferHighProtein: false }] }, []);
     expect(req.payload.people[0].avoidIngredients).toEqual(["onion"]);
     expect(req.payload.people[0].allergies).toEqual([]);
     expect(req.system).toContain("avoidIngredients");

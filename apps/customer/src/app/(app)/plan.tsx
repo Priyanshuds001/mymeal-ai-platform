@@ -132,6 +132,7 @@ function Plan() {
           <Button label="Make my plan" onPress={() => router.push("/start-date")} />
         </>
       ) : null}
+      {view?.standard ? <Text style={[ui.body, { marginTop: 8 }]}>Standard plan, not made by the AI dietitian.</Text> : null}
       {view && people.length > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
           {people.map((p) => (

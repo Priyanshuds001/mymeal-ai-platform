@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     const r = await generatePlanFor(who.client, who.userId, { from: day(body?.from), until: day(body?.until) });
     if (r.status === "saved") return reply(200, { status: r.status, planId: r.planId });
     if (r.status === "exists") return reply(200, { status: r.status, planId: r.planId });
+    if (r.status === "needs_answers") return reply(200, { status: r.status, questions: r.questions });
     if (r.status === "rejected") return reply(200, { status: r.status, message: r.message });
     return reply(200, { status: r.status });
   } catch {

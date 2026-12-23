@@ -10,19 +10,22 @@ import { plannerFor, type PlannerDeps } from "./planner";
 const draft = household({ id: "h-1", cuisines: ["Maharashtrian"], members: [member({ id: "p-1", conditions: ["diabetes"] })] });
 const answer = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
-function setup(over: { access?: unknown; key?: string; fail?: boolean } = {}) {
+function setup(over: { access?: unknown; key?: string; fail?: boolean; unanswered?: boolean } = {}) {
   const inserted: { table: string; rows: Record<string, unknown>[] }[] = [];
   const asked: [string, Record<string, unknown>][] = [];
   const fetch = vi.fn(async (_url: string, _init: RequestInit) => {
     if (over.fail) return new Response("no", { status: 429 });
-    return answer({ model: "test-model", usage: { prompt_tokens: 5, completion_tokens: 6 }, choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ meals: [], reviewNotes: ["person 1: check carbohydrate"] }) } }] });
+    return answer({ model: "test-model", usage: { prompt_tokens: 5, completion_tokens: 6 }, choices: [{ finish_reason: "tool_calls", message: { tool_calls: [{ id: "c1", function: { name: "submit_plan", arguments: JSON.stringify({ meals: [], reviewNotes: ["person 1: check carbohydrate"] }) } }] } }] });
   });
   const deps: PlannerDeps = {
     apiKey: "key" in over ? over.key : "test-key",
     fetch,
     ingredients: sampleIngredients,
     fallback: new RuleBasedEngine(),
-    user: { rpc: async (fn, args) => (asked.push([fn, args]), { data: "access" in over ? over.access : { on: true, consented: ["p-1"] }, error: null }) },
+    user: {
+      rpc: async (fn, args) => (asked.push([fn, args]), { data: "access" in over ? over.access : { on: true, consented: ["p-1"] }, error: null }),
+      select: async () => ({ data: over.unanswered ? [] : [{ profile_id: "p-1", question_id: "diabetes_type", answer: "type_2" }], error: null }),
+    },
     admin: {
       rpc: async (fn, args) => (asked.push([fn, args]), { data: true, error: null }),
       insert: async (table, rows) => (inserted.push({ table, rows }), { data: rows, error: null }),
@@ -53,6 +56,14 @@ describe("choosing the planner", () => {
     const { deps, fetch } = setup(over);
     const { result } = await run(deps);
     expect(result).toMatchObject({ status: "saved" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("AC-DIE-06, 07 makes no plan until a required question is answered", async () => {
+    const { deps, fetch } = setup({ unanswered: true });
+    const { result, saved } = await run(deps);
+    expect(result).toEqual({ status: "needs_answers", questions: [{ personId: "p-1", questionId: "diabetes_type" }] });
+    expect(saved).toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
   });
 

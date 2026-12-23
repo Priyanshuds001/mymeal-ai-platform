@@ -1,2 +1,4 @@
 # shell scripts keep LF on every machine, or bash cannot run them
 *.sh text eol=lf
+# the database tests match text inside SQL, so these files keep Unix line endings on every machine
+db/**/*.sql text eol=lf

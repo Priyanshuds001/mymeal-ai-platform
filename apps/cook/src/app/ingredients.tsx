@@ -4,8 +4,8 @@ import { Redirect, useRouter } from "expo-router";
 import { amount, title } from "@core/cook/visit";
 import { Button, Card, Message, Page } from "../components";
 import { useVisit } from "../visit-state";
-import { confirmIngredients, readReadyItems, useCook } from "../cook-data";
-import { Header, Pill, Round, Tick, Warning } from "../visit-ui";
+import { confirmIngredients, readReadyItems, saveStockCheck, useCook } from "../cook-data";
+import { Header, LinkCard, Pill, Round, StockChips, Tick, Warning } from "../visit-ui";
 import { Text } from "../ui";
 import { colors } from "../theme";
 
@@ -17,6 +17,7 @@ export default function Ingredients() {
   const [note, setNote] = useState<string | null>(null);
   const meal = visit.visit;
   const [busy, setBusy] = useState(false);
+  const [stock, setStock] = useState<Record<string, string>>({});
   const { data: ready } = useCook(readReadyItems);
   const bought = ready?.find((h) => h.code === meal?.code);
   if (!meal) return <Redirect href="/today" />;
@@ -25,10 +26,13 @@ export default function Ingredients() {
     if (!used.length) return setNote("Tick the items you are using first.");
     if (busy) return;
     setBusy(true);
-    const r = await confirmIngredients(meal.mealId, used);
+    const levels = Object.entries(stock).map(([item, level]) => ({ item, level }));
+    let r: { ok: boolean; message?: string } = await confirmIngredients(meal.mealId, used);
+    if (r.ok && levels.length) r = await saveStockCheck(meal.mealId, levels);
     setBusy(false);
-    if (!r.ok) return setNote(r.message);
-    router.replace("/stock-check");
+    if (!r.ok) return setNote(r.message ?? "We could not save that. Please try again.");
+    // stock marked here needs no second screen
+    router.replace(levels.length ? `/visit/${meal.mealId}` : "/stock-check");
   };
   return (
     <Page footer={<><Message text={note} /><Button label={busy ? "Saving…" : "Confirm list"} onPress={() => void confirm()} /></>}>
@@ -43,7 +47,13 @@ export default function Ingredients() {
       {day === "Today" ? (
         <Card>
           <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase" }}>{title(meal.slot)} today{meal.area ? ` · ${meal.area}` : ""}</Text>
-          {meal.ingredients.map((i) => <Tick key={i.id} strike label={i.name} right={amount(i.grams)} on={visit.ingredients.includes(i.id)} onPress={() => tick("ingredients", i.id)} />)}
+          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>Tick what you use. You can also mark how much is left.</Text>
+          {meal.ingredients.map((i) => (
+            <View key={i.id} style={{ paddingBottom: 8 }}>
+              <Tick strike label={i.name} right={amount(i.grams)} on={visit.ingredients.includes(i.id)} onPress={() => tick("ingredients", i.id)} />
+              <StockChips name={i.name} value={stock[i.id]} onPick={(state) => { setNote(null); setStock((s) => ({ ...s, [i.id]: state })); }} />
+            </View>
+          ))}
         </Card>
       ) : (
         <Card><Text style={{ fontSize: 13, color: colors.muted }}>Tomorrow's list opens with tomorrow's visit.</Text></Card>
@@ -63,6 +73,7 @@ export default function Ingredients() {
           </View>
         ))}
       </Card>
+      <LinkCard title="Stock list" note="Refilled and newly bought items" pill={bought ? `${bought.items.length} item${bought.items.length === 1 ? "" : "s"}` : "Open"} tone="green" onPress={() => router.push("/ready-items")} />
       <Warning tone="amber" bold="Need to swap something?" text="Ask the admin team before you use anything else. Suggested substitutes are not switched on yet." />
     </Page>
   );

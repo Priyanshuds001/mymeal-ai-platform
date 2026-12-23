@@ -1,6 +1,6 @@
 # 030: The AI works as the dietitian (tools and follow-up questions)
 
-Status: draft, waiting for the owner. Extends 020; its privacy and safety rules stay.
+Status: approved and built, 23 December 2026 (the owner: "use your recommendations"). Extends 020; its privacy and safety rules stay.
 
 ## What the owner asked
 
@@ -26,7 +26,8 @@ Questions:
   stage or dialysis, kind of diabetes, any salt or fluid limit a doctor gave. The model may add others from the list: usual meal
   times, foods disliked, appetite, activity at work.
 - AC-DIE-07 While a required question is unanswered no plan is made. The app shows the questions, then plans.
-- AC-DIE-08 Every question offers "I don't know". That sends the plan to the human dietitian.
+- AC-DIE-08 Every medical question offers "I don't know". These are asked only of people whose plan the human dietitian already checks,
+  and the dietitian is shown each answer. The food-habit questions have no "I don't know".
 - AC-DIE-09 Answers are fixed choices, stored per person, readable and changeable by the customer, and included in export and delete.
 
 Limits and privacy:
@@ -39,14 +40,16 @@ When the model cannot plan:
 - AC-DIE-13 The customer is told the plan is being prepared, staff see which home is waiting, and the fixed dish list is used only if
   the plan is clearly labelled "Standard plan, not made by the AI dietitian". (Decision 1.)
 
-## Decisions for the owner (my recommendation first)
+## Decisions (the owner accepted the recommendations)
 
-1. Model unavailable: a labelled standard plan, or no plan until the model works.
-2. Children: the model does not plan for under-18s until a dietitian has set child limits (as now), or it does with review.
-3. The question screen and the AI consent step at onboarding are not on any design board. I would build them from the onboarding
-   screens' existing parts.
-4. Groq's free tier refuses a full week (8,000 tokens a minute). A paid tier is needed; `find_ingredients` also cuts the size.
-5. Sending health answers to a provider outside India needs a legal check under the DPDP Act before real customers use it.
+1. When the model cannot plan, the fixed dish list plans and the plan screen says "Standard plan, not made by the AI dietitian".
+2. The model does not plan for under-18s. No questions are asked of a home the model will not plan.
+3. The question screen and the AI consent at the last onboarding step are built from the onboarding screens' parts. Both show only
+   when AI planning is switched on.
+4. A paid Groq tier is needed for a full week. The owner buys it.
+5. A legal check under the DPDP Act is needed before real customers' health answers are sent. The switch stays off until then.
+
+Built limits: 8 model turns and 50 seconds per plan; 20 turns a day per home and 500 for the platform (`ai_settings`).
 
 ## Tests
 

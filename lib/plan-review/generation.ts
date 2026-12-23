@@ -22,6 +22,8 @@ export interface Planner {
   engine: AiEngine;
   /** Filled while planning: what the reviewer should check. Written by the model, not checked. */
   reviewNotes: string[];
+  /** Spec 030: what the customer must answer first. While there are any, no plan is made. */
+  questions?(): { personId: string; questionId: string }[];
   saveNotes(planId: string, notes: string[]): Promise<void>;
 }
 
@@ -57,6 +59,7 @@ export type GenerationOutcome =
   | { status: "saved"; planId: string; planStatus: "validated" | "pending_dietitian_review"; logWritten: boolean }
   | { status: "exists"; planId: string }
   | { status: "needs_input"; missing: string[] }
+  | { status: "needs_answers"; questions: { personId: string; questionId: string }[] }
   | { status: "already_running" }
   | { status: "switched_off" }
   | { status: "engine_unavailable" }
@@ -136,7 +139,11 @@ export function createPlanGeneration(deps: GenerationDeps) {
 
         // choosing a planner must never cost the customer their plan
         const planner = (await deps.plannerFor?.(householdId, draft).catch(() => null)) ?? null;
+        const before = planner?.questions?.() ?? [];
+        if (before.length) return { status: "needs_answers", questions: before };
         const result = await generatePlan(draft, planner?.engine ?? deps.engine, ports, { ingredients: deps.ingredients, startDate, days });
+        const asked = planner?.questions?.() ?? [];
+        if (asked.length) return { status: "needs_answers", questions: asked };
         if (result.status === "needs_input") return { status: "needs_input", missing: result.missing };
         if (result.status === "already_running") return { status: "already_running" };
         if (result.status === "engine_unavailable") return { status: "engine_unavailable" };

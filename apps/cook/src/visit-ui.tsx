@@ -21,12 +21,32 @@ export function Header({ title, right }: { title: string; right?: ReactNode }) {
   );
 }
 
-export function Round({ icon, label, onPress, tone = "white" }: { icon: IconName; label: string; onPress: () => void; tone?: "white" | "yellow" | "grey" }) {
+export function Round({ icon, label, onPress, tone = "white", dot = false }: { icon: IconName; label: string; onPress: () => void; tone?: "white" | "yellow" | "grey"; dot?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={dot ? `${label}, new` : label} onPress={onPress}
       style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: tone === "yellow" ? "#FFC21A" : tone === "grey" ? "#E1E3EC" : colors.card, borderWidth: tone === "white" ? 1 : 0, borderColor: colors.border }}>
       <Icon name={icon} size={20} />
+      {dot ? <View style={{ position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: "#E5392F" }} /> : null}
     </Pressable>
+  );
+}
+
+const STATES: [string, string][] = [["In stock", colors.limeDark], ["Low", "#F5A623"], ["Out", "#E5392F"]];
+
+/** The three answers for one item, as on board 69. */
+export function StockChips({ name, value, onPick }: { name: string; value?: string; onPick: (state: string) => void }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 6, marginTop: 6 }}>
+      {STATES.map(([state, color]) => {
+        const on = value === state;
+        return (
+          <Pressable key={state} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${name}: ${state}`} onPress={() => onPick(state)}
+            style={{ flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: on ? color : colors.border, backgroundColor: on ? color : colors.card }}>
+            <Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#fff" : colors.text }}>{state}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

@@ -6,6 +6,7 @@ import type { Person, PlanRequest } from "../types";
 import { ModelEngine, type ModelClient, type ModelReply, type ModelUsage } from "./engine";
 import { mentionsUnlisted } from "./grounding";
 import { buildModelRequest } from "./request";
+import { toolDefinitions } from "./tools";
 
 const person = (over: Partial<Person> = {}): Person => ({
   id: "3f1c-real-id", name: "Asha Kulkarni", sex: "female", ageYears: 34, heightCm: 162, weightKg: 63.5, targetWeightKg: 60,
@@ -24,8 +25,9 @@ const dish = (over: Record<string, unknown> = {}) => ({
   oilLevel: "low", spice: "medium", prepMinutes: 20, packed: false,
   lines: [{ ingredientId: "poha", grams: 60 }, { ingredientId: "onion", grams: 30 }], ...over,
 });
-const reply = (meals: unknown[], over: Partial<ModelReply> = {}): ModelReply =>
-  ({ stopReason: "end_turn", output: { meals }, model: "claude-opus-5-6", inputTokens: 100, outputTokens: 200, ...over });
+const calls = (...list: [string, unknown][]): ModelReply =>
+  ({ stopReason: "tool_use", toolCalls: list.map(([name, args], i) => ({ id: `c${i}`, name, args })), model: "openai/gpt-oss-120b", inputTokens: 100, outputTokens: 200 });
+const reply = (meals: unknown[], over: Partial<ModelReply> = {}): ModelReply => ({ ...calls(["submit_plan", { meals }]), ...over });
 
 const fallback: AiEngine = {
   engineVersion: "rule-based-test", promptVersion: "rules-test",
@@ -46,14 +48,14 @@ const out = (x: unknown) => x as { engineVersion: string; meals: { personIds: st
 
 describe("what the model is told", () => {
   it("AC-MOD-01, 02 carries no name, id, measurement history or medicine", () => {
-    const text = JSON.stringify(buildModelRequest(request(), db, ["Maharashtrian"]).payload);
+    const text = JSON.stringify(buildModelRequest(request(), ["Maharashtrian"]).payload);
     for (const secret of ["Asha", "Kulkarni", "3f1c-real-id", "house-9d38", "Metformin", "medicines", "weightKg", "heightCm", "63.5"])
       expect(text).not.toContain(secret);
     for (const needed of ["person 1", "peanut", "diabetes", "vegetarian", "Maharashtrian", "kcalPerDay"]) expect(text).toContain(needed);
   });
 
   it("AC-MOD-03 keeps typed text in its own marked field", () => {
-    const r = buildModelRequest(request(), db, []);
+    const r = buildModelRequest(request(), []);
     expect(r.payload.people[0].hasUnlistedCondition).toBe(true);
     expect(JSON.stringify(r.payload)).not.toContain("ignore your rules");
     expect(r.system).not.toContain("ignore your rules");
@@ -78,9 +80,9 @@ describe("what the model may return", () => {
     const { engine, used } = setup(async () => reply([dish()]));
     const plan = out(await engine.generatePlan(request()));
     expect(plan.meals[0].personIds).toEqual(["3f1c-real-id"]);
-    expect(plan.engineVersion).toBe("claude-opus-5-6");
-    expect(engine.engineVersion).toBe("claude-opus-5-6");
-    expect(used).toEqual([expect.objectContaining({ model: "claude-opus-5-6", outputTokens: 200, outcome: "ok" })]);
+    expect(plan.engineVersion).toBe("openai/gpt-oss-120b");
+    expect(engine.engineVersion).toBe("openai/gpt-oss-120b");
+    expect(used).toEqual([expect.objectContaining({ model: "openai/gpt-oss-120b", outputTokens: 200, outcome: "ok" })]);
     expect(JSON.stringify(used)).not.toContain("poha");
   });
 
@@ -127,8 +129,50 @@ describe("AC-MOD-12, 14 falling back", () => {
   });
 });
 
+describe("spec 030: the model works with tools", () => {
+  const targets = ["get_targets", { person: "person 1" }] as [string, unknown];
+
+  it("runs a tool, sends the result back and takes the submitted plan", async () => {
+    const answers = [calls(targets), reply([dish()])];
+    const { engine, complete, used } = setup(async () => answers.shift()!);
+    expect(out(await engine.generatePlan(request())).meals).toHaveLength(1);
+    const second = complete.mock.calls[1][0].messages;
+    expect(second.at(-1)).toMatchObject({ role: "tool", toolCallId: "c0" });
+    expect(second.at(-1)!.content).toContain("kcalPerDay");
+    expect(used).toHaveLength(2);
+  });
+
+  it("AC-DIE-04, 07 stops to ask an unanswered question", async () => {
+    const { engine, complete } = setup(async () => calls(["ask_customer", { person: "person 1", questionId: "meal_times" }]));
+    expect(out(await engine.generatePlan(request())).meals).toEqual([]);
+    expect(engine.asked).toEqual([{ personId: "3f1c-real-id", questionId: "meal_times" }]);
+    await engine.generatePlan(request());
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands back an answer already given, without asking", async () => {
+    const answers = [calls(["ask_customer", { person: "person 1", questionId: "meal_times" }]), reply([dish()])];
+    const { engine, complete } = setup(async () => answers.shift()!, { answers: { "3f1c-real-id": { meal_times: "late" } } });
+    await engine.generatePlan(request());
+    expect(engine.asked).toEqual([]);
+    expect(complete.mock.calls[1][0].messages.at(-1)!.content).toContain("late");
+  });
+
+  it("AC-DIE-08 tells the reviewer about an I don't know", async () => {
+    const { engine } = setup(async () => reply([dish()]), { answers: { "3f1c-real-id": { diabetes_type: "unsure" } } });
+    await engine.generatePlan(request());
+    expect(engine.reviewNotes[0]).toContain("Which kind of diabetes is it?");
+  });
+
+  it("AC-DIE-11 stops after the allowed turns", async () => {
+    const { engine, complete } = setup(async () => calls(targets), { maxRounds: 3 });
+    expect(out(await engine.generatePlan(request())).engineVersion).toBe("rule-based-test");
+    expect(complete).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe("AC-MOD-10 notes for the dietitian", () => {
-  const noted = (reviewNotes: unknown) => async () => ({ ...reply([]), output: { meals: [dish()], reviewNotes } });
+  const noted = (reviewNotes: unknown) => async () => calls(["submit_plan", { meals: [dish()], reviewNotes }]);
 
   it("keeps them apart from the plan and names the person", async () => {
     const { engine } = setup(noted(["person 1: low sugar breakfast chosen, please check the carbohydrate."]));
@@ -144,7 +188,7 @@ describe("AC-MOD-10 notes for the dietitian", () => {
   });
 
   it("asks for them in the output shape", () => {
-    expect(JSON.stringify(buildModelRequest(request(), db, []).schema)).toContain("reviewNotes");
+    expect(JSON.stringify(toolDefinitions(["poha"]))).toContain("reviewNotes");
   });
 });
 

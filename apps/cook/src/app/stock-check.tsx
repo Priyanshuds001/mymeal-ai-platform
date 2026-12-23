@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { amount } from "@core/cook/visit";
 import { Button, Card, Message, Page } from "../components";
 import { readHomeStock, saveStockCheck, useCook } from "../cook-data";
 import { useVisit } from "../visit-state";
-import { Dark, Header, Round } from "../visit-ui";
+import { Dark, Header, Round, StockChips } from "../visit-ui";
 import { Text } from "../ui";
 import { colors } from "../theme";
-
-const STATES: [string, string][] = [["In stock", colors.limeDark], ["Low", "#F5A623"], ["Out", "#E5392F"]];
 
 /** Board 69, Check stock before cooking. */
 export default function StockCheck() {
@@ -58,17 +56,7 @@ export default function StockCheck() {
               <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{i.name}</Text>
               <Text style={{ fontSize: 12, color: colors.muted }}>needs {amount(i.grams)}{of(i.id)?.left != null ? ` · ${amount(of(i.id)!.left!)} left` : ""}</Text>
             </View>
-            <View style={{ flexDirection: "row", gap: 6, marginTop: 6 }}>
-              {STATES.map(([state, color]) => {
-                const on = stock[i.id] === state;
-                return (
-                  <Pressable key={state} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${i.name}: ${state}`} onPress={() => { setNote(null); setStock((s) => ({ ...s, [i.id]: state })); }}
-                    style={{ flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: on ? color : colors.border, backgroundColor: on ? color : colors.card }}>
-                    <Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#fff" : colors.text }}>{state}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <StockChips name={i.name} value={stock[i.id]} onPick={(state) => { setNote(null); setStock((s) => ({ ...s, [i.id]: state })); }} />
           </View>
         ))}
         {visit.ingredients.length ? null : <Text style={{ fontSize: 13, color: colors.muted }}>This meal has no ingredient list.</Text>}

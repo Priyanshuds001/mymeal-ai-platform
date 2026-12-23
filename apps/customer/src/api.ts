@@ -1,7 +1,7 @@
 import type { OptionView } from "@core/plan-review/swap-offers";
 import { supabase } from "./supabase";
 
-export type MakePlanResult = { status: "saved" | "exists" | "needs_input" | "already_running" | "engine_unavailable" | "switched_off" | "rejected" | "bad_dates" | "save_failed" | "sign_in" | "forbidden"; message?: string; planId?: string };
+export type MakePlanResult = { status: "saved" | "exists" | "needs_input" | "already_running" | "engine_unavailable" | "switched_off" | "rejected" | "bad_dates" | "save_failed" | "sign_in" | "forbidden" | "needs_answers"; message?: string; planId?: string; questions?: { personId: string; questionId: string }[] };
 
 export type SwapOffersResult =
   | { status: "ok"; options: OptionView[] }

@@ -1,7 +1,7 @@
 -- AC-GRO: "Send list to cook" names the ready items to the cook. Made-up data; the final RAISE rolls everything back.
 DO $t$
 DECLARE d date := mymeal.india_today(); msg text;
-  boss uuid := gen_random_uuid(); ck uuid := gen_random_uuid(); cu uuid := gen_random_uuid(); h uuid := gen_random_uuid(); pl uuid := gen_random_uuid(); l uuid; a uuid; ing record;
+  boss uuid := gen_random_uuid(); ck uuid := gen_random_uuid(); cu uuid := gen_random_uuid(); h uuid := gen_random_uuid(); pl uuid := gen_random_uuid(); l uuid; a uuid; ing record; item jsonb;
 BEGIN
   INSERT INTO auth.users (id, email) SELECT x, x || '@t.test' FROM unnest(ARRAY[boss, ck, cu]) x;
   UPDATE mymeal.users SET role = 'admin', admin_role = 'super_admin', active = true WHERE id = boss;
@@ -18,6 +18,17 @@ BEGIN
   PERFORM mymeal.send_list_to_cook(h);
   RESET ROLE;
   SELECT message INTO msg FROM mymeal.notifications WHERE user_id = ck ORDER BY created_at DESC LIMIT 1;
-  IF msg IS DISTINCT FROM 'Your customer has 1 grocery items ready: ' || ing.name || '.' THEN RAISE EXCEPTION 'FAILED: %', msg; END IF;
-  RAISE EXCEPTION 'PASSED 1 assertion';
+  IF msg NOT LIKE 'Your customer has 1 grocery items ready: ' || ing.name || '. Sent %' THEN RAISE EXCEPTION 'FAILED: %', msg; END IF;
+  -- the cook's stock list: a first purchase, then what was marked after it arrived
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', ck, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  item := mymeal.cook_ready_items()->0->'items'->0;
+  RESET ROLE;
+  IF item->>'id' <> ing.id OR (item->>'refill')::boolean OR item->>'level' IS NOT NULL THEN RAISE EXCEPTION 'FAILED new item: %', item; END IF;
+  INSERT INTO mymeal.stock_levels (household_id, ingredient_id, level, checked_at) VALUES (h, ing.id, 'finished', now() - interval '1 day'), (h, ing.id, 'low', now());
+  SET LOCAL ROLE authenticated;
+  item := mymeal.cook_ready_items()->0->'items'->0;
+  RESET ROLE;
+  IF NOT (item->>'refill')::boolean OR item->>'level' <> 'low' THEN RAISE EXCEPTION 'FAILED refill: %', item; END IF;
+  RAISE EXCEPTION 'PASSED 3 assertions';
 END $t$;

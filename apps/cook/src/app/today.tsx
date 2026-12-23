@@ -6,10 +6,10 @@ import { clock, dayLabel, readyCount, title, visitState, homeColor } from "@core
 import { Card, Message, Page } from "../components";
 import { DoneCard } from "../done-card";
 import { Icon } from "../icons";
-import { readToday, readVisit, useCook, type VisitRow } from "../cook-data";
+import { readNotices, readReadyItems, readToday, readVisit, useCook, type VisitRow } from "../cook-data";
 import { useVisit } from "../visit-state";
 import { CHECKS } from "../sample";
-import { Dark, Plate, Round, TabBar } from "../visit-ui";
+import { Dark, LinkCard, Plate, Round, TabBar } from "../visit-ui";
 import { Text } from "../ui";
 import { useWaiting } from "../outbox";
 import { colors } from "../theme";
@@ -20,6 +20,12 @@ export default function Today() {
   const waiting = useWaiting();
   // read again when something waiting has been sent
   const { data, error, loading, savedAt } = useCook(readToday, String(waiting.length));
+  // asked again every half minute, so a new notice shows while this screen stays open
+  const [tickNo, setTickNo] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTickNo((n) => n + 1), 30_000); return () => clearInterval(t); }, []);
+  const { data: notices } = useCook(readNotices, String(tickNo));
+  const { data: ready } = useCook(readReadyItems, String(tickNo));
+  const unread = !!notices?.some((n) => !n.read_at);
   const visits = (data?.visits ?? []).map((v) => withWaiting(v, waiting));
   // the clock moves on while the screen is open
   const [now, setNow] = useState(() => new Date());
@@ -54,7 +60,7 @@ export default function Today() {
           <Text style={{ fontSize: 12, color: colors.muted }}>{data ? dayLabel(data.day) : ""}</Text>
           <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "800", color: colors.text }}>{data ? `Today, ${visits.length} meal${visits.length === 1 ? "" : "s"}` : "Today"}</Text>
         </View>
-        <Round icon="bell" tone="yellow" label="Notifications" onPress={() => router.push("/notifications")} />
+        <Round icon="bell" tone="yellow" label="Notifications" dot={unread} onPress={() => router.push("/notifications")} />
       </View>
       <Message text={note ?? error ?? (loading ? "Loading your day…" : savedAt ? savedLine(savedAt) : null)} />
       {waiting.map((w) => {
@@ -135,6 +141,11 @@ export default function Today() {
               </Card>
             </Pressable>
           ))}
+        </View>
+      ) : null}
+      {ready?.length ? (
+        <View style={{ marginTop: 10 }}>
+          <LinkCard title="Stock list" note={`Sent by ${ready.map((h) => h.code).join(", ")}`} pill={`${ready.reduce((n, h) => n + h.items.length, 0)} items`} tone="green" onPress={() => router.push("/ready-items")} />
         </View>
       ) : null}
       {done.length ? (
