@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import { clock, title } from "@core/cook/visit";
+import { clock, title, homeColor } from "@core/cook/visit";
 import { addDays, monthName, shortDay, weekdayOf, weekOf } from "@core/cook/schedule";
 import { Card, Message, Page } from "../components";
 import { Segments, TabHeader } from "../account-ui";
@@ -83,7 +83,7 @@ export default function Schedule() {
         const meals = visits.filter((v) => v.code === code);
         const waiting = meals.filter((v) => look(v) === LOOK.reply).length;
         return (
-          <Card key={code}>
+          <Card key={code} accent={homeColor(code)}>
             <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{meals.find((v) => v.home)?.home ?? "New home"}</Text>
             <Text style={{ fontSize: 11, color: colors.muted, marginBottom: 4 }}>{[code, meals[0].area, waiting ? `${waiting} need${waiting === 1 ? "s" : ""} your reply` : `${meals.length} accepted`].filter(Boolean).join(" · ")}</Text>
             {meals.map((v) => (

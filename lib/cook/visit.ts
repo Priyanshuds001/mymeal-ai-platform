@@ -51,3 +51,11 @@ export function dayLabel(iso: string) {
 }
 
 export const title = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** The short tag both apps show for a home, as `mymeal.household_code` writes it. */
+export const homeTag = (householdId: string) => `H-${householdId.replace(/-/g, "").slice(0, 4).toUpperCase()}`;
+
+const HOME_COLORS = ["#2F6DB5", "#6B46C1", "#0F766E", "#A3365F", "#A35E00", "#3949AB"];
+
+/** A home keeps its colour on every screen, so that two homes are not mistaken for each other. White text reads on each. */
+export const homeColor = (code: string) => HOME_COLORS[[...code.replace(/^H-/, "")].reduce((sum, c) => sum + c.charCodeAt(0), 0) % HOME_COLORS.length];

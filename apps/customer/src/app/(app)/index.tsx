@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useRouter } from "expo-router";
 import { homeHeadline, mealTimeOver, ringFraction, slotTime } from "@core/consumption/home";
+import { homeColor, homeTag } from "@core/cook/visit";
 import { remainingLine } from "@core/consumption/intake";
 import { Button, Chip, Loading, Notice, card } from "../../components";
 import { Icon } from "../../icons";
@@ -174,7 +175,7 @@ function Home() {
               <Icon name="leaf" size={24} color={colors.lime} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 11, fontWeight: "800", color: colors.limeDark, letterSpacing: 0.4 }}>NEXT MEAL · {(SLOT[next.card.slot] ?? next.card.slot).toUpperCase()}, {slotTime(next.card.slot).toUpperCase()}</Text>
+              <Text style={{ fontSize: 11, fontWeight: "800", color: colors.limeDark, letterSpacing: 0.4 }}>NEXT MEAL · {(SLOT[next.card.slot] ?? next.card.slot).toUpperCase()}, {slotTime(next.card.slot).toUpperCase()}{day?.base.ctx.householdId ? <Text style={{ color: homeColor(homeTag(day.base.ctx.householdId)) }}> · {homeTag(day.base.ctx.householdId)}</Text> : null}</Text>
               <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginTop: 2 }}>{next.card.name}</Text>
               {nextEater?.planned ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 1 }}>{KCAL.format(nextEater.planned.kcal)} kcal · {Math.round(nextEater.planned.proteinG)} g protein</Text> : null}
             </View>

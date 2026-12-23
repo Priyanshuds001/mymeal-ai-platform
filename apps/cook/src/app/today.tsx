@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { savedLine, withWaiting } from "@core/cook/offline";
-import { clock, dayLabel, readyCount, title, visitState } from "@core/cook/visit";
+import { clock, dayLabel, readyCount, title, visitState, homeColor } from "@core/cook/visit";
 import { Card, Message, Page } from "../components";
 import { DoneCard } from "../done-card";
 import { Icon } from "../icons";
@@ -76,7 +76,10 @@ export default function Today() {
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8, marginBottom: 12 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 24, fontWeight: "800", color: "#fff" }}>{next.householdName}</Text>
-                <Text style={{ fontSize: 13, color: "#fff" }}>{next.code} · {next.members.join(", ")}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginVertical: 3 }}>
+                  <View style={{ backgroundColor: homeColor(next.code), borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ fontSize: 12, fontWeight: "800", color: "#fff" }}>{next.code}</Text></View>
+                  <Text style={{ flex: 1, fontSize: 13, color: "#fff" }}>{next.members.join(", ")}</Text>
+                </View>
                 <Text style={{ fontSize: 13, color: "#B9BDD0" }}>{count(next)} · {next.dish}</Text>
               </View>
               <View style={{ width: 76, height: 76, borderRadius: 24, backgroundColor: "#1C2036", alignItems: "center", justifyContent: "center" }}><Plate size={52} dish={next.dish} /></View>
@@ -121,11 +124,11 @@ export default function Today() {
           <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text, marginTop: 14 }}>{next ? "Later today" : "Today"}</Text>
           {later.map((v) => (
             <Pressable key={v.mealId} accessibilityRole="button" onPress={() => open(v)}>
-              <Card>
+              <Card accent={homeColor(v.code)}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                   <Plate size={44} dish={v.dish} />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 12, color: colors.muted }}>{clock(v.visitStart)} · {v.householdName} · {v.code}</Text>
+                    <Text style={{ fontSize: 12, color: colors.muted }}>{clock(v.visitStart)} · {v.householdName} · <Text style={{ fontWeight: "800", color: homeColor(v.code) }}>{v.code}</Text></Text>
                     <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{count(v)}: {v.dish}</Text>
                   </View>
                 </View>

@@ -36,13 +36,13 @@ export default function Profile() {
         </View>
       </Dark>
       <View style={{ flexDirection: "row", gap: 6 }}>
-        {[[String(me?.homesToday ?? "–"), "Homes today"], [String(me?.mealsThisWeek ?? "–"), "Meals this week"], [thisMonth, "This month"]].map(([n, what]) => (
-          <View key={what} style={{ flex: 1 }}>
+        {([[String(me?.homesToday ?? "–"), "Homes today", "/today"], [String(me?.mealsThisWeek ?? "–"), "Meals this week", "/schedule"], [thisMonth, "This month", "/earnings"]] as const).map(([n, what, to]) => (
+          <Pressable key={what} accessibilityRole="button" accessibilityLabel={`${what}: ${n}. Open`} onPress={() => router.push(to)} style={{ flex: 1 }}>
             <Card>
               <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{n}</Text>
               <Text style={{ fontSize: 11, color: colors.muted }}>{what}</Text>
             </Card>
-          </View>
+          </Pressable>
         ))}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Edit your skills" onPress={() => router.push("/edit-profile")}>

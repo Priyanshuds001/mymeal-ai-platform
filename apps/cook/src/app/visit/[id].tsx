@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { savedLine, withWaiting } from "@core/cook/offline";
-import { clock, dayLabel, readyCount, title, portions, visitState } from "@core/cook/visit";
+import { clock, dayLabel, readyCount, title, portions, visitState, homeColor } from "@core/cook/visit";
 import { sendOrKeep, useWaiting } from "../../outbox";
 import { Button, Card, Message, Page } from "../../components";
 import { Icon } from "../../icons";
@@ -82,7 +82,7 @@ export default function Visit() {
           </View>
         </Card>
       ))}
-      <Card>
+      <Card accent={homeColor(data.code)}>
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
           <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={18} color={colors.limeDark} /></View>
           <View style={{ flex: 1 }}>

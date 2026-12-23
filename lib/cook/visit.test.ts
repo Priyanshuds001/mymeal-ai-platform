@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingToServe, readyCount, amount, clock, nextVisit, portions, visitState } from "./visit";
+import { missingToServe, readyCount, amount, clock, nextVisit, portions, visitState, homeColor, homeTag } from "./visit";
 
 describe("AC-COOK-19 what is still to confirm is counted", () => {
   it("counts only the ticks that belong to the list", () => {
@@ -49,5 +49,13 @@ describe("a visit's state", () => {
   it("says served or skipped whatever the time", () => {
     expect(visitState(visit("confirmed_eaten"), "2026-12-23", at("2026-12-23T08:00:00"))).toBe("served");
     expect(visitState(visit("skipped"), "2026-12-23", at("2026-12-23T08:00:00"))).toBe("skipped");
+  });
+});
+
+describe("a home's tag and colour", () => {
+  it("writes the tag as the database does, and keeps one colour for a home", () => {
+    expect(homeTag("8be1abcd-0000-0000-0000-000000000000")).toBe("H-8BE1");
+    expect(homeColor("H-8BE1")).toBe(homeColor("H-8BE1"));
+    expect(homeColor("H-8BE1")).not.toBe(homeColor("H-C668"));
   });
 });

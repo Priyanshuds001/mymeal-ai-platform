@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { amount, clock } from "@core/cook/visit";
+import { amount, clock, homeColor } from "@core/cook/visit";
 import { Card } from "./components";
 import { readHomeStock, readVisit, useCook, type VisitRow } from "./cook-data";
 import { colors } from "./theme";
@@ -19,11 +19,11 @@ async function readUsed(mealId: string) {
 export function DoneCard({ visit, count, state, served }: { visit: VisitRow; count: string; state: string; served: boolean }) {
   const { data, error, loading } = useCook(() => readUsed(visit.mealId), visit.mealId);
   return (
-    <Card>
+    <Card accent={homeColor(visit.code)}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Plate size={44} dish={visit.dish} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 12, color: colors.muted }}>{clock(visit.visitStart)} · {visit.householdName} · {visit.code} · {state}</Text>
+          <Text style={{ fontSize: 12, color: colors.muted }}>{clock(visit.visitStart)} · {visit.householdName} · <Text style={{ fontWeight: "800", color: homeColor(visit.code) }}>{visit.code}</Text> · {state}</Text>
           <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{count}: {visit.dish}</Text>
         </View>
       </View>
