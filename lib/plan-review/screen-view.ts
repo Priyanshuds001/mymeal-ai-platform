@@ -1,7 +1,9 @@
 import type { MealSlot } from "../ai/types";
 import { canConfirm, customerStatus } from "./confirm";
+import { fastCovers } from "../domain/safety";
 import { cutoffInstant, indiaToday, isBeforeCutoff, mealDate } from "./cutoff";
 import { mealKey } from "./plan";
+import { isHeld } from "./recheck";
 import type { PlanMeal, ReviewPlan } from "./types";
 
 /** What the Weekly plan, Today's meals and Skip screens show (AC-PLN-02, 14, 22). Pure: the screens only draw it. */
@@ -21,6 +23,8 @@ export interface MealCard {
   fasting: boolean;
   skipped: boolean;
   skippedBecause: "skipped" | "paused" | null;
+  /** Spec 029: not shown to the cook until it has been checked again. */
+  held: boolean;
   /** The cook is told about a change after confirmation. */
   changedAfterConfirm: boolean;
   /** Swap and portion changes. */
@@ -50,7 +54,7 @@ const order = (a: PlanMeal, b: PlanMeal) => SLOTS.indexOf(a.slot) - SLOTS.indexO
 const CUTOFF_FORMAT = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
 function cutoffSentence(date: string): string {
-  return `Changes closed at 6 pm on ${CUTOFF_FORMAT.format(cutoffInstant(date))}`;
+  return `Changes closed at 6 pm on ${CUTOFF_FORMAT.format(cutoffInstant(date))}, the evening before this meal. It will be cooked as planned.`;
 }
 
 function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
@@ -76,9 +80,10 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
     slot: m.slot,
     name: m.name,
     eaters: m.personIds.map((id) => ({ personId: id, name: names.get(id) ?? id, portion: m.portions[id] })),
-    fasting: m.personIds.some((id) => plan.fasting.some((f) => f.memberId === id && f.day === m.day)),
+    fasting: m.personIds.some((id) => plan.fasting.some((f) => f.memberId === id && f.day === m.day && fastCovers(f, m.slot))),
     skipped: !!m.skip,
     skippedBecause: m.skip?.reason ?? null,
+    held: !m.skip && date >= indiaToday(ctx.now) && (isHeld(plan, m) || (plan.status === "pending_dietitian_review" && !!plan.confirmedAt)),
     changedAfterConfirm: !!m.changedAfterConfirm,
     canChange,
     canSwap,

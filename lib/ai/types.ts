@@ -38,6 +38,8 @@ export interface FastingDay {
   memberId: string;
   day: number;
   type: FastingType;
+  /** The fast ends in the evening, so dinner is not held to the fasting food. */
+  atNight?: boolean;
 }
 
 export interface HouseholdDraft {

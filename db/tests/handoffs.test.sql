@@ -36,6 +36,11 @@ BEGIN
 
   t := pg_temp.run(cu, 'select visit_times from mymeal.my_cook()');
   IF t = '11:00 am to 12:00 pm' THEN n := n + 1; ELSE bad := bad || ' [visit time ' || t || ']'; END IF;
+  -- a second meal has its own window: the home sees both visits
+  INSERT INTO mymeal.assignments (household_id, cook_id, status, start_date, meals, visit_start, visit_end) VALUES (h, ck, 'accepted', d, ARRAY['dinner'], '18:30', '19:30');
+  t := pg_temp.run(cu, 'select visit_times from mymeal.my_cook()');
+  IF t = '11:00 am and 6:30 pm' THEN n := n + 1; ELSE bad := bad || ' [two visits ' || t || ']'; END IF;
+  DELETE FROM mymeal.assignments WHERE household_id = h AND meals = ARRAY['dinner'];
 
   UPDATE mymeal.meals SET recipe_id = r2 WHERE id = m1;
   IF pg_temp.told(ck, 'The lunch on % has changed%') THEN n := n + 1; ELSE bad := bad || ' [dish change]'; END IF;
@@ -69,6 +74,15 @@ BEGIN
   IF mymeal.meals_paid(h, d + 3) AND NOT mymeal.meals_paid(h, d + 4) THEN n := n + 1; ELSE bad := bad || ' [trial end]'; END IF;
   UPDATE mymeal.billing_settings SET enforce_access = false;
   IF mymeal.meals_paid(h, d + 40) THEN n := n + 1; ELSE bad := bad || ' [switch off]'; END IF;
+
+  -- the cook reads what the home has bought and sent; the customer cannot use the cook's reader
+  INSERT INTO mymeal.grocery_lists (household_id, plan_id, sent_to_cook_at) VALUES (h, pl, now()) ON CONFLICT (plan_id) DO UPDATE SET sent_to_cook_at = now();
+  INSERT INTO mymeal.grocery_items (list_id, household_id, ingredient_id, grams, state)
+    SELECT l.id, h, (SELECT id FROM mymeal.ingredients ORDER BY id LIMIT 1), 250, 'ready' FROM mymeal.grocery_lists l WHERE l.plan_id = pl;
+  t := pg_temp.run(ck, 'select mymeal.cook_ready_items()::text');
+  IF t LIKE '%MOCK home%' AND t LIKE '%250%' THEN n := n + 1; ELSE bad := bad || ' [ready items ' || t || ']'; END IF;
+  t := pg_temp.run(cu, 'select mymeal.cook_ready_items()::text');
+  IF t LIKE 'ERR%' THEN n := n + 1; ELSE bad := bad || ' [customer reads cook list ' || t || ']'; END IF;
 
   t := pg_temp.run(boss, format('select mymeal.replace_cook(%L, %L, %L::date, ''MOCK reason'')::text', a, ck2, d + 3));
   IF pg_temp.told(cu, 'Your cook changes from %') AND pg_temp.told(ck, 'Your visits to home % end before %') THEN n := n + 1; ELSE bad := bad || ' [replace ' || t || ']'; END IF;

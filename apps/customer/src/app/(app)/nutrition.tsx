@@ -1,6 +1,5 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
 import type { LogRow } from "@core/consumption/intake";
 import { caloriesView, dayLetter, macrosView, nutrientsView, rangeLabel, scoreDay, shortDay, type DayScore } from "@core/consumption/nutrition";
@@ -157,7 +156,8 @@ function Nutrients() {
         </View>
       ))}
       <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>We do not have these figures from your meals yet, so none are shown. Nothing is guessed.</Text>
-      <Button label="Show demo figures" secondary onPress={() => setDemo(true)} />
+      {/* sample figures are for development only; a released app never offers them */}
+      {__DEV__ ? <Button label="Show demo figures (development only)" secondary onPress={() => setDemo(true)} /> : null}
     </View>
   );
 }
@@ -316,8 +316,7 @@ function Score({ p, days, logs, today }: { p: NutritionPerson; days: NutritionPe
 
 /** Nutrition (spec 009 part C, AC-EAT-19 to 22): four tabs over the last 7 days, from confirmed meals only. Boards 01, 03, 05 and 07 of the design. */
 function Nutrition() {
-  const { data, error, loading, reload } = useLoad(loadNutrition);
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  const { data, error, loading } = useLoad(loadNutrition, "nutrition");
   const [tab, setTab] = useState<Tab>("calories");
   const [who, setWho] = useState<string | null>(null);
 

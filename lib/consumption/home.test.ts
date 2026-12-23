@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fastingLine, groceryChip, homeHeadline, ringFraction, slotTime } from "./home";
+import { fastingLine, groceryChip, homeHeadline, ringFraction, slotTime, mealTimeOver, pantryChip } from "./home";
 
 // Spec 009 AC-EAT-15 and spec 006 AC-PLN-12: what the Home board says, drawn only from confirmed meals.
 describe("Home headline (AC-EAT-15)", () => {
@@ -49,5 +49,24 @@ describe("Fasting strip", () => {
   });
   it("is null when nobody fasts, so the strip is not drawn", () => {
     expect(fastingLine([{ name: "Asha", next: null }])).toBeNull();
+  });
+});
+
+describe("whether a meal's time today has gone by", () => {
+  const at = (india: string) => new Date(`2026-12-23T${india}:00+05:30`);
+  it("is an hour after the shown time", () => {
+    expect(mealTimeOver("lunch", at("14:00"))).toBe(false);
+    expect(mealTimeOver("lunch", at("14:01"))).toBe(true);
+    expect(mealTimeOver("snack", at("17:24"))).toBe(false);
+    expect(mealTimeOver("dinner", at("17:24"))).toBe(false);
+    expect(mealTimeOver("breakfast", at("17:24"))).toBe(true);
+  });
+});
+
+describe("the Pantry chip", () => {
+  it("counts what is low or out", () => {
+    expect(pantryChip([])).toBe("Not checked yet");
+    expect(pantryChip([{ level: "in_stock" }])).toBe("All in stock");
+    expect(pantryChip([{ level: "low" }, { level: "finished" }, { level: "almost_gone" }, { level: "in_stock" }])).toBe("3 to buy");
   });
 });

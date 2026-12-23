@@ -30,7 +30,7 @@ and need your keys. Spec 005 left its storage ports for this spec, so part 2 als
 ### Viewing (FR-CUS-04, FR-CUS-19)
 - AC-PLN-01 A customer sees day, week and month calendars of their own household's meals only. Each meal shows its slot, time, dish, kcal and protein.
 - AC-PLN-02 The week view has one tab per person and a Together tab. A person's tab shows only that person's portion. Together shows each shared dish once with every eater's portion, and lists add-ons and fasting meals under the person they belong to.
-- AC-PLN-03 Each day shows planned kcal and macros against the person's target, and the words "Target met" only when within 5% of the kcal target. The figures are labelled as planned, not eaten (eaten comes in spec 009).
+- AC-PLN-03 Each day shows planned kcal and macros against the person's target, and the words "Target met" only when within 5% of the kcal target and protein is at least 90% of its target; a day below that says "Protein below target". The figures are labelled as planned, not eaten (eaten comes in spec 009).
 - AC-PLN-04 The plan shows "Safety checks passed" and the allergens avoided only when every meal has a passing record in the validation log. A plan with any meal lacking one cannot be confirmed (AC-PLN-20).
 - AC-PLN-05 A member left out of the plan by 005 ("Needs details") is shown with what is missing and a link to complete it. Their meals do not appear.
 - AC-PLN-06 Fasting meals and days from the member's fasting rules are marked, and a meal that breaks the fasting rule is never shown (001 rule FAST still applies after a swap).

@@ -11,7 +11,7 @@ export type CookVisitFacts = { householdId: string; day: string; slot: MealSlot;
 export type DishPort = {
   /** null when the visit is not this cook's */
   visit(mealId: string): Promise<CookVisitFacts | null>;
-  eaters(householdId: string, day: string): Promise<Eater[]>;
+  eaters(householdId: string, day: string, slot: string): Promise<Eater[]>;
   /** replaces what was recorded for these dishes of this meal */
   store(mealId: string, dishes: string[], rows: DishRow[]): Promise<void>;
 };
@@ -36,7 +36,7 @@ export async function cookDishes(port: DishPort, body: unknown): Promise<DishRep
   const turn = typeof b.turn === "number" && Number.isInteger(b.turn) && b.turn >= 0 ? b.turn : null;
   const visit = await port.visit(b.mealId);
   if (!visit) return { status: "not_yours" };
-  const eaters = await port.eaters(visit.householdId, visit.day);
+  const eaters = await port.eaters(visit.householdId, visit.day, visit.slot);
   const ideas = turn === null ? null : suggestDishes(visit.slot, eaters, { skip: visit.planned ?? undefined, turn });
   const dishes = [...new Set([...(check as string[]).map((d) => d.trim()), ...(ideas ?? [])])];
   const results = dishes.flatMap((dish) => (checkDish(dish, eaters) ?? []).map((r) => ({ dish, ...r })));

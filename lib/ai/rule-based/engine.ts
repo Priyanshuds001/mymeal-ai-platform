@@ -23,6 +23,11 @@ const SUBSTITUTES: Record<string, string[]> = {
   milk: ["curd", "buttermilk"],
 };
 
+/** How many of the richest unused dishes the rotation chooses from. */
+const PROTEIN_CHOICE = 4;
+/** A dish smaller than this cannot fill its meal even at the largest portion, so it is not preferred. */
+const FULL_DISH_KCAL: Record<string, number> = { breakfast: 250, lunch: 300, dinner: 300, snack: 150 };
+
 export interface RuleBasedOptions {
   /** Changes which dish is picked first. The same seed always gives the same plan. */
   seed?: number;
@@ -57,6 +62,21 @@ export class RuleBasedEngine implements AiEngine {
     return kcal > 0 ? protein / kcal : 0;
   }
 
+  private kcal(d: Dish): number {
+    return d.lines.reduce((sum, l) => sum + (this.db[l.ingredientId].kcalPer100g * l.grams) / 100, 0);
+  }
+
+  /**
+   * AC-AI-16: the week rotates among the dishes richest in protein, so that protein targets are approached. Anyone with a condition or a
+   * medicine is left on the plain rotation: how much protein suits them is the dietitian's decision.
+   */
+  private rotate(candidates: Dish[], s: PlanRequest["slots"][number]): Dish {
+    const medical = s.eaters.some((e) => e.conditions.length || e.unmappedConditions.length || e.medicines.length);
+    const full = candidates.filter((d) => this.kcal(d) >= FULL_DISH_KCAL[s.slot]);
+    const from = medical ? candidates : [...(full.length ? full : candidates)].sort((a, b) => this.proteinDensity(b) - this.proteinDensity(a)).slice(0, PROTEIN_CHOICE);
+    return from[(this.seed + s.day * 2) % from.length];
+  }
+
   async generatePlan(req: PlanRequest): Promise<unknown> {
     const usedBy = new Map<string, Set<string>>();
     const meals: unknown[] = [];
@@ -78,7 +98,7 @@ export class RuleBasedEngine implements AiEngine {
 
       const pick = s.preferHighProtein
         ? [...candidates].sort((a, b) => this.proteinDensity(b) - this.proteinDensity(a))[0]
-        : candidates[(this.seed + s.day * 2) % candidates.length];
+        : this.rotate(candidates, s);
 
       for (const e of s.eaters) usedBy.set(e.id, (usedBy.get(e.id) ?? new Set()).add(pick.name));
       meals.push({

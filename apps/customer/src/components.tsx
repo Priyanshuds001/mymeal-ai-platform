@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { useRef, type ComponentRef, type ReactNode, type Ref } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View, type TextInput as RNTextInput } from "react-native";
 import { Link } from "expo-router";
+import { useBack } from "./nav";
 import { Icon } from "./icons";
+import { AvatarIcon } from "./avatar";
 import { colors, ui } from "./theme";
 import { Text, TextInput } from "./ui";
 
@@ -14,14 +16,13 @@ import { Text, TextInput } from "./ui";
  *  - "bar" (Notifications): back button, the title centred, and an action on the right (`right`).
  * `back` says where the arrow goes; the default is Home.
  */
-export function Screen({ title, subtitle, kicker, back, progress, header, right, footer, close, titleSub, children }: { title: string; subtitle?: string; kicker?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; footer?: ReactNode; close?: boolean; /** A small line centred under the title in the "bar" header (the design's "21 to 27 December · draft"). */ titleSub?: string; children: ReactNode }) {
+export function Screen({ title, subtitle, kicker, back, progress, header, right, footer, close, titleSub, onBack, children }: { onBack?: () => void; title: string; subtitle?: string; kicker?: string; back?: { href: string; label: string }; progress?: { step: number; of: number }; header?: "tab" | "bar"; right?: ReactNode; footer?: ReactNode; close?: boolean; /** A small line centred under the title in the "bar" header (the design's "21 to 27 December · draft"). */ titleSub?: string; children: ReactNode }) {
   const b = back ?? { href: "/", label: "Home" };
+  const goBack = useBack();
   const backButton = (
-    <Link href={b.href as never} asChild>
-      <Pressable accessibilityRole="button" accessibilityLabel={close ? `Close and go back to ${b.label}` : `Back to ${b.label}`} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
-        <Icon name={close ? "close" : "back"} size={20} />
-      </Pressable>
-    </Link>
+    <Pressable accessibilityRole="button" accessibilityLabel={close ? "Close" : "Back"} hitSlop={4} onPress={onBack ?? (() => goBack(b.href))} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
+      <Icon name={close ? "close" : "back"} size={20} />
+    </Pressable>
   );
   const scroll = (
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: footer ? 16 : 32, flexGrow: 1 }}>
@@ -29,7 +30,7 @@ export function Screen({ title, subtitle, kicker, back, progress, header, right,
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
           <Link href={"/profile" as never} asChild>
             <Pressable accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#E4E6EE", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="user" size={20} />
+              <AvatarIcon size={40} />
             </Pressable>
           </Link>
           <View style={{ flex: 1 }}>
@@ -124,17 +125,19 @@ export const card = { backgroundColor: colors.card, borderRadius: 20, padding: 1
 
 /** The design's small figure card ("Age 8 years"): 11 px label over a 22 px value with a unit. */
 export function NumberCard({ label, value, unit, onChangeText, optional }: { label: string; value: string; unit: string; onChangeText: (t: string) => void; optional?: boolean }) {
+  const input = useRef<ComponentRef<typeof RNTextInput>>(null);
   return (
-    <View style={{ width: "48.5%", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14 }}>
+    // the whole card is the tap target, not only the figure inside it
+    <Pressable accessible={false} onPress={() => input.current?.focus()} style={{ width: "48.5%", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14 }}>
       <Text style={{ fontSize: 11, fontWeight: "600", color: colors.muted }}>{label}{optional ? " (optional)" : ""}</Text>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
-        <NumberInput label={label} value={value} onChangeText={onChangeText} />
+        <NumberInput inputRef={input} label={label} value={value} onChangeText={onChangeText} />
         <Text style={{ fontSize: 13, fontWeight: "600", color: colors.muted }}>{unit}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
-function NumberInput({ label, value, onChangeText }: { label: string; value: string; onChangeText: (t: string) => void }) {
-  return <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder="–" placeholderTextColor={colors.muted} keyboardType="decimal-pad" style={{ minWidth: 40, padding: 0, marginTop: 2, fontSize: 22, fontWeight: "800", color: colors.text }} />;
+function NumberInput({ inputRef, label, value, onChangeText }: { inputRef: Ref<ComponentRef<typeof RNTextInput>>; label: string; value: string; onChangeText: (t: string) => void }) {
+  return <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder="–" placeholderTextColor={colors.muted} keyboardType="decimal-pad" style={{ minWidth: 40, padding: 0, marginTop: 2, fontSize: 22, fontWeight: "800", color: colors.text }} />;
 }

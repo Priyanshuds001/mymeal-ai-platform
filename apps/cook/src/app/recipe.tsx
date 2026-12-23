@@ -31,7 +31,7 @@ export default function Recipe() {
       <Header title="Recipe" right={<Round icon="bell" tone="yellow" label="Notifications" onPress={() => router.push("/notifications")} />} />
       <Dark>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
-          <View style={{ width: 88, height: 88, borderRadius: 24, backgroundColor: "#1C2036", alignItems: "center", justifyContent: "center" }}><Plate size={64} /></View>
+          <View style={{ width: 88, height: 88, borderRadius: 24, backgroundColor: "#1C2036", alignItems: "center", justifyContent: "center" }}><Plate size={64} dish={recipe.name} /></View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 22, fontWeight: "800", color: "#fff" }}>{recipe.name}</Text>
             <Text style={{ fontSize: 12, color: "#B9BDD0", marginBottom: 6 }}>{recipe.oil === "low" ? "Low oil" : "Regular oil"} · {recipe.spice} spice{recipe.packed ? " · packed" : ""}</Text>

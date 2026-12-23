@@ -137,7 +137,7 @@ async function day(s: Session, screen: string) {
 
   if (screen === "overview") {
     const [o, cooks, paying] = await Promise.all([
-      read<{ activeHomes: number; rating: number | null; ratings: number }>(s, "admin_overview"),
+      read<{ activeHomes: number; rating: number | null; ratings: number; held?: { code: string; day: string; slot: string }[] }>(s, "admin_overview"),
       // ratings by cook need their own permission; without it that popup is simply empty
       s.db.rpc("admin_cook_performance").then((r) => (r.data ?? []) as CookStats[]),
       // the same homes the card counts: those with an active subscription
@@ -153,7 +153,7 @@ async function day(s: Session, screen: string) {
           { label: "Average cook rating", value: o.rating ?? "–", sub: `${o.ratings} ratings`, details: cooks.filter((c) => c.ratings > 0).map((c) => ({ label: c.name, value: `${(c.tasteSum / c.ratings).toFixed(1)} from ${c.ratings} ratings` })) },
           { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined, details: q.complaints.map((c) => ({ label: `#${c.code} · ${TYPES[c.type]}`, value: when(c.openedAt) })) },
         ]}
-        needs={needs}
+        needs={o.held?.length ? [{ count: o.held.length, title: "Meals held for a safety check", sub: o.held.slice(0, 3).map((h) => `#${h.code} ${h.slot} ${h.day === s.today ? "today" : "tomorrow"}`).join(", "), href: "/admin/customers", action: "Open customers", urgent: true }, ...needs] : needs}
         glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }]}
       />
     );

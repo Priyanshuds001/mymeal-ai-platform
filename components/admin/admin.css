@@ -1,5 +1,5 @@
 /* The admin boards' shared styles. Everything else is inline, as the design writes it. */
-.adm { font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif; background: #f0f1f5; color: #12142a; display: flex; flex-wrap: wrap; min-height: 100vh; line-height: normal; }
+.adm { font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif; background: #f0f1f5; color: #12142a; display: flex; min-height: 100vh; line-height: normal; }
 .adm button { font-family: inherit; cursor: pointer; }
 .adm button:disabled { cursor: default; }
 .adm input, .adm select { font-family: inherit; }
@@ -37,3 +37,10 @@
 .adm .plain:not(:disabled):hover { background: #4c8a0e !important; border-color: #4c8a0e !important; color: #fff !important; filter: none; }
 .adm aside a:hover, .adm aside summary:hover { filter: brightness(1.25); background-color: #1c1f36; }
 .adm aside a[aria-current="page"]:hover { background-color: #6fb51c; filter: none; }
+/* a laptop with display scaling gives the page 900 to 1280 pixels: the menu, padding and table cells take less */
+@media (max-width: 1280px) {
+  .adm > aside[data-open] { flex-basis: 196px !important; padding-inline: 10px !important; }
+  .adm > main { padding: 20px !important; }
+  .adm .t { font-size: 13px; }
+  .adm .t th, .adm .t td { padding-inline: 10px; }
+}

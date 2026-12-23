@@ -1,7 +1,7 @@
 import type { OptionView } from "@core/plan-review/swap-offers";
 import { supabase } from "./supabase";
 
-export type MakePlanResult = { status: "saved" | "exists" | "needs_input" | "already_running" | "engine_unavailable" | "switched_off" | "rejected" | "save_failed" | "sign_in" | "forbidden"; message?: string; planId?: string };
+export type MakePlanResult = { status: "saved" | "exists" | "needs_input" | "already_running" | "engine_unavailable" | "switched_off" | "rejected" | "bad_dates" | "save_failed" | "sign_in" | "forbidden"; message?: string; planId?: string };
 
 export type SwapOffersResult =
   | { status: "ok"; options: OptionView[] }
@@ -28,6 +28,9 @@ export async function callServer<T extends { status: string }>(path: string, bod
   }
 }
 
+/** Spec 029: after health answers change, the server checks the held meals again and releases the safe ones. A failure leaves them held. */
+export const recheckOnServer = () => callServer<{ status: "ok" | "save_failed" | "sign_in"; released?: number }>("/api/plan/recheck", {});
+
 export type CheckoutResult =
   | { status: "ok"; url: string; subscriptionId: string }
   | { status: "payments_not_ready" | "not_available" | "plan_open" | "no_household" | "gateway_error" | "save_failed" | "sign_in" | "forbidden" | "bad_request" };
@@ -35,7 +38,7 @@ export type CheckoutResult =
 /** AC-SUB-08: asks the server for a hosted payment page. Only the plan kind is sent; the household comes from the token and the amount from the database. */
 export const startCheckoutOnServer = (kind: string): Promise<CheckoutResult> => callServer<CheckoutResult>("/api/billing/checkout", { kind }) as Promise<CheckoutResult>;
 
-export const makePlanOnServer = (): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", {}) as Promise<MakePlanResult>;
+export const makePlanOnServer = (dates: { from?: string; until?: string | null } = {}): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", dates) as Promise<MakePlanResult>;
 
 /** AC-NAT-07: the checked alternatives for one meal. Choosing one is done on the phone as the customer; the database re-checks it. */
 export const swapOffersOnServer = (key: string, planId?: string): Promise<SwapOffersResult> => callServer<SwapOffersResult>("/api/plan/swaps", { key, planId }) as Promise<SwapOffersResult>;

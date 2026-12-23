@@ -1,4 +1,5 @@
 import { customerFromRequest } from "@/lib/auth/token-customer";
+import { parseIsoDate } from "@/lib/onboarding/dates";
 import { generatePlanFor } from "@/lib/plan-review/generate-live";
 
 /**
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
     const who = await customerFromRequest(request);
     if (!who.ok) return reply(who.status, { status: who.status === 401 ? "sign_in" : "forbidden" });
 
-    const r = await generatePlanFor(who.client, who.userId);
+    const body = (await request.json().catch(() => ({}))) as { from?: unknown; until?: unknown };
+    const day = (v: unknown) => (typeof v === "string" && parseIsoDate(v) ? v : undefined);
+    const r = await generatePlanFor(who.client, who.userId, { from: day(body?.from), until: day(body?.until) });
     if (r.status === "saved") return reply(200, { status: r.status, planId: r.planId });
     if (r.status === "exists") return reply(200, { status: r.status, planId: r.planId });
     if (r.status === "rejected") return reply(200, { status: r.status, message: r.message });

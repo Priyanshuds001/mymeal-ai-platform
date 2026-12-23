@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { Link, useFocusEffect, useRouter } from "expo-router";
 import { filterItems } from "@core/groceries/view";
 import { addPantryItemToGroceries, addPantryToGroceries, loadPantry } from "../../grocery-data";
 import { Loading, Notice, Screen } from "../../components";
+import { Icon } from "../../icons";
 import { useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
@@ -19,7 +20,8 @@ const PILL = {
 
 /** The design's "Customer App: Pantry" board (spec 011 AC-PAN-01 to 04): what is at home as the cook last checked it, and adding low or out items to the grocery list. */
 function Pantry() {
-  const { data, error, loading, reload } = useLoad(loadPantry);
+  const router = useRouter();
+  const { data, error, loading, reload } = useLoad(loadPantry, "pantry");
   const first = useRef(true);
   useFocusEffect(useCallback(() => { if (first.current) { first.current = false; return; } void reload(); }, [reload]));
   const { message, busy, run } = useRunner(reload);
@@ -27,32 +29,34 @@ function Pantry() {
   const [added, setAdded] = useState<Set<string>>(new Set());
   const pantry = data?.kind === "pantry" ? data : null;
 
-  const addOne = (id: string, name: string) => run(async () => {
+  const addOne = (id: string) => run(async () => {
     if (!pantry) return { kind: "error", text: "" };
     const r = await addPantryItemToGroceries(pantry.householdId, id);
     if (!r.ok) return { kind: "error", text: r.text };
     setAdded((s) => new Set(s).add(id));
-    return { kind: "notice", text: `${name} is on your grocery list.` };
+    // the row itself turns to "Added"; only a problem is worth a message
+    return { kind: "notice", text: "" };
   });
   const addAll = () => run(async () => {
     if (!pantry) return { kind: "error", text: "" };
     const r = await addPantryToGroceries(pantry.householdId);
     if (!r.ok) return { kind: "error", text: r.text };
     setAdded(new Set(pantry.view.addable.map((i) => i.ingredientId)));
-    return { kind: "notice", text: r.value > 0 ? "Added to your grocery list." : "Those are already on your grocery list." };
+    return { kind: "notice", text: "" };
   });
 
   const rows = pantry ? filterItems(pantry.view.items, filter) : [];
-  const allAdded = !!pantry && pantry.view.addable.every((i) => added.has(i.ingredientId));
+  const allAdded = !!pantry && pantry.view.addable.every((i) => added.has(i.ingredientId) || pantry.onList.has(i.ingredientId));
   // the bottom button counts only what is not already on the list
-  const toAdd = pantry ? pantry.view.addable.filter((i) => !added.has(i.ingredientId)).length : 0;
-  const addWords = toAdd === 0 ? "All on your list" : `Add ${toAdd} ${toAdd === 1 ? "item" : "items"} to groceries`;
+  const toAdd = pantry ? pantry.view.addable.filter((i) => !added.has(i.ingredientId) && !pantry.onList.has(i.ingredientId)).length : 0;
+  const addWords = toAdd === 0 ? "Open grocery list" : `Add ${toAdd} ${toAdd === 1 ? "item" : "items"} to groceries`;
 
   return (
-    <Screen title="Pantry" header="bar" back={{ href: "/groceries", label: "Groceries" }}
+    <Screen title="Pantry" header="bar" back={{ href: "/", label: "Home" }}
+      right={<Link href={"/groceries" as never} asChild><Pressable accessibilityRole="button" accessibilityLabel="Grocery list" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}><Icon name="plan" size={20} /></Pressable></Link>}
       footer={pantry?.view.addLabel ? (
-      <Pressable accessibilityRole="button" accessibilityLabel={addWords} accessibilityState={{ disabled: busy || allAdded }} disabled={busy || allAdded} onPress={() => void addAll()}
-        style={{ height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, opacity: busy || allAdded ? 0.45 : 1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={addWords} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => (allAdded ? router.push("/groceries" as never) : void addAll())}
+        style={{ height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, opacity: busy ? 0.45 : 1 }}>
         <Text style={{ fontSize: 15, fontWeight: "700", color: "#fff" }}>{addWords}</Text>
       </Pressable>
     ) : undefined}>
@@ -100,7 +104,7 @@ function Pantry() {
             <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, marginTop: 12 }}>
               {rows.map((i, k) => {
                 const pill = PILL[i.word];
-                const done = added.has(i.ingredientId);
+                const done = added.has(i.ingredientId) || !!pantry?.onList.has(i.ingredientId);
                 return (
                   <View key={i.ingredientId} accessible={i.word === "in_stock"} accessibilityLabel={`${i.name}, ${i.left}, ${pill.label}`}
                     style={{ minHeight: 53, flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: k ? 1 : 0, borderTopColor: colors.border, paddingVertical: 8 }}>
@@ -110,9 +114,9 @@ function Pantry() {
                     </View>
                     <View style={{ backgroundColor: pill.bg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ fontSize: 11, fontWeight: "700", color: pill.fg }}>{pill.label}</Text></View>
                     {i.word !== "in_stock" ? (
-                      <Pressable accessibilityRole="button" accessibilityLabel={done ? `${i.name} is on your grocery list` : `Add ${i.name} to groceries`} accessibilityState={{ disabled: busy || done }} disabled={busy || done} onPress={() => void addOne(i.ingredientId, i.name)}
+                      <Pressable accessibilityRole="button" accessibilityLabel={done ? `${i.name} is on your grocery list` : `Add ${i.name} to groceries`} accessibilityState={{ disabled: busy || done }} disabled={busy || done} onPress={() => void addOne(i.ingredientId)}
                         style={{ height: 34, minWidth: 54, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", opacity: done ? 0.45 : 1 }}>
-                        <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>{done ? "Added" : "Add"}</Text>
+                        <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>{done ? "✓ Added" : "Add"}</Text>
                       </Pressable>
                     ) : null}
                   </View>

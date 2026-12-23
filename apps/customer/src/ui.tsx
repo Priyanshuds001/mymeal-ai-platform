@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from "react";
 import { StyleSheet, Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from "react-native";
 
 /**
@@ -26,6 +27,6 @@ export function Text({ style, ...rest }: TextProps) {
   return <RNText {...rest} style={withFont(style)} />;
 }
 
-export function TextInput({ style, ...rest }: TextInputProps) {
+export function TextInput({ style, ...rest }: TextInputProps & { ref?: Ref<ComponentRef<typeof RNTextInput>> }) {
   return <RNTextInput {...rest} style={withFont(style)} />;
 }

@@ -6,6 +6,8 @@ import { buildProfile, REVIEW_NOTE, type ProfileRow } from "@core/account/profil
 import { cookCardFor, planName } from "@core/account/my-plan";
 import { Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
+import { AvatarPicker } from "../../avatar";
+import { NameEditor } from "../../name-editor";
 import { loadPlan } from "../../plan-data";
 import { supabase } from "../../supabase";
 import { useSession } from "../../session";
@@ -15,19 +17,22 @@ import { Text } from "../../ui";
 import { fresh } from "../../fresh";
 
 async function loadProfile() {
-  const ctx = await onboardingFrom(supabase);
-  const answers = await ctx.submit.answers(ctx.householdId);
+  const [{ ctx, answers }, cook, session, plan] = await Promise.all([
+    onboardingFrom(supabase).then(async (c) => ({ ctx: c, answers: await c.submit.answers(c.householdId) })),
+    supabase.rpc("my_cook"),
+    supabase.auth.getSession(),
+    // the plan chip ("Lean and Green · Active"); a failed plan read only hides the chip's status
+    loadPlan("current").then((r) => r.ctx.loaded?.plan ?? null).catch(() => null),
+  ]);
   if (!answers) throw new Error("no_household");
   const today = ctx.today();
-  const cook = await supabase.rpc("my_cook");
   if (cook.error) throw new Error("cook_unavailable");
-  const phone = (await supabase.auth.getUser()).data.user?.phone ?? null;
-  // the plan chip ("Lean and Green · Active"); a failed plan read only hides the chip's status
-  const plan = await loadPlan("current").then((r) => r.ctx.loaded?.plan ?? null).catch(() => null);
+  const phone = session.data.session?.user.phone ?? null;
   const me = answers.members.find((m) => m.isAccountHolder);
   const home = await supabase.from("household_addresses").select("address_line").eq("household_id", ctx.householdId).maybeSingle();
   if (home.error) throw new Error("address_unavailable");
   return {
+    householdId: ctx.householdId,
     address: (home.data as { address_line: string } | null)?.address_line ?? null,
     phone,
     planChip: me?.goal ? `${planName([me.goal])}${plan && (plan.status === "confirmed" || plan.status === "in_progress") ? " · Active" : ""}` : null,
@@ -71,7 +76,7 @@ const Rows = ({ rows }: { rows: ProfileRow[] }) => <>{rows.map((r, i) => <Line k
 function Profile() {
   const router = useRouter();
   const { signOut } = useSession();
-  const { data, error, loading } = useLoad(loadProfile);
+  const { data, error, loading, reload } = useLoad(loadProfile, "profile");
   const cook = cookCardFor(data?.cook ? { status: data.cook.status, cookName: data.cook.cook_name } : null);
 
   return (
@@ -87,11 +92,9 @@ function Profile() {
       {data ? (
         <>
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 14, flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontSize: 26, fontWeight: "800", color: colors.lime }}>{data.holder.slice(0, 1).toUpperCase()}</Text>
-            </View>
+            <AvatarPicker initial={data.holder.slice(0, 1).toUpperCase()} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: "800", color: colors.text }}>{data.holder}</Text>
+              <NameEditor name={data.holder} householdId={data.householdId} onSaved={reload} />
               <Text style={{ fontSize: 12, color: colors.muted }}>{[maskPhone(data.phone), `${data.household.rows.length} ${data.household.rows.length === 1 ? "person" : "people"} in your household`].filter(Boolean).join(" · ")}</Text>
               {data.planChip ? (
                 <View style={{ alignSelf: "flex-start", backgroundColor: colors.limeTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3, marginTop: 4 }}>
@@ -104,18 +107,19 @@ function Profile() {
           <Section title="BODY AND GOAL">
             <View style={{ flexDirection: "row", flexWrap: "wrap", paddingTop: 12 }}>
               {data.profile.body.filter((r) => r.label !== "Goal").map((r) => (
-                <View key={r.label} style={{ width: "50%", paddingBottom: 12 }}>
+                <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={`${r.label} ${r.value}. Edit`} onPress={() => router.push("/onboarding/1")} style={{ width: "50%", paddingBottom: 12 }}>
                   <Text style={{ fontSize: 11, color: colors.muted }}>{r.label}</Text>
                   <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{r.value}</Text>
-                </View>
+                </Pressable>
               ))}
             </View>
             {data.profile.body.filter((r) => r.label === "Goal").map((r) => (
-              <View key={r.label} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 12 }}>
+              <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={`${r.label} ${r.value}. Edit`} onPress={() => router.push("/onboarding/1")} style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 12 }}>
                 <Text style={{ fontSize: 11, color: colors.muted }}>{r.label}</Text>
                 <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{r.value}</Text>
                 {data.household.rows.find((r) => r.isAccountHolder)?.targets ? <Text style={{ fontSize: 12, color: colors.muted }}>{`Daily target ${data.household.rows.find((r) => r.isAccountHolder)!.targets!.kcal.toLocaleString("en-IN")} kcal · ${data.household.rows.find((r) => r.isAccountHolder)!.targets!.proteinG} g protein`}</Text> : null}
-              </View>
+                <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark, marginTop: 8 }}>Edit body and goal</Text>
+              </Pressable>
             ))}
           </Section>
           <Section title="FOOD AND HEALTH">

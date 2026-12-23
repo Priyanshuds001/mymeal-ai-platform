@@ -20,9 +20,26 @@ export function clock(time: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
-export const amount = (grams: number) => (grams >= 1000 ? `${Math.round(grams / 100) / 10} kg` : `${grams} g`);
+export const amount = (grams: number) => (grams >= 1000 ? `${Math.round(grams / 100) / 10} kg` : `${Math.round(grams)} g`);
 
 export const nextVisit = <T extends { status: string }>(visits: T[]) => visits.find((v) => v.status !== "served" && v.status !== "skipped");
+
+const SERVED = ["served", "confirmed_eaten", "partially_eaten", "unconfirmed"];
+
+export type VisitState = "open" | "served" | "skipped" | "time_over";
+
+/**
+ * Where a visit stands at `now`, in India's time. A visit whose time has ended without the meal being started is over. One the cook has
+ * started stays open, so that it can still be logged. Nothing is written: "time over" is only what the screen shows.
+ */
+export function visitState(visit: { status: string; visitEnd: string }, day: string, now: Date): VisitState {
+  if (SERVED.includes(visit.status)) return "served";
+  if (visit.status === "skipped") return "skipped";
+  if (visit.status === "preparing" || visit.status === "prepared") return "open";
+  const india = new Date(now.getTime() + 330 * 60_000).toISOString();
+  const ends = `${day}T${visit.visitEnd.slice(0, 5)}`;
+  return india.slice(0, 16) > ends ? "time_over" : "open";
+}
 
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -34,3 +51,11 @@ export function dayLabel(iso: string) {
 }
 
 export const title = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** The short tag both apps show for a home, as `mymeal.household_code` writes it. */
+export const homeTag = (householdId: string) => `H-${householdId.replace(/-/g, "").slice(0, 4).toUpperCase()}`;
+
+const HOME_COLORS = ["#2F6DB5", "#6B46C1", "#0F766E", "#A3365F", "#A35E00", "#3949AB"];
+
+/** A home keeps its colour on every screen, so that two homes are not mistaken for each other. White text reads on each. */
+export const homeColor = (code: string) => HOME_COLORS[[...code.replace(/^H-/, "")].reduce((sum, c) => sum + c.charCodeAt(0), 0) % HOME_COLORS.length];

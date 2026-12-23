@@ -1,5 +1,6 @@
 "use server";
 
+import { clientAddress } from "@/lib/auth/client-address";
 import { createClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -18,7 +19,7 @@ const AGAIN = "Something went wrong. Please try again.";
 
 export async function sendLink(_: LinkState, form: FormData): Promise<LinkState> {
   const h = await headers();
-  const network = h.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const network = clientAddress(h);
   const origin = process.env.SITE_URL?.replace(/\/$/, "") || h.get("origin") || "";
   try {
     const db = adminClient();
@@ -52,7 +53,7 @@ export async function sendLink(_: LinkState, form: FormData): Promise<LinkState>
 
 /** AC-ASI-15: email and password in place of the emailed link. The page then asks for the authenticator code. */
 export async function signInWithPassword(_: CodeState, form: FormData): Promise<CodeState> {
-  const network = (await headers()).get("x-nf-client-connection-ip") || "local";
+  const network = clientAddress(await headers());
   try {
     const admin = adminClient();
     const db = await userClient();

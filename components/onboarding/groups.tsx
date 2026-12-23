@@ -64,6 +64,13 @@ export function FastingFields({ values, errors, who = "you" }: FieldProps & { wh
       <TextField {...p} name="festivals" label="Which festivals (if on festivals)" hint="For example Ekadashi, Navratri. Separate with commas." optional />
       <ChoiceGroup
         {...p}
+        name="fastUntil"
+        kind="radio"
+        legend={who === "you" ? "How long you fast" : "How long they fast"}
+        options={[{ value: "all_day", label: "All day" }, { value: "night", label: "A normal meal at night" }]}
+      />
+      <ChoiceGroup
+        {...p}
         name="fastType"
         kind="radio"
         legend={who === "you" ? "What you eat that day" : "What they eat that day"}

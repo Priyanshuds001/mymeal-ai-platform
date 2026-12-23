@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Card, Message, Page } from "../components";
 import { Row, Small, Tags } from "../account-ui";
@@ -14,7 +13,6 @@ import { colors } from "../theme";
 /** Board 56, Profile. */
 export default function Profile() {
   const router = useRouter();
-  const [note, setNote] = useState<string | null>(null);
   const { data: me, error, loading } = useCook(readMe);
   const { data: pay } = useCook(readEarnings);
   const { data: files } = useCook(readFiles);
@@ -22,8 +20,8 @@ export default function Profile() {
   const thisMonth = pay?.amountPaise == null ? "–" : payAmount(pay.amountPaise);
   return (
     <Page>
-      <Header title="Profile" right={<Round icon="edit" label="Edit profile" onPress={() => setNote("Editing your profile is not switched on yet.")} />} />
-      <Message text={note ?? error ?? (loading ? "Loading your profile…" : null)} />
+      <Header title="Profile" right={<Round icon="edit" label="Edit profile" onPress={() => router.push("/edit-profile")} />} />
+      <Message text={error ?? (loading ? "Loading your profile…" : null)} />
       <Dark>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 22, fontWeight: "800", color: colors.ink }}>{me?.name.charAt(0) ?? ""}</Text></View>
@@ -38,16 +36,18 @@ export default function Profile() {
         </View>
       </Dark>
       <View style={{ flexDirection: "row", gap: 6 }}>
-        {[[String(me?.homesToday ?? "–"), "Homes today"], [String(me?.mealsThisWeek ?? "–"), "Meals this week"], [thisMonth, "This month"]].map(([n, what]) => (
-          <View key={what} style={{ flex: 1 }}>
+        {([[String(me?.homesToday ?? "–"), "Homes today", "/today"], [String(me?.mealsThisWeek ?? "–"), "Meals this week", "/schedule"], [thisMonth, "This month", "/earnings"]] as const).map(([n, what, to]) => (
+          <Pressable key={what} accessibilityRole="button" accessibilityLabel={`${what}: ${n}. Open`} onPress={() => router.push(to)} style={{ flex: 1 }}>
             <Card>
               <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{n}</Text>
               <Text style={{ fontSize: 11, color: colors.muted }}>{what}</Text>
             </Card>
-          </View>
+          </Pressable>
         ))}
       </View>
-      <Card><Small>Skills</Small><Tags items={[...(me?.cuisines ?? []), ...(me?.skills ?? []), ...(me?.languages ?? [])]} /></Card>
+      <Pressable accessibilityRole="button" accessibilityLabel="Edit your skills" onPress={() => router.push("/edit-profile")}>
+        <Card><Small>Skills</Small><Tags items={[...(me?.cuisines ?? []), ...(me?.skills ?? []), ...(me?.languages ?? [])]} /><Text style={{ fontSize: 12, fontWeight: "700", color: "#3F7A0A", marginTop: 8 }}>Edit profile</Text></Card>
+      </Pressable>
       <View style={{ marginTop: 12 }}><Small>Work</Small></View>
       <Card>
         <Row icon="calendar" title="Availability and leave" note={me ? `${availableDaysText(me.availableDays)} · ${me.leaveRequests} time-off request${me.leaveRequests === 1 ? "" : "s"}` : undefined} onPress={() => router.push("/availability")} />

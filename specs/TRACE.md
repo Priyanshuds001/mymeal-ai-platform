@@ -141,7 +141,7 @@ Not covered: the signed-in flow end to end (needs a test user and the service-ro
 |---|---|
 | AC-PLN-40 (a passed plan is saved in one call; a rejected plan leaves nothing) | `lib/plan-review/generation.test.ts` (10): one `save_generated_plan` call; rejected plan not saved and escalated to the validation log with no plan id; save failure reported and no log rows written; `db/tests/plan_adapter.test.sql` (all-or-nothing, service role only) |
 | AC-AI-24 (one generation per household and start date at a time) | `generation.test.ts` (second request while the first runs gets `already_running`; a plan already starting that day is returned, not remade) |
-| AC-PLN-14 (the first meals can still be changed) | `generation.test.ts` (start date is the day after tomorrow, India time) |
+| AC-PLN-14 (changed 23 Dec 2026 at the customer's request: a plan may start today; meals too close are left out, and meals past their 6 pm change time are cooked as planned) | `start-date.test.ts`, `generation.test.ts` (chosen dates, passed meals, confirmed weeks) |
 
 Last run: full suite 791 tests, `tsc` clean. The "Make my plan" button on `/plan` calls `generateMyPlan` (`lib/plan-review/generate-live.ts`), which is wiring and has no unit test of its own; it needs the service-role key and a signed-in user to run for real.
 Not covered: the engine is still the rule-based one (005b adds the language-model adapter); a rejected plan reaches staff only as a `validation_log` row (no review-queue table or screen yet: FR-ADM-18); the start date rule and in-process lock are single-server (the `findPlan` check is the cross-server guard, not a database constraint).
@@ -709,3 +709,27 @@ All database tests: 50 of 50 files.
 | AC-ASI-13 | `specs/features/028-admin-sign-in/first-super-admin.md` | by hand |
 
 AC-ASI-01, 07 and 10 are checked by hand.
+
+## Spec 029: re-check held meals
+
+| Criteria | Code | Test |
+|---|---|---|
+| AC-RCK-01, 06 | `apps/customer/src/home-data.ts`, `app/api/plan/recheck/route.ts`, `app/admin/(screens)/customer-actions.ts` | on screen |
+| AC-RCK-02..04, 11 | `lib/plan-review/recheck.ts`, `recheck-live.ts` | `lib/plan-review/recheck.test.ts` |
+| AC-RCK-05, 07, 10 | `db/migrations/0091_recheck_held_meals.sql` | `db/tests/recheck_held.test.sql` (8) |
+| AC-RCK-08 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/index.tsx` | on screen |
+| AC-RCK-09 | `db/migrations/0091_recheck_held_meals.sql`, `app/admin/(screens)/[screen]/page.tsx` | on screen |
+
+## Pre-launch audit, 23 December 2026
+
+| Fix | Code | Test |
+|---|---|---|
+| Kidney conditions get no raised protein target; portions keep each ingredient inside its limit | `lib/domain/targets.ts`, `safety.ts`, `lib/ai/generate-plan.ts`, `lib/plan-review/swap.ts`, `lib/admin/recommend.ts` | `targets.test.ts`, `safety.test.ts` |
+| Typed health text is not sent to the model (AC-MOD-03) | `lib/ai/model/request.ts` | `model.test.ts` |
+| A week can be filled for every diet with common allergies | `lib/ai/rule-based/dishes.ts` (needs a dietitian's review) | `coverage.test.ts` |
+| Rate limits keyed on the host's address; limits on cook sign-in, code checks and signed-in routes | `lib/auth/client-address.ts`, `token-customer.ts`, `app/api` | `client-address.test.ts` |
+| Ended cooks, home row, planner notes, cook profile insert, safety queue flooding | `db/migrations/0093_access_hardening.sql` | `db/tests/access_hardening.test.sql` |
+
+## Spec 030: AI dietitian
+
+`specs/features/030-ai-dietitian/spec.md`: draft, not built.

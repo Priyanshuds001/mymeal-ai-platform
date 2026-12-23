@@ -8,10 +8,11 @@ export type Pace = "gentle" | "steady" | "faster";
 export type WorkType = "desk" | "on_feet" | "shift" | "home" | "not_working";
 export type ExerciseTime = "none" | "morning" | "afternoon" | "evening";
 export type VisitWindow = "morning" | "afternoon" | "evening" | "any";
+/** `atNight`: the fast ends in the evening, so dinner that day is a normal meal; left out, the fast lasts all day. */
 export type FastingRule =
-  | { kind: "date"; onDate: string; type: FastingType; rockSalt?: boolean }
-  | { kind: "weekday"; weekday: number; type: FastingType; rockSalt?: boolean }
-  | { kind: "festival"; festival: string; type: FastingType; rockSalt?: boolean };
+  | { kind: "date"; onDate: string; type: FastingType; rockSalt?: boolean; atNight?: boolean }
+  | { kind: "weekday"; weekday: number; type: FastingType; rockSalt?: boolean; atNight?: boolean }
+  | { kind: "festival"; festival: string; type: FastingType; rockSalt?: boolean; atNight?: boolean };
 
 /** Everything the customer has told us about one person. Only the first four fields are always present. */
 export interface MemberAnswers {

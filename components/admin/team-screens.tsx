@@ -108,7 +108,7 @@ export function UnavailableScreen({ rows, tiles, preview }: { rows: OutLine[]; t
     <Page title="Unavailable items" sub="Tell customers by WhatsApp when something is not available and what to use instead.">
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {tiles.map((t) => (
-          <div key={t.label} style={{ ...card, flex: "1 1 160px", borderRadius: 18, padding: 16 }}>
+          <div key={t.label} style={{ ...card, flex: "1 1 136px", borderRadius: 18, padding: 16 }}>
             <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{t.label}</div>
             <div style={{ fontSize: 30, fontWeight: 800 }}>{t.value}</div>
             <div style={{ fontSize: 12, color: C.muted }}>{t.sub}</div>

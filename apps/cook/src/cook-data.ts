@@ -28,7 +28,7 @@ export type Visit = {
 };
 export type Job = {
   id: string; status: string; code: string; area: string | null; name: string | null; people: number; meals: string[]; start: string; end: string | null;
-  visitStart: string; visitEnd: string; diets: string[]; avoid: string[]; fasting: boolean;
+  visitStart: string; visitEnd: string; diets: string[]; avoid: string[]; fasting: boolean; dishes?: string[];
 };
 export type Me = {
   name: string; area: string | null; experienceYears: number | null; languages: string[]; skills: string[]; cuisines: string[];
@@ -36,7 +36,7 @@ export type Me = {
   availableDays: number[]; leaveRequests: number; rating: number | null; reviews: number;
 };
 export type ScheduleVisit = {
-  mealId: string | null; jobId: string | null; slot: string; visitStart: string; code: string; area: string | null; accepted: boolean; people: number; upvas: boolean;
+  mealId: string | null; jobId: string | null; slot: string; visitStart: string; code: string; area: string | null; accepted: boolean; people: number; upvas: boolean; home?: string | null; status?: string | null;
 };
 export type ScheduleDay = { day: string; leave: string | null; visits: ScheduleVisit[] };
 export type Ratings = {
@@ -113,6 +113,11 @@ export async function saveLog(clientId: string, meal: string, log: unknown) {
 export const serveMeal = (meal: string, note: string) => call("cook_serve_meal", { p_meal: meal, p_served: true, p_portions: true, p_kitchen: true, p_note: note || null });
 export const saveStockCheck = (meal: string, levels: { item: string; level: string }[]) => call<number>("cook_stock_check", { p_meal: meal, p_levels: levels });
 
+export type HomeStock = { id: string; name: string; bought: number | null; usedToday: number; left: number | null };
+export const confirmIngredients = (meal: string, items: string[]) => call<number>("cook_confirm_ingredients", { p_meal: meal, p_items: items });
+export const readHomeStock = (meal: string) => call<HomeStock[]>("cook_home_stock", { p_meal: meal });
+export const saveProfile = (p: { area: string; years: number; languages: string[]; cuisines: string[]; skills: string[] }) =>
+  call("update_my_cook_profile", { p_area: p.area, p_years: p.years, p_languages: p.languages, p_cuisines: p.cuisines, p_skills: p.skills });
 export const readSchedule = (from: string, to: string) => call<ScheduleDay[]>("cook_schedule", { p_from: from, p_to: to });
 export const readAvailability = () => call<string[]>("cook_availability");
 export const saveAvailability = (slots: string[]) => call<number>("set_cook_availability", { p_slots: slots });
@@ -133,6 +138,19 @@ export const addFile = (kind: CookFile["kind"], path: string, meal: string | nul
 export async function readNotices(): Promise<Done<Notice[]>> {
   const { data, error } = await supabase.from("notifications").select("id, message, created_at, read_at").order("created_at", { ascending: false }).limit(50);
   return error ? { ok: false, message: FAILED } : { ok: true, data: data as Notice[] };
+}
+export async function markRead(id: string): Promise<void> {
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
+}
+export interface ReadyHome {
+  code: string;
+  name: string | null;
+  sentAt: string;
+  items: { name: string; grams: number }[];
+}
+export async function readReadyItems(): Promise<Done<ReadyHome[]>> {
+  const { data, error } = await supabase.rpc("cook_ready_items");
+  return error ? { ok: false, message: FAILED } : { ok: true, data: (data ?? []) as ReadyHome[] };
 }
 export async function markAllRead(): Promise<Done> {
   const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);

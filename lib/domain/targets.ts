@@ -83,7 +83,9 @@ export function calculateTargets(p: Person): Targets {
   const flooredAtMinimum = kcal < floor;
   if (flooredAtMinimum) kcal = floor;
 
-  const proteinG = (p.activity === "sedentary" ? 1.2 : 1.6) * p.weightKg;
+  // a kidney condition gets no raised protein target: 0.8 g/kg until a dietitian sets one
+  const perKg = p.conditions.includes("kidney") ? 0.8 : p.activity === "sedentary" ? 1.2 : 1.6;
+  const proteinG = perKg * p.weightKg;
   const fatG = (kcal * 0.25) / 9;
   const carbsG = (kcal - proteinG * 4 - fatG * 9) / 4;
   return { kcal, proteinG, carbsG, fatG, medicalFlag: isMedicallyFlagged(p), flooredAtMinimum };

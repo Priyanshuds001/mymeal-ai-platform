@@ -6,7 +6,7 @@ import { onboardingFrom } from "../onboarding/context-from-client";
 import { adminClient } from "../supabase/admin";
 import { userClient } from "../supabase/server";
 import { plannerFor } from "./planner";
-import { createPlanGeneration, type GenerationOutcome } from "./generation";
+import { createPlanGeneration, type GenerationOutcome, type ServiceDates } from "./generation";
 import { createSupabasePlanStore, planDbFrom, type PlanClient } from "./supabase-port";
 
 const OPEN = ["validated", "pending_dietitian_review", "confirmed", "in_progress", "completed"];
@@ -17,7 +17,7 @@ const OPEN = ["validated", "pending_dietitian_review", "confirmed", "in_progress
  * The plan itself is written with the server key, because a customer may not write plans directly (migration 0016).
  * If the server key is not set up, nothing is written and the outcome is `save_failed`.
  */
-export async function generatePlanFor(client: PlanClient, userId: string): Promise<GenerationOutcome> {
+export async function generatePlanFor(client: PlanClient, userId: string, dates?: ServiceDates): Promise<GenerationOutcome> {
   const onboarding = await onboardingFrom(client);
   const user = planDbFrom(client);
 
@@ -44,6 +44,11 @@ export async function generatePlanFor(client: PlanClient, userId: string): Promi
       if (error) throw new Error("plan_unavailable");
       return (data ?? []).find((p) => OPEN.includes(p.status as string))?.id as string | null ?? null;
     },
+    confirmedWeeks: async (householdId) => {
+      const { data, error } = await user.select("meal_plans", { household_id: householdId, status: ["confirmed", "in_progress"] });
+      if (error) throw new Error("plan_unavailable");
+      return (data ?? []).map((p) => ({ planId: p.id as string, startDate: p.start_date as string, endDate: p.end_date as string }));
+    },
     savePlan: (payload) => adminStore.savePlan(payload),
     writeLog: async (rows) => {
       const { error } = await admin.insert("validation_log", rows.map((r) => ({ ...r })));
@@ -53,7 +58,7 @@ export async function generatePlanFor(client: PlanClient, userId: string): Promi
     plannerFor: (householdId, draft) => plannerFor({ apiKey: process.env.GROQ_API_KEY, user, admin, fallback: rules, ingredients: sampleIngredients }, householdId, draft),
     ingredients: sampleIngredients,
   });
-  return generation.run(onboarding.householdId);
+  return generation.run(onboarding.householdId, dates);
 }
 
 /** The web app's version: the person comes from the session cookie. */

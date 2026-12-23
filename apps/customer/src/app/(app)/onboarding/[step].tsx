@@ -3,13 +3,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 import { makePlanWords } from "@core/plan-review/error-words";
 import { buildHouseholdView, type MemberRow } from "@core/onboarding/household-view";
-import { makePlanOnServer } from "../../../api";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { stepSpec, withSexNote } from "@core/onboarding/form-spec";
 import { loadStep, runStep, type StepNumber } from "@core/onboarding/step-flow";
 import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
 import { FieldList } from "../../../fields";
+import { recheckOnServer } from "../../../api";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { colors, ui } from "../../../theme";
@@ -103,13 +103,10 @@ function OnboardingStep() {
       const ctx = await onboardingFrom(supabase);
       const r = await runStep(ctx, step, values);
       if (r.ok) {
+        void recheckOnServer();
         if (r.next !== "done") router.replace(`/onboarding/${r.next}`);
         else if (then) router.push(then as never);
-        else {
-          const made = await makePlanOnServer();
-          if (made.status === "saved" || made.status === "exists") router.replace("/plan");
-          else setErrors({ form: `Your answers are saved. ${made.status === "rejected" ? made.message ?? makePlanWords("save_failed") : made.status === "sign_in" || made.status === "forbidden" ? "Please sign in again." : makePlanWords(made.status)}` });
-        }
+        else router.replace("/start-date");
         setBusy(false);
         return;
       }

@@ -39,6 +39,8 @@ export interface AdminHome {
   /** Allergy names only, never severity or conditions. */
   avoid: string[];
   startDate: string | null;
+  /** The last day the customer asked for; absent or null when there is none. */
+  endDate?: string | null;
   planKind: string | null;
 }
 

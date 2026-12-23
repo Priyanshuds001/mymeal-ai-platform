@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import { groupNotices, routeFor, timeLabel, type NoticeKind, type NoticeRow } from "@core/account/notifications";
+import { groupNotices, noticeRoute, timeLabel, type NoticeKind, type NoticeRow } from "@core/account/notifications";
 import { Loading, Notice, Screen } from "../../components";
 import { Icon, type IconName } from "../../icons";
 import { supabase } from "../../supabase";
@@ -9,9 +9,6 @@ import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
 import { Text } from "../../ui";
 import { fresh } from "../../fresh";
-
-/** The screens a notice may open that exist today (AC-ACC-13). Others stay unlinked until they are built. */
-const BUILT: ReadonlySet<string> = new Set(["my_plan", "today", "plan"]);
 
 const KIND: Record<NoticeKind, { icon: IconName; bg: string; fg: string }> = {
   cook: { icon: "users", bg: colors.limeTint, fg: colors.limeDark },
@@ -37,7 +34,7 @@ function split(message: string): { title: string; detail: string } {
 
 function Notifications() {
   const router = useRouter();
-  const { data, error, loading, reload } = useLoad(loadNotices);
+  const { data, error, loading, reload } = useLoad(loadNotices, "notices");
   const [problem, setProblem] = useState<string | null>(null);
   const now = new Date();
   const unread = data?.filter((n) => n.read_at === null).length ?? 0;
@@ -63,7 +60,7 @@ function Notifications() {
         setProblem("We could not mark that as read. Please try again.");
       }
     }
-    const to = routeFor(n.target, BUILT);
+    const to = noticeRoute(n);
     if (to) router.push(to as never);
     else await reload();
   }

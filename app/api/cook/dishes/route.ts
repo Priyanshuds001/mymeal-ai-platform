@@ -38,17 +38,17 @@ function livePort(cook: ReturnType<typeof tokenClient>, cookId: string): DishPor
       const v = data as { householdId: string; day: string; slot: CookVisitFacts["slot"]; recipe: { name: string } | null };
       return { householdId: v.householdId, day: v.day, slot: v.slot, planned: v.recipe?.name ?? null };
     },
-    async eaters(householdId, day) {
+    async eaters(householdId, day, slot) {
       const profiles = await read<Parameters<typeof eatersFrom>[1]>(
         db.from("health_profiles").select("id, name, diet, conditions, unmapped_conditions, medicines, dislikes, pregnant, breastfeeding").eq("household_id", householdId),
       );
       const ids = profiles.map((p) => p.id);
       const [allergies, fasts, consent] = await Promise.all([
         read<Parameters<typeof eatersFrom>[2]>(db.from("allergies").select("profile_id, allergen, confirmed").in("profile_id", ids)),
-        read<Parameters<typeof eatersFrom>[3]>(db.from("fasting_days").select("profile_id, kind, on_date, weekday, fasting_type, status").in("profile_id", ids)),
+        read<Parameters<typeof eatersFrom>[3]>(db.from("fasting_days").select("profile_id, kind, on_date, weekday, fasting_type, status, ends_at_night").in("profile_id", ids)),
         read<Parameters<typeof eatersFrom>[4]>(db.from("consent_records").select("profile_id, action, seq").in("profile_id", ids)),
       ]);
-      return eatersFrom(day, profiles, allergies, fasts, consent);
+      return eatersFrom(day, profiles, allergies, fasts, consent, slot);
     },
     async store(mealId, dishes, rows) {
       if (!dishes.length) return;

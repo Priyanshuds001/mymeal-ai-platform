@@ -10,9 +10,11 @@ import { supabase } from "./supabase";
  * the server for them (see api.ts); the context here refuses to write any.
  */
 export async function loadPlan(which: "latest" | "current" = "latest", planId?: string) {
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error("signed_out");
-  const ctx = await planContextFrom({ db: planDbFrom(supabase), userId: data.user.id, offerSwaps: async () => ({ ok: false, error: "save_failed" }), which, planId });
+  // the stored session: asking the server who this is would add a round trip, and the database checks the token on every query anyway
+  const { data } = await supabase.auth.getSession();
+  const user = data.session?.user;
+  if (!user) throw new Error("signed_out");
+  const ctx = await planContextFrom({ db: planDbFrom(supabase), userId: user.id, offerSwaps: async () => ({ ok: false, error: "save_failed" }), which, planId });
   const view = ctx.loaded ? buildWeekView(ctx.loaded.plan, { now: ctx.now(), hasConsent: ctx.loaded.hasConsent }) : null;
   return { ctx, view };
 }

@@ -28,6 +28,7 @@ const WORDS: Record<string, string> = {
 };
 
 const MAKE: Record<string, string> = {
+  bad_dates: "Please choose a start date in the next 30 days, and a last date that is not before it.",
   switched_off: "Making new weekly plans is paused by our team just now. Please try again later.",
   needs_input: "We need a few more details about your household first. Please finish your household steps.",
   already_running: "Your plan is already being made. Please check again in a minute.",

@@ -7,7 +7,7 @@ import { sampleIngredients } from "../domain/sample-ingredients";
 import type { HouseholdDraft } from "../ai/types";
 import { createPlanGeneration, type GenerationDeps, type LogRow } from "./generation";
 
-const NOW = new Date("2026-12-19T10:00:00Z"); // 15:30 in India on the 19th; the plan starts on the 21st
+const NOW = new Date("2026-12-19T10:00:00Z"); // 15:30 in India on the 19th: dinner that day can still be cooked
 
 function setup(over: Partial<GenerationDeps> = {}, draft: HouseholdDraft | null = household({ id: "h-1", members: [member({ id: "p-1" })] })) {
   const saved: Record<string, unknown>[] = [];
@@ -30,14 +30,47 @@ const nutty = () => household({ id: "h-1", members: [member({ id: "p-1", allergi
 const oneBadDay = () => wrapEngine(new RuleBasedEngine(), (raw, _r, call) => (call === 1 ? addPeanut(raw, (m) => m.day === 2) : raw));
 
 describe("generation (AC-PLN-40, AC-AI-24)", () => {
-  it("plans the week that starts the day after tomorrow, India time, and saves it once", async () => {
+  it("plans the week that starts today when dinner can still be cooked, and saves it once", async () => {
     const { gen, saved, asked } = setup();
     const r = await gen.run("h-1");
     expect(r).toMatchObject({ status: "saved", planId: "db-plan-1", planStatus: "validated" });
-    expect(asked).toEqual(["h-1@2026-12-21"]);
+    expect(asked).toEqual(["h-1@2026-12-19"]);
     expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ household_id: "h-1", start_date: "2026-12-21", status: "validated" });
+    expect(saved[0]).toMatchObject({ household_id: "h-1", start_date: "2026-12-19", status: "validated" });
     expect((saved[0].meals as unknown[]).length).toBeGreaterThan(0);
+  });
+
+  it("leaves out today's meals that are already too close", async () => {
+    const { gen, saved } = setup();
+    await gen.run("h-1");
+    const today = (saved[0].meals as { slot_date: string; slot: string }[]).filter((m) => m.slot_date === "2026-12-19");
+    expect(today.map((m) => m.slot)).toEqual(["dinner"]);
+  });
+
+  it("starts on the day the customer chose and stops at their last date", async () => {
+    const { gen, saved } = setup();
+    await gen.run("h-1", { from: "2026-12-24", until: "2026-12-26" });
+    expect(saved[0]).toMatchObject({ start_date: "2026-12-24", end_date: "2026-12-26" });
+  });
+
+  it("refuses a date in the past or a last date before the start", async () => {
+    const { gen, saved } = setup();
+    expect(await gen.run("h-1", { from: "2026-12-18" })).toEqual({ status: "bad_dates" });
+    expect(await gen.run("h-1", { from: "2026-12-24", until: "2026-12-23" })).toEqual({ status: "bad_dates" });
+    expect(saved).toEqual([]);
+  });
+
+  it("starts after a week the customer already confirmed", async () => {
+    const week = (startDate: string, endDate: string) => ({ planId: startDate, startDate, endDate });
+    const { gen, saved } = setup({ confirmedWeeks: async () => [week("2026-12-18", "2026-12-22"), week("2026-12-21", "2026-12-25")] });
+    await gen.run("h-1", { from: "2026-12-20" });
+    expect(saved[0]).toMatchObject({ start_date: "2026-12-26" }); // both confirmed weeks are passed over
+  });
+
+  it("stops where a later confirmed week begins", async () => {
+    const { gen, saved } = setup({ confirmedWeeks: async () => [{ planId: "later", startDate: "2026-12-23", endDate: "2026-12-29" }] });
+    await gen.run("h-1", { from: "2026-12-20" });
+    expect(saved[0]).toMatchObject({ start_date: "2026-12-20", end_date: "2026-12-22" });
   });
 
   it("a plan that needs a dietitian is saved as waiting and flagged medical", async () => {
@@ -52,7 +85,7 @@ describe("generation (AC-PLN-40, AC-AI-24)", () => {
     const { gen, saved, asked } = setup({ findPlan: async () => "existing-plan" });
     expect(await gen.run("h-1")).toEqual({ status: "exists", planId: "existing-plan" });
     expect(saved).toEqual([]);
-    expect(asked).toEqual([]);
+    expect(asked).toEqual(["h-1@2026-12-19"]); // the answers say which day can still be cooked, so they are read first
   });
 
   it("asks for more details instead of guessing, and saves nothing", async () => {

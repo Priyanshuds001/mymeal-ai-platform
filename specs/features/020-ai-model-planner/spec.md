@@ -28,7 +28,8 @@ applies to it unchanged. A human dietitian still approves every flagged plan.
 - AC-MOD-01 A request holds no name, phone, email, address, household code or database id. People are "person 1", "person 2".
 - AC-MOD-02 It holds only what planning needs: age, sex, targets, diet, allergies, conditions, pregnancy or breastfeeding, fasting,
   dislikes, cuisine, spice, oil, budget, stove. No weight history, no chat text, no medicine names (019).
-- AC-MOD-03 Text the customer typed (a condition, a dislike) is passed as data in a marked field and is never treated as an instruction.
+- AC-MOD-03 Text the customer typed is never sent. The model is told only that there is an unlisted condition (changed 23 December 2026:
+  typed text can hold a name, a number or a medicine).
 - AC-MOD-04 No request is made for a person whose latest consent does not cover AI processing by an outside provider. The consent
   wording names this and gets a new version. Until then that household is planned by the rule-based engine.
 

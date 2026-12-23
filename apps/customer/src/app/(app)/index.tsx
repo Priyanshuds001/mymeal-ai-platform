@@ -1,11 +1,13 @@
-import { useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { useFocusEffect, useRouter } from "expo-router";
-import { homeHeadline, ringFraction, slotTime } from "@core/consumption/home";
+import { useRouter } from "expo-router";
+import { homeHeadline, mealTimeOver, ringFraction, slotTime } from "@core/consumption/home";
+import { homeColor, homeTag } from "@core/cook/visit";
 import { remainingLine } from "@core/consumption/intake";
 import { Button, Chip, Loading, Notice, card } from "../../components";
 import { Icon } from "../../icons";
+import { AvatarIcon } from "../../avatar";
 import { loadHome } from "../../home-data";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
@@ -18,6 +20,7 @@ const RED = "#E0382F";
 const SOFT = "#9399AE";
 const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+const EATEN = ["served", "confirmed_eaten", "partially_eaten", "unconfirmed"];
 
 /** The big open ring: 270 degrees, from the bottom left round to the bottom right, filled as far as `fraction`. */
 function Arc({ fraction }: { fraction: number }) {
@@ -61,26 +64,33 @@ function nextVisit(visits: string | null, now: Date): string | null {
   return times.find((t) => mins(t) >= nowMin) ?? times[0] ?? null;
 }
 
-/** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Grocery chips, and the Fasting strip. */
+/** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Pantry chips, and the Fasting strip. */
 function Home() {
   const router = useRouter();
-  const { data, error, loading, reload } = useLoad(loadHome);
+  const { data, error, loading, reload } = useLoad(loadHome, "home");
   const [keeping, setKeeping] = useState(false);
   const [keepError, setKeepError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  const [mealNote, setMealNote] = useState<string | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const day = data?.day;
   const person = day?.people.find((p) => p.personId === who) ?? day?.people[0] ?? null;
   const loaded = day?.base.ctx.loaded ?? null;
-  const next = day?.meals.find((m) => !m.card.skipped && m.status !== "served" && m.status !== "confirmed_eaten" && m.status !== "partially_eaten" && m.status !== "unconfirmed") ?? null;
+  // the next meal is by the clock: skipped, eaten and past ones are passed over
+  const next = day?.meals.find((m) => !m.card.skipped && !mealTimeOver(m.card.slot, now) && !EATEN.includes(m.status)) ?? null;
   const head = homeHeadline(person?.intake.eaten ?? 0);
   const left = person ? remainingLine(person.goalKcal, person.intake.kcal) : null;
   const nextEater = next?.eaters.find((e) => e.personId === person?.personId) ?? next?.eaters[0];
   const nextId = next && loaded ? loaded.mealIds[next.card.key] : undefined;
   const kept = !!nextId && !!data?.accepted.has(nextId);
   async function accept() {
-    if (!nextId || kept || keeping) return;
+    if (!nextId || keeping) return;
+    setMealNote(null);
     setKeeping(true);
     setKeepError(null);
     const r = await supabase.rpc("accept_meal", { p_meal: nextId });
@@ -89,6 +99,9 @@ function Home() {
     setKeeping(false);
   }
   const firstName = data?.cook?.name.split(" ")[0] ?? null;
+  // "Me" is the placeholder a new home starts with, so it is not used as a name
+  const myName = data?.myName?.trim().split(" ")[0];
+  const greeting = myName && myName.toLowerCase() !== "me" ? `Hey, ${myName}` : "Hey there";
   const visit = data?.cook && day ? nextVisit(data.cook.visits, day.base.ctx.now()) : null;
 
   return (
@@ -96,9 +109,9 @@ function Home() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.border, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="user" size={20} />
+          <AvatarIcon size={44} />
         </Pressable>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>Hey there</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>{greeting}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => router.push("/notifications")}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
           <Icon name="bell" size={20} />
@@ -149,6 +162,12 @@ function Home() {
         </View>
       ) : null}
 
+      {day && day.meals.length > 0 && !next ? (
+        <View style={[card, { marginTop: 12, borderRadius: 24, padding: 14 }]}>
+          <Text style={{ fontSize: 13, color: colors.muted }}>No more meals today.</Text>
+        </View>
+      ) : null}
+
       {next ? (
         <View style={[card, { marginTop: 12, borderRadius: 24, padding: 14 }]}>
           <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
@@ -156,25 +175,59 @@ function Home() {
               <Icon name="leaf" size={24} color={colors.lime} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 11, fontWeight: "800", color: colors.limeDark, letterSpacing: 0.4 }}>NEXT MEAL · {(SLOT[next.card.slot] ?? next.card.slot).toUpperCase()}, {slotTime(next.card.slot).toUpperCase()}</Text>
+              <Text style={{ fontSize: 11, fontWeight: "800", color: colors.limeDark, letterSpacing: 0.4 }}>NEXT MEAL · {(SLOT[next.card.slot] ?? next.card.slot).toUpperCase()}, {slotTime(next.card.slot).toUpperCase()}{day?.base.ctx.householdId ? <Text style={{ color: homeColor(homeTag(day.base.ctx.householdId)) }}> · {homeTag(day.base.ctx.householdId)}</Text> : null}</Text>
               <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginTop: 2 }}>{next.card.name}</Text>
               {nextEater?.planned ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 1 }}>{KCAL.format(nextEater.planned.kcal)} kcal · {Math.round(nextEater.planned.proteinG)} g protein</Text> : null}
             </View>
           </View>
+          {next.card.held ? (
+            // AC-RCK-08: not shown as kept, and said plainly that it will not be cooked yet
+            <View style={{ marginTop: 12 }}>
+              <Text accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "700", color: "#7A5200" }}>Waiting for a safety check. It will not be cooked yet.</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={next.card.canChange ? `Change ${next.card.name}` : "Contact support"}
+                onPress={() => (next.card.canChange ? router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } }) : router.push("/help"))}
+                style={{ marginTop: 10, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{next.card.canChange ? "Change" : "Contact support"}</Text>
+              </Pressable>
+            </View>
+          ) : (<>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={kept ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: kept }}
+            <Pressable accessibilityRole="button" accessibilityLabel={kept ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: kept, disabled: kept }} disabled={kept}
               onPress={() => void accept()}
               style={{ flex: 1.1, height: 44, borderRadius: 22, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
               {kept ? <Icon name="check" size={16} color="#fff" /> : null}
               <Text style={{ fontSize: 14, fontWeight: "800", color: "#fff" }}>{kept ? "Kept" : "Accept"}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Change ${next.card.name}`} accessibilityState={{ disabled: !next.card.canChange }} disabled={!next.card.canChange}
-              onPress={() => router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } })}
+            <Pressable accessibilityRole="button" accessibilityLabel={`Change ${next.card.name}`} 
+              onPress={() => (next.card.canChange ? router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } }) : setMealNote(next.card.lockedReason ?? "This meal can no longer be changed."))}
               style={{ flex: 1, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", opacity: next.card.canChange ? 1 : 0.4 }}>
               <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Change</Text>
             </Pressable>
           </View>
-          {!next.card.canChange && next.card.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{next.card.lockedReason}</Text> : null}
+          {mealNote ? <Text accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "700", color: colors.text, marginTop: 8 }}>{mealNote}</Text>
+            : !next.card.canChange && next.card.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{next.card.lockedReason}</Text> : null}
+          </>)}
+        </View>
+      ) : null}
+
+      {day && day.meals.length > 0 ? (
+        <View style={[card, { marginTop: 12, borderRadius: 24, padding: 14 }]}>
+          <Text accessibilityRole="header" style={{ fontSize: 11, fontWeight: "800", color: colors.muted, letterSpacing: 0.4 }}>TODAY'S MEAL TIMES</Text>
+          {Object.entries(SLOT).map(([slot, label]) => {
+            const meal = day.meals.find((m) => m.card.slot === slot);
+            const state = !meal ? "" : meal.card.skipped ? "Skipped" : EATEN.includes(meal.status) ? "Done" : meal.card.held ? "On hold" : meal === next ? "Next" : mealTimeOver(slot, now) ? "Time over" : "Later";
+            return (
+              <View key={slot} accessible accessibilityLabel={`${label}, ${slotTime(slot)}, ${meal ? `${meal.card.name}, ${state}` : "not planned today"}`}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, opacity: !meal || state === "Skipped" || state === "Time over" ? 0.5 : 1 }}>
+                <Text style={{ width: 62, fontSize: 12, fontWeight: "800", color: colors.text }}>{slotTime(slot)}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{label}</Text>
+                  <Text style={{ fontSize: 12, color: colors.muted }}>{meal ? meal.card.name : "Not planned today"}</Text>
+                </View>
+                <Text style={{ fontSize: 11, fontWeight: "800", color: state === "Next" ? colors.limeDark : colors.muted }}>{state}</Text>
+              </View>
+            );
+          })}
         </View>
       ) : null}
 
@@ -190,14 +243,14 @@ function Home() {
               <Text style={{ fontSize: 11, color: "#C9CCDA" }}>{data.cook ? "Assigned by our team" : data.cookUnknown ? "Open to see" : "We are choosing one"}</Text>
             </View>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Grocery list. ${data.groceryLine ?? "Open the list"}`} onPress={() => router.push("/groceries" as never)}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Pantry. ${data.pantryLine ?? "Open the pantry"}`} onPress={() => router.push("/pantry" as never)}
             style={{ flex: 1, minHeight: 62, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
               <Icon name="bag" size={18} color={colors.limeDark} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, fontWeight: "800", color: colors.text }}>Grocery list</Text>
-              <Text style={{ fontSize: 11, color: colors.muted }}>{data.groceryLine ?? "Open the list"}</Text>
+              <Text style={{ fontSize: 13, fontWeight: "800", color: colors.text }}>Pantry</Text>
+              <Text style={{ fontSize: 11, color: colors.muted }}>{data.pantryLine ?? "Open the pantry"}</Text>
             </View>
           </Pressable>
         </View>

@@ -87,8 +87,9 @@ export const Chips = ({ items, chosen, onPress }: { items: string[]; chosen: str
   </View>
 );
 
-export function Card({ children }: { children: ReactNode }) {
-  return <View style={{ backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 14, marginTop: 10 }}>{children}</View>;
+/** `accent` marks whose home a card is about. */
+export function Card({ children, accent }: { children: ReactNode; accent?: string }) {
+  return <View style={{ backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 14, marginTop: 10, ...(accent ? { borderLeftWidth: 6, borderLeftColor: accent } : null) }}>{children}</View>;
 }
 
 export function Stepper({ title, note, value, min, max, onChange }: { title: string; note: string; value: number; min: number; max: number; onChange: (v: number) => void }) {

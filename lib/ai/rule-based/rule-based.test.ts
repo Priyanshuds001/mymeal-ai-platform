@@ -86,7 +86,8 @@ describe("rule-based engine", () => {
   });
 
   it("returns nothing for a slot it cannot fill safely instead of an unsafe dish", async () => {
-    const eater = { ...asha(), diet: "vegan" as const, allergies: ["gluten", "peanut", "soy", "tree_nut", "sesame", "mustard"].map((allergen) => ({ allergen, severity: "severe" as const })) };
+    // an allergy nobody has matched to an ingredient yet leaves no dish that is known to be safe
+    const eater = { ...asha(), unmappedAllergies: ["something unmatched"] };
     const r = parsePlanOutput(await engine.generatePlan(week([eater])));
     if (!r.ok) throw new Error(r.error);
     for (const m of r.plan.meals) expect(validateMeal({ lines: m.lines, eaters: [eater], ingredients: db }).ok).toBe(true);

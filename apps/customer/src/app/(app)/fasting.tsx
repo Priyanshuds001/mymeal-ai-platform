@@ -9,6 +9,7 @@ import { fastingSummary, nextFastDate, upcomingFastDates } from "@core/account/f
 import { Calendar } from "../../calendar";
 import { Button, Chip, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
+import { recheckOnServer } from "../../api";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
 import { colors } from "../../theme";
@@ -37,14 +38,14 @@ async function loadWho() {
 }
 
 /** What one person's rules say, in a line, for the "Fasting days in your household" list. */
-function lineFor(rules: { kind: string; weekday?: number; festival?: string; onDate?: string; type: string }[]): string {
+function lineFor(rules: { kind: string; weekday?: number; festival?: string; onDate?: string; type: string; atNight?: boolean }[]): string {
   const days = rules.filter((r) => r.kind === "weekday").map((r) => r.weekday ?? 0);
   const fests = rules.filter((r) => r.kind === "festival").map((r) => r.festival ?? "");
   if (!rules.length) return "Does not fast";
   const food = rules[0].type === "upvas_food" ? "upvas food only" : "fruits and milk only";
   const dates = rules.filter((r) => r.kind === "date").map((r) => NEXT_FAST.format(new Date(`${r.onDate}T00:00:00Z`)));
   const when = days.length ? fastingSummary("weekly", days) : fests.length ? `On ${fests.join(", ")}` : `On ${dates.join(", ")}`;
-  return `${when} · ${food}`;
+  return `${when} · ${food}${rules[0].atNight ? " · normal meal at night" : ""}`;
 }
 
 /**
@@ -97,7 +98,7 @@ function Fasting() {
     try {
       const ctx = await onboardingFrom(supabase);
       const r = current.holder ? await runStep(ctx, 2, values) : await runPerson(ctx, current.id, values);
-      if (r.ok) { setSaved(true); void reload(); } else setErrors(r.errors);
+      if (r.ok) { setSaved(true); void recheckOnServer(); void reload(); } else setErrors(r.errors);
     } catch {
       setErrors({ form: "We could not save that. Nothing was changed. Please try again." });
     }
@@ -183,7 +184,16 @@ function Fasting() {
                     </>
                   )}
 
-                  {label(`WHAT ${name.toUpperCase()} EATS`)}
+                  {label(`HOW LONG DOES ${name.toUpperCase()} FAST`)}
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                    <Chip label="All day" on={first("fastUntil") !== "night"} onPress={() => set("fastUntil", ["all_day"])} />
+                    <Chip label="A normal meal at night" on={first("fastUntil") === "night"} onPress={() => set("fastUntil", ["night"])} />
+                  </View>
+                  <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>
+                    {first("fastUntil") === "night" ? "Dinner is a usual meal. Meals earlier in the day are fasting food." : "Every meal that day is fasting food."}
+                  </Text>
+
+                  {label(`WHAT ${name.toUpperCase()} EATS WHILE FASTING`)}
                   {FOODS.map((f) => (
                     <View key={f.value} style={{ marginBottom: 8 }}>
                       <Chip label={f.label} on={first("fastType") === f.value} onPress={() => set("fastType", [f.value])} accessibilityLabel={`${f.label}. ${f.hint}`} />

@@ -60,3 +60,21 @@ export function timeLabel(iso: string, now: Date): string {
   const recent = d === dayOf(now) || d === dayBefore(dayOf(now));
   return recent ? CLOCK.format(when).replace(/\s?([AP])M$/i, (_, c: string) => ` ${c.toLowerCase()}m`) : WEEKDAY.format(when);
 }
+
+/** Words in the database's fixed sentences, most specific first, for notices saved without a target. */
+const BY_WORDS: [RegExp, string][] = [
+  [/grocer/i, "/groceries"],
+  [/complaint/i, "/help"],
+  [/payment|subscription|trial|refund|invoice/i, "/subscription"],
+  [/fasting/i, "/fasting"],
+  [/paus|resum/i, "/pause"],
+  [/cook|visit/i, "/my-plan"],
+  [/meal/i, "/today"],
+  [/plan|week/i, "/plan"],
+];
+
+/** Where tapping a notice goes: its target when it has one, else what its sentence is about. */
+export function noticeRoute(n: Pick<NoticeRow, "target" | "message">): string | null {
+  if (n.target && Object.prototype.hasOwnProperty.call(TARGET_ROUTES, n.target)) return TARGET_ROUTES[n.target];
+  return BY_WORDS.find(([words]) => words.test(n.message))?.[1] ?? null;
+}

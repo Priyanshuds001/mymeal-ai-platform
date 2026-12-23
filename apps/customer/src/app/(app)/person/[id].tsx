@@ -6,6 +6,7 @@ import { loadPerson, partOfErrors, runPerson } from "@core/onboarding/person-flo
 import type { Values } from "@core/onboarding/values";
 import { Button, Loading, Notice, Screen } from "../../../components";
 import { FieldList } from "../../../fields";
+import { recheckOnServer } from "../../../api";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
 import { fresh } from "../../../fresh";
@@ -62,6 +63,7 @@ function PersonScreen() {
       // a new context for each press: one context makes one save
       const r = await runPerson(await onboardingFrom(supabase), memberId, values);
       if (r.ok) {
+        void recheckOnServer();
         router.replace("/household");
         return;
       }
@@ -78,7 +80,8 @@ function PersonScreen() {
       title={part === 1 && memberId ? "Edit person" : spec.title}
       subtitle={part === 2 && name ? `For ${name}.` : spec.subtitle}
       progress={{ step: part, of: 2 }}
-      back={part === 2 ? { href: `/person/${memberId ?? "new"}`, label: "the first step" } : back}
+      back={back}
+      onBack={part === 2 ? () => setPart(1) : undefined}
     >
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
       <FieldList fields={withSexNote(fields, values.sex?.[0])} values={values} errors={errors} onChange={set} />

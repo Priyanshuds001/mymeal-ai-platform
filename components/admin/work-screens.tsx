@@ -90,7 +90,7 @@ export function PayoutsScreen({ week, title, previous, next, rate, firstRate, ro
     <Page title="Cook payouts" sub="Review and approve what each cook is paid this week.">
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {tiles.map((t) => (
-          <div key={t.label} style={{ ...card, flex: "1 1 160px", borderRadius: 18, padding: 16 }}>
+          <div key={t.label} style={{ ...card, flex: "1 1 136px", borderRadius: 18, padding: 16 }}>
             <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{t.label}</div>
             <div style={{ fontSize: t.label === "Week" ? 24 : 30, fontWeight: 800 }}>{t.value}</div>
             <div style={{ fontSize: 12, color: C.muted }}>{t.sub}</div>

@@ -1,3 +1,4 @@
+import { clientAddress } from "@/lib/auth/client-address";
 import { handleFamily } from "@/lib/family/api";
 import { createLimiter } from "@/lib/family/rate-limit";
 import { adminClient } from "@/lib/supabase/admin";
@@ -17,8 +18,7 @@ const HEADERS = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" 
 
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
-  // the first address in the forwarded list is the caller's as seen by the host's proxy; a host without a proxy sends none
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim().slice(0, 64) || "unknown";
+  const ip = clientAddress(request.headers);
   const r = await handleFamily(
     {
       limiter,

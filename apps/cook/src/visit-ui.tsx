@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import Svg, { Circle } from "react-native-svg";
 import { BackButton, Card } from "./components";
 import { Icon, type IconName } from "./icons";
+import { MealArt } from "./meal-art";
 import { Text } from "./ui";
 import { colors } from "./theme";
 
@@ -39,17 +39,8 @@ export function Pill({ text, tone }: { text: string; tone: "green" | "amber" | "
   return <View style={{ backgroundColor: bg, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 }}><Text style={{ fontSize: 11, fontWeight: "700", color: fg }}>{text}</Text></View>;
 }
 
-export function Plate({ size = 48 }: { size?: number }) {
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={size} height={size} viewBox="0 0 48 48">
-        <Circle cx="24" cy="24" r="22" fill="#fff" stroke={colors.border} strokeWidth="1.5" />
-        <Circle cx="20" cy="27" r="11" fill="#F0A24A" />
-        <Circle cx="30" cy="17" r="8" fill="#E8C98E" />
-        <Circle cx="31" cy="31" r="5" fill="#5FA21A" />
-      </Svg>
-    </View>
-  );
+export function Plate({ size = 48, dish }: { size?: number; dish?: string }) {
+  return <MealArt size={size} dish={dish} />;
 }
 
 export function Tick({ on, label, note, warning, right, strike, onPress }: { on: boolean; label: string; note?: string; warning?: boolean; right?: string; strike?: boolean; onPress: () => void }) {
@@ -98,7 +89,7 @@ export function LinkCard({ title, note, pill, tone = "amber", onPress }: { title
 
 const TABS = [["home", "Today", "/today"], ["bag", "Jobs", "/jobs"], ["calendar", "Schedule", "/schedule"], ["card", "Earnings", "/earnings"], ["user", "Profile", "/profile"]] as const;
 
-export function TabBar({ active }: { active: (typeof TABS)[number][1] }) {
+export function TabBar({ active, newJobs = 0 }: { active: (typeof TABS)[number][1]; newJobs?: number }) {
   const router = useRouter();
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: colors.card, borderRadius: 32, borderWidth: 1, borderColor: colors.border, height: 68, alignItems: "center" }}>
@@ -108,7 +99,7 @@ export function TabBar({ active }: { active: (typeof TABS)[number][1] }) {
           <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={() => (name === "Profile" ? router.push(path) : router.replace(path))}
             style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", gap: 3 }}>
             <Icon name={icon} size={22} color={on ? colors.ink : "#8A90A6"} />
-            {name === "Jobs" && !on ? <View style={{ position: "absolute", top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: "#E5392F" }} /> : null}
+            {name === "Jobs" && newJobs && !on ? <View style={{ position: "absolute", top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: "#E5392F" }} /> : null}
             {on ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: colors.ink }} /> : null}
           </Pressable>
         );

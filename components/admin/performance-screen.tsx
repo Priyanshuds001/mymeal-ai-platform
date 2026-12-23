@@ -14,7 +14,7 @@ export function PerformanceScreen({ tiles, rows, attention, send }: {
     <Page title="Cook performance" sub="Who is doing well, who needs help, and who needs action.">
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {tiles.map((t) => (
-          <div key={t.label} style={{ ...card, flex: "1 1 160px", borderRadius: 18, padding: 16 }}>
+          <div key={t.label} style={{ ...card, flex: "1 1 136px", borderRadius: 18, padding: 16 }}>
             <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{t.label}</div>
             <div style={{ fontSize: 30, fontWeight: 800 }}>{t.value}</div>
             <div style={{ fontSize: 12, color: C.muted }}>{t.sub}</div>
