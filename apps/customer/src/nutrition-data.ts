@@ -30,7 +30,9 @@ export async function loadNutrition() {
   if (!loaded || !householdId) return { people: [] as NutritionPerson[], logs: [] as LogRow[], today };
 
   const dates = weekDates(today, HISTORY_DAYS);
-  const plans = await supabase.from("meal_plans").select("id").eq("household_id", householdId);
+  const plans = await supabase.from("meal_plans").select("id").eq("household_id", householdId)
+    // drafts and replaced plans are not meals anyone was given, so they must not be counted
+    .in("status", ["validated", "pending_dietitian_review", "confirmed", "in_progress", "completed"]);
   if (plans.error) throw new Error("plans_unavailable");
   const planIds = (plans.data ?? []).map((p: { id: string }) => p.id);
 

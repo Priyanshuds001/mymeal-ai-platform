@@ -1,7 +1,9 @@
 import { Pressable, View } from "react-native";
+import { useRouter } from "expo-router";
+import { cookNoticeRoute } from "@core/cook/notices";
 import { Card, Message, Page } from "../components";
 import { Row, Small } from "../account-ui";
-import { markAllRead, readNotices, useCook, type Notice } from "../cook-data";
+import { markAllRead, markRead, readNotices, useCook, type Notice } from "../cook-data";
 import { Header } from "../visit-ui";
 import { Text } from "../ui";
 import { colors } from "../theme";
@@ -12,13 +14,21 @@ const india = (iso: string | number) => new Date(new Date(iso).getTime() + 19_80
 export default function Notifications() {
   const { data, error, loading, reload } = useCook(readNotices);
   const today = india(Date.now()).slice(0, 10);
+  const router = useRouter();
+  const open = (n: Notice) => {
+    // the screen opens at once; a failed "read" mark only leaves the dot
+    if (!n.read_at) void markRead(n.id);
+    router.push(cookNoticeRoute(n.message) as never);
+  };
   const group = (title: string, items: Notice[]) =>
     items.length ? (
       <Card>
         <Small>{title}</Small>
         {items.map((n) => (
-          <Row key={n.id} icon="bell" tint="#EAF5D8" title={n.message} note={india(n.created_at).slice(0, 10) === today ? india(n.created_at).slice(11, 16) : india(n.created_at).slice(0, 10)}
+          <Pressable key={n.id} accessibilityRole="button" accessibilityLabel={`${n.message} Open`} onPress={() => open(n)}>
+          <Row icon="bell" tint="#EAF5D8" title={n.message} note={india(n.created_at).slice(0, 10) === today ? india(n.created_at).slice(11, 16) : india(n.created_at).slice(0, 10)}
             end={n.read_at ? undefined : <View accessibilityLabel="Unread" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#E5392F" }} />} />
+          </Pressable>
         ))}
       </Card>
     ) : null;

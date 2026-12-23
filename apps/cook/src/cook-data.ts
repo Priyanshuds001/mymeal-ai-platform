@@ -134,6 +134,19 @@ export async function readNotices(): Promise<Done<Notice[]>> {
   const { data, error } = await supabase.from("notifications").select("id, message, created_at, read_at").order("created_at", { ascending: false }).limit(50);
   return error ? { ok: false, message: FAILED } : { ok: true, data: data as Notice[] };
 }
+export async function markRead(id: string): Promise<void> {
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
+}
+export interface ReadyHome {
+  code: string;
+  name: string | null;
+  sentAt: string;
+  items: { name: string; grams: number }[];
+}
+export async function readReadyItems(): Promise<Done<ReadyHome[]>> {
+  const { data, error } = await supabase.rpc("cook_ready_items");
+  return error ? { ok: false, message: FAILED } : { ok: true, data: (data ?? []) as ReadyHome[] };
+}
 export async function markAllRead(): Promise<Done> {
   const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
   return error ? { ok: false, message: FAILED } : { ok: true, data: null };

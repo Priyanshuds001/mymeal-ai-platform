@@ -77,18 +77,24 @@ export async function loadPantry() {
   const fastDays = new Set((p?.fasting ?? []).map((f) => f.day));
   const fastNeeds = new Set<string>();
   for (const m of p?.meals ?? []) if (fastDays.has(m.day)) for (const l of m.totalLines) fastNeeds.add(l.ingredientId);
-  return { kind: "pantry" as const, householdId, view: pantryScreen((r.data ?? []) as PantryRow[], sampleIngredients, fastNeeds) };
+  // what is already on this week's list, so those rows open as "Added"
+  const listed = await supabase.rpc("my_grocery", { p_household: householdId });
+  const onList = new Set(((listed.data ?? []) as GroceryRow[]).map((i) => i.ingredient_id));
+  return { kind: "pantry" as const, householdId, onList, view: pantryScreen((r.data ?? []) as PantryRow[], sampleIngredients, fastNeeds) };
 }
 export type PantryData = Awaited<ReturnType<typeof loadPantry>>;
 
 /** AC-PAN-03: adds the low and out items to the grocery list as "top up". Returns how many were added. */
 export async function addPantryToGroceries(householdId: string): Promise<Result<number>> {
+  // the week's list is saved the first time it is read; adding from the Pantry must not need a visit to Groceries first
+  await loadGrocery().catch(() => null);
   const r = await call("add_pantry_to_list", { p_household: householdId });
   return r.ok ? { ok: true, value: Number(r.value) } : r;
 }
 
 /** AC-PAN-03: the Add button on one low or out row. Returns 1 when it was added, 0 when it was already on the list. */
 export async function addPantryItemToGroceries(householdId: string, ingredientId: string): Promise<Result<number>> {
+  await loadGrocery().catch(() => null);
   const r = await call("add_pantry_item_to_list", { p_household: householdId, p_ingredient: ingredientId });
   return r.ok ? { ok: true, value: Number(r.value) } : r;
 }

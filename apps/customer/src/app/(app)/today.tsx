@@ -1,8 +1,8 @@
 import { withCookTold } from "@core/plan-review/told";
 import { hasCook } from "../../truth";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { planWords } from "@core/plan-review/error-words";
 import { slotTime } from "@core/consumption/home";
 import { remainingLine } from "@core/consumption/intake";
@@ -56,7 +56,7 @@ function Strip({ goal, eaten, nothing }: { goal: number; eaten: number; nothing:
 function Pill({ label, a11y, on, selected, disabled, onPress }: { label: string; a11y: string; on: boolean; selected?: boolean; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ selected: selected ?? on, disabled }} disabled={disabled} onPress={onPress}
-      style={{ flex: 1, minHeight: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.limeDark : colors.card, borderWidth: 1.5, borderColor: on ? colors.limeDark : colors.borderStrong, opacity: disabled ? 0.45 : 1 }}>
+      style={{ flex: 1, minHeight: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.limeDark : colors.card, borderWidth: 1.5, borderColor: on ? colors.limeDark : colors.borderStrong, opacity: disabled && !selected ? 0.45 : 1 }}>
       <Text style={{ fontSize: 15, fontWeight: "800", color: on ? "#fff" : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -65,20 +65,29 @@ function Pill({ label, a11y, on, selected, disabled, onPress }: { label: string;
 /** One person's three answers for one meal. Partly asks how much. */
 function Answers({ e, locked, busy, onPick, showName }: { e: EaterState; locked: boolean; busy: boolean; onPick: (e: EaterState, o: "full" | "partial" | "skipped", s?: PartialShare) => void; showName: boolean }) {
   const [asking, setAsking] = useState(false);
-  const off = locked || busy;
+  const [editing, setEditing] = useState(false);
   const none = e.outcome === "unconfirmed";
+  // once answered, the three buttons are closed; "Change answer" opens them again within the 48 hours
+  const closed = !none && !editing;
+  const off = locked || busy || closed;
+  const pick = (o: "full" | "partial" | "skipped", s?: PartialShare) => { setAsking(false); setEditing(false); onPick(e, o, s); };
   return (
     <View style={{ marginTop: 10 }}>
       {showName ? <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, marginBottom: 4 }}>{e.name}</Text> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pill label="Ate it" a11y={`${e.name}: ate it`} on={e.outcome === "full" || none} selected={e.outcome === "full"} disabled={off} onPress={() => { setAsking(false); onPick(e, "full"); }} />
-        <Pill label="Partly" a11y={`${e.name}: partly`} on={e.outcome === "partial" || asking} disabled={off} onPress={() => setAsking((a) => !a)} />
-        <Pill label="Skipped" a11y={`${e.name}: skipped`} on={e.outcome === "skipped"} disabled={off} onPress={() => { setAsking(false); onPick(e, "skipped"); }} />
+        <Pill label="Ate it" a11y={`${e.name}: ate it`} on={e.outcome === "full" || none} selected={e.outcome === "full"} disabled={off} onPress={() => pick("full")} />
+        <Pill label="Partly" a11y={`${e.name}: partly`} on={e.outcome === "partial" || asking} selected={e.outcome === "partial"} disabled={off} onPress={() => setAsking((a) => !a)} />
+        <Pill label="Skipped" a11y={`${e.name}: skipped`} on={e.outcome === "skipped"} disabled={off} onPress={() => pick("skipped")} />
       </View>
+      {closed && !locked ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${e.name}: change answer`} disabled={busy} onPress={() => setEditing(true)} hitSlop={8} style={{ minHeight: 36, alignSelf: "flex-end", justifyContent: "center" }}>
+          <Text style={{ fontSize: 13, fontWeight: "700", color: colors.limeDark }}>Change answer</Text>
+        </Pressable>
+      ) : null}
       {asking && !off ? (
         <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-          <Pill label="About half" a11y={`${e.name}: about half`} on={false} disabled={false} onPress={() => { setAsking(false); onPick(e, "partial", "half"); }} />
-          <Pill label="Most of it" a11y={`${e.name}: most of it`} on={false} disabled={false} onPress={() => { setAsking(false); onPick(e, "partial", "most"); }} />
+          <Pill label="About half" a11y={`${e.name}: about half`} on={false} disabled={false} onPress={() => pick("partial", "half")} />
+          <Pill label="Most of it" a11y={`${e.name}: most of it`} on={false} disabled={false} onPress={() => pick("partial", "most")} />
         </View>
       ) : null}
     </View>
@@ -103,10 +112,9 @@ function RatePill({ on, rated, label, onPress }: { on: boolean; rated: boolean; 
 
 /** Today's meals in the design's board: date over the title, the dark calories card, then each meal (spec 009 AC-EAT-01 to 08, 13, 14). */
 function Today() {
-  const { data, error, loading, reload } = useLoad(loadDay);
+  const { data, error, loading, reload } = useLoad(loadDay, "today");
   const { message, busy, run } = useRunner(reload);
   const router = useRouter();
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const [who, setWho] = useState<string | null>(null);
 
   const skip = (key: string) =>
@@ -202,7 +210,7 @@ function Today() {
             <Text style={{ fontSize: 12, fontWeight: "700", marginTop: 4, color: m.locked ? colors.muted : waiting ? "#A35E00" : colors.limeDark }}>
               {m.locked ?? (waiting ? "Waiting for your confirmation" : "You can change this for 48 hours")}
             </Text>
-            {m.eaters.length > 1 && !m.locked ? (
+            {m.eaters.length > 1 && !m.locked && m.eaters.some((e) => e.outcome === "unconfirmed") ? (
               <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
                 <Chip label="Everyone ate it" disabled={busy} accessibilityLabel="Same for everyone: ate it" onPress={() => void sameForAll(m)("full")} />
                 <Chip label="Everyone skipped" disabled={busy} accessibilityLabel="Same for everyone: skipped" onPress={() => void sameForAll(m)("skipped")} />

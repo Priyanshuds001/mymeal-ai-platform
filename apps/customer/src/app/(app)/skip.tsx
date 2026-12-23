@@ -33,7 +33,8 @@ function Skip() {
   const days = data?.view?.days ?? [];
   const today = indiaToday(new Date());
   const firstOpen = days.findIndex((d) => d.date >= today && d.meals.some((m) => m.canSkip));
-  const index = picked ?? Math.max(0, firstOpen);
+  // the day still open for skipping, else today
+  const index = picked ?? Math.max(0, firstOpen >= 0 ? firstOpen : days.findIndex((d) => d.date === today));
   const day = days[Math.min(index, Math.max(0, days.length - 1))];
 
   const save = () =>
@@ -65,8 +66,8 @@ function Skip() {
             {days.map((d, i) => {
               const on = d.day === day.day;
               return (
-                <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={dayLabel(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
-                  style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.limeDark : colors.card, borderWidth: 1, borderColor: on ? colors.limeDark : colors.border }}>
+                <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={dayLabel(d.date)} accessibilityState={{ selected: on, disabled: d.date < today }} disabled={d.date < today} onPress={() => setPicked(i)}
+                  style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.limeDark : colors.card, borderWidth: 1, borderColor: on ? colors.limeDark : colors.border, opacity: d.date < today ? 0.35 : 1 }}>
                   <Text style={{ fontSize: 11, fontWeight: "600", color: on ? "#fff" : colors.muted }}>{WEEKDAY.format(new Date(`${d.date}T00:00:00Z`))}</Text>
                   <Text style={{ fontSize: 17, fontWeight: "800", color: on ? "#fff" : colors.text }}>{Number(d.date.slice(8))}</Text>
                 </Pressable>

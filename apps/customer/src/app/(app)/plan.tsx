@@ -9,6 +9,7 @@ import { dayTotals, personTab } from "@core/plan-review/views";
 import { planName } from "@core/account/my-plan";
 import { safetyShown } from "@core/plan-review/plan";
 import { customerSafetyWords } from "@core/domain/medicines";
+import { indiaToday } from "@core/plan-review/cutoff";
 import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { makePlanOnServer } from "../../api";
@@ -37,10 +38,10 @@ const FAST_DATE = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "
 const fastButton = { flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong };
 
 /** A round-cornered button with a small icon in front, as the design draws "Skip or pause" and "Fasting day". */
-function IconButton({ label, icon, onPress }: { label: string; icon: "pause" | "moon"; onPress: () => void }) {
+function IconButton({ label, icon, onPress, disabled }: { label: string; icon: "pause" | "moon"; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={{ flex: 1, minHeight: 48, borderRadius: 24, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+      style={{ opacity: disabled ? 0.4 : 1, flex: 1, minHeight: 48, borderRadius: 24, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
       <Icon name={icon} size={16} />
       <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{label}</Text>
     </Pressable>
@@ -51,10 +52,10 @@ function IconButton({ label, icon, onPress }: { label: string; icon: "pause" | "
 function Plan() {
   // `?plan=<id>` opens one named plan (for example the running week); with none it is the newest plan, the one waiting for review.
   const { plan: planParam } = useLocalSearchParams<{ plan?: string }>();
-  const { data, error, loading, reload } = useLoad(() => loadPlan("latest", planParam || undefined));
+  const { data, error, loading, reload } = useLoad(() => loadPlan("latest", planParam || undefined), `plan:${planParam ?? ""}`);
   const { message, busy, run } = useRunner(reload);
   const router = useRouter();
-  const [picked, setPicked] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
   const [tab, setTab] = useState<string | null>(null);
 
   const makePlan = () =>
@@ -97,7 +98,11 @@ function Plan() {
     });
 
   const view = data?.view ?? null;
-  const day = view?.days[Math.min(picked, (view?.days.length ?? 1) - 1)];
+  // the week opens on today; a week that does not hold today opens on its first day
+  const today = indiaToday(new Date());
+  const shownIndex = picked ?? Math.max(0, view?.days.findIndex((d) => d.date === today) ?? 0);
+  const day = view?.days[Math.min(shownIndex, (view?.days.length ?? 1) - 1)];
+  const past = !!day && day.date < today;
   // The design's person tabs: each person sees their own portions and figures; "Together" shows every dish once.
   const plan = data?.ctx.loaded?.plan;
   const people = plan?.people ?? [];
@@ -151,7 +156,7 @@ function Plan() {
       {view ? (
         <View style={{ flexDirection: "row", gap: 6, marginTop: 14 }}>
           {view.days.map((d, i) => {
-            const on = i === picked;
+            const on = i === shownIndex;
             return (
               <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={fastsOn(d.day).length ? `${spoken(d.date)}, fasting day` : spoken(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
                 style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.lime : colors.card, borderWidth: 1, borderColor: on ? colors.lime : colors.border }}>
@@ -178,7 +183,7 @@ function Plan() {
               ))}
             </View>
           </View>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: 8, display: past ? "none" : "flex" }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Edit fasting days" onPress={() => router.push("/fasting")} style={fastButton}>
               <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>Edit</Text>
             </Pressable>
@@ -224,10 +229,11 @@ function Plan() {
         <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined}
           fastNote={fasts.filter((f) => m.eaters.some((e) => e.personId === f.memberId)).map((f) => `${nameOf(f.memberId)} fasts today: ${FAST_FOOD[f.type] ?? "fasting food"}`).join(" · ") || undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
       ))}
+      {view && past ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>This day has passed, so it can no longer be skipped or changed.</Text> : null}
       {view ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
-          <IconButton label="Skip or pause" icon="pause" onPress={() => router.push({ pathname: "/skip", params: { plan: data?.ctx.planId ?? "" } })} />
-          <IconButton label="Fasting day" icon="moon" onPress={() => router.push("/fasting")} />
+          <IconButton label="Skip or pause" icon="pause" disabled={past} onPress={() => router.push({ pathname: "/skip", params: { plan: data?.ctx.planId ?? "" } })} />
+          <IconButton label="Fasting day" icon="moon" disabled={past} onPress={() => router.push("/fasting")} />
         </View>
       ) : null}
     </Screen>

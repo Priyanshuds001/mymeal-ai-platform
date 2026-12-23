@@ -18,18 +18,17 @@ import { fresh } from "../../fresh";
 type Request = { id: string; status: "open" | "approved" | "declined"; reason: string };
 
 async function loadMyPlan() {
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) throw new Error("signed_out");
-  const plan = await loadPlan("current");
-  const holderId = (await onboardingFrom(supabase)).holderId;
-  const cook = await supabase.rpc("my_cook");
+  const { data: u } = await supabase.auth.getSession();
+  const user = u.session?.user;
+  if (!user) throw new Error("signed_out");
+  const [plan, { holderId }, cook] = await Promise.all([loadPlan("current"), onboardingFrom(supabase), supabase.rpc("my_cook")]);
   if (cook.error) throw new Error("cook_unavailable");
   const householdId = plan.ctx.householdId;
   const reqs = householdId ? await supabase.from("change_requests").select("id,status,reason").eq("household_id", householdId).order("created_at", { ascending: false }) : { data: [] };
   if ("error" in reqs && reqs.error) throw new Error("requests_unavailable");
   return {
     plan,
-    userId: u.user.id,
+    userId: user.id,
     holderId,
     householdId,
     cook: ((cook.data as { cook_name: string | null; visit_times: string | null; status: string }[] | null) ?? [])[0] ?? null,
@@ -55,7 +54,7 @@ const MEALS = ["breakfast", "lunch", "snack", "dinner"];
 /** The design's "My plan" board (FR-CUS-12): the plan card with targets, what the plan includes, and the assigned cook with a way to ask for a change. */
 function MyPlan() {
   const router = useRouter();
-  const { data, error, loading, reload } = useLoad(loadMyPlan);
+  const { data, error, loading, reload } = useLoad(loadMyPlan, "my-plan");
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<{ kind: "notice" | "error"; text: string } | null>(null);
@@ -66,7 +65,9 @@ function MyPlan() {
   const me = people.find((p) => p.id === data?.holderId) ?? people[0];
   const targets = me ? calculateTargets(me) : null;
   const words = customerSafetyWords(people);
-  const mealsADay = plan ? new Set(plan.meals.map((m) => m.slot)).size || MEALS.length : MEALS.length;
+  const slots = MEALS.filter((s) => !plan || plan.meals.some((m) => m.slot === s));
+  const mealsADay = slots.length || MEALS.length;
+  const slotWords = (slots.length ? slots : MEALS).join(", ");
   const cook = cookCardFor(data?.cook ? { status: data.cook.status, cookName: data.cook.cook_name } : null);
   const latest = data?.requests[0];
 
@@ -137,7 +138,7 @@ function MyPlan() {
 
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 6, marginTop: 10 }}>
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>What is in your plan</Text>
-            <Row icon="calendar" title="Breakfast, lunch, snack, dinner" note="Planned every week, you approve it first" />
+            <Row icon="calendar" title={slotWords.charAt(0).toUpperCase() + slotWords.slice(1)} note="Planned every week, you approve it first" />
             {plan && safetyShown(plan, data!.plan.ctx.loaded!.hasConsent)
               ? <Row icon="shield" title="Safe for you" note={[words.checked, words.advice].filter(Boolean).join(" ")} />
               : <Row icon="shield" title="Safety check" note={plan ? "Not up to date. Open your weekly plan before relying on it" : "Dishes are checked when your plan is made"} />}

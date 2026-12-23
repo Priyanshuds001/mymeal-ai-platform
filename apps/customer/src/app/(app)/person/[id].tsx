@@ -78,7 +78,8 @@ function PersonScreen() {
       title={part === 1 && memberId ? "Edit person" : spec.title}
       subtitle={part === 2 && name ? `For ${name}.` : spec.subtitle}
       progress={{ step: part, of: 2 }}
-      back={part === 2 ? { href: `/person/${memberId ?? "new"}`, label: "the first step" } : back}
+      back={back}
+      onBack={part === 2 ? () => setPart(1) : undefined}
     >
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
       <FieldList fields={withSexNote(fields, values.sex?.[0])} values={values} errors={errors} onChange={set} />

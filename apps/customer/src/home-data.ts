@@ -18,18 +18,23 @@ function shortDay(date: string): string {
  * is left out rather than failing the whole screen.
  */
 export async function loadHome() {
-  const day = await loadDay();
-  const householdId = day.base.ctx.householdId;
+  const dayLoad = loadDay();
 
-  const [acceptR, cookR, groceryR, fasting] = await Promise.all([
+  let myName: string | null = null;
+  const [day, acceptR, cookR, groceryR, fasting] = await Promise.all([
+    dayLoad,
     supabase.from("meal_accepts").select("meal_id"),
     supabase.rpc("my_cook"),
-    householdId ? supabase.rpc("my_grocery", { p_household: householdId }) : Promise.resolve({ data: [], error: null }),
+    dayLoad.then(async (d) => {
+      const home = d.base.ctx.householdId;
+      return home ? await supabase.rpc("my_grocery", { p_household: home }) : { data: [], error: null };
+    }),
     (async () => {
       try {
         const ctx = await onboardingFrom(supabase);
         const h = await ctx.submit.answers(ctx.householdId);
         const today = ctx.today();
+        myName = h?.members.find((m) => m.isAccountHolder)?.name ?? null;
         return (h?.members ?? []).map((m) => {
           const weekdays = (m.fasting ?? []).flatMap((r) => (r.kind === "weekday" && typeof r.weekday === "number" ? [r.weekday] : []));
           const next = nextFastDate(today, weekdays);
@@ -45,6 +50,7 @@ export async function loadHome() {
   const items = ((groceryR.data ?? []) as { state: string }[]);
   return {
     day,
+    myName: myName as string | null,
     /** AC-ACP-01: the meals this home has kept, on every device. */
     accepted: new Set(((acceptR.data ?? []) as { meal_id: string }[]).map((r) => r.meal_id)),
     cook: cook && cook.cook_name ? { name: cook.cook_name, visits: cook.visit_times } : null,

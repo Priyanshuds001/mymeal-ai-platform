@@ -1,11 +1,12 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { homeHeadline, ringFraction, slotTime } from "@core/consumption/home";
 import { remainingLine } from "@core/consumption/intake";
 import { Button, Chip, Loading, Notice, card } from "../../components";
 import { Icon } from "../../icons";
+import { AvatarIcon } from "../../avatar";
 import { loadHome } from "../../home-data";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
@@ -64,11 +65,11 @@ function nextVisit(visits: string | null, now: Date): string | null {
 /** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Grocery chips, and the Fasting strip. */
 function Home() {
   const router = useRouter();
-  const { data, error, loading, reload } = useLoad(loadHome);
+  const { data, error, loading, reload } = useLoad(loadHome, "home");
   const [keeping, setKeeping] = useState(false);
   const [keepError, setKeepError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  const [mealNote, setMealNote] = useState<string | null>(null);
 
   const day = data?.day;
   const person = day?.people.find((p) => p.personId === who) ?? day?.people[0] ?? null;
@@ -80,7 +81,9 @@ function Home() {
   const nextId = next && loaded ? loaded.mealIds[next.card.key] : undefined;
   const kept = !!nextId && !!data?.accepted.has(nextId);
   async function accept() {
-    if (!nextId || kept || keeping) return;
+    if (kept) return setMealNote("You are already keeping this meal. It will be cooked as planned.");
+    if (!nextId || keeping) return;
+    setMealNote(null);
     setKeeping(true);
     setKeepError(null);
     const r = await supabase.rpc("accept_meal", { p_meal: nextId });
@@ -89,6 +92,9 @@ function Home() {
     setKeeping(false);
   }
   const firstName = data?.cook?.name.split(" ")[0] ?? null;
+  // "Me" is the placeholder a new home starts with, so it is not used as a name
+  const myName = data?.myName?.trim().split(" ")[0];
+  const greeting = myName && myName.toLowerCase() !== "me" ? `Hey, ${myName}` : "Hey there";
   const visit = data?.cook && day ? nextVisit(data.cook.visits, day.base.ctx.now()) : null;
 
   return (
@@ -96,9 +102,9 @@ function Home() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.border, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="user" size={20} />
+          <AvatarIcon size={44} />
         </Pressable>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>Hey there</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>{greeting}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => router.push("/notifications")}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFC21A", alignItems: "center", justifyContent: "center" }}>
           <Icon name="bell" size={20} />
@@ -168,13 +174,14 @@ function Home() {
               {kept ? <Icon name="check" size={16} color="#fff" /> : null}
               <Text style={{ fontSize: 14, fontWeight: "800", color: "#fff" }}>{kept ? "Kept" : "Accept"}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Change ${next.card.name}`} accessibilityState={{ disabled: !next.card.canChange }} disabled={!next.card.canChange}
-              onPress={() => router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } })}
+            <Pressable accessibilityRole="button" accessibilityLabel={`Change ${next.card.name}`} 
+              onPress={() => (next.card.canChange ? router.push({ pathname: "/meal/[key]", params: { key: next.card.key, plan: day?.base.ctx.planId ?? "" } }) : setMealNote(next.card.lockedReason ?? "This meal can no longer be changed."))}
               style={{ flex: 1, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", opacity: next.card.canChange ? 1 : 0.4 }}>
               <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Change</Text>
             </Pressable>
           </View>
-          {!next.card.canChange && next.card.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{next.card.lockedReason}</Text> : null}
+          {mealNote ? <Text accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "700", color: colors.text, marginTop: 8 }}>{mealNote}</Text>
+            : !next.card.canChange && next.card.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>{next.card.lockedReason}</Text> : null}
         </View>
       ) : null}
 
