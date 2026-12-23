@@ -701,6 +701,7 @@ All database tests: 50 of 50 files.
 | Criteria | Code | Test |
 | --- | --- | --- |
 | AC-ASI-01 to 05 | `lib/auth/staff-sign-in.ts`, `app/admin/sign-in/` | `lib/auth/staff-sign-in.test.ts`, `db/tests/staff_sign_in.test.sql` |
+| AC-ASI-15 | `passwordSignIn` in `lib/auth/staff-sign-in.ts`, `app/admin/sign-in/` | `lib/auth/staff-sign-in.test.ts` |
 | AC-ASI-06, 12 | `db/migrations/0084_staff_sign_in.sql` | `db/tests/staff_sign_in.test.sql` (14) |
 | AC-ASI-07, 10, 11 | `lib/auth/current-user.ts`, `proxy.ts`, `components/admin/shell.tsx` | `lib/auth/staff-sign-in.test.ts` |
 | AC-ASI-08 | `db/migrations/0085_staff_need_the_code.sql` (applied live after the first staff sign-in) | `db/tests/staff_sign_in.test.sql` |

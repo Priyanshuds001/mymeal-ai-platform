@@ -10,7 +10,8 @@ production and lands on the customer plan page. This builds AC-AUTH-23 and adds 
 
 | Id | Criterion |
 | --- | --- |
-| AC-ASI-01 | `/admin/sign-in` asks for an email and sends a one-time link. There is no password. It works in production. |
+| AC-ASI-01 | `/admin/sign-in` offers a one-time link to an email address. It works in production. |
+| AC-ASI-15 | A staff member may instead sign in with email and password (owner's decision 2026-12-23, while developing and testing). The authenticator code is still required. A wrong password and an account that is not staff get the same reply, and tries are limited. |
 | AC-ASI-02 | The reply is the same for a staff address, an invited address and any other address. |
 | AC-ASI-03 | A link is sent only to an active staff account or an unexpired invite. It never creates any other account. |
 | AC-ASI-04 | A link works once and expires after 15 minutes. A used or expired link offers a new one. |

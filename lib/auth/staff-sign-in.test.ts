@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LINK_REPLY, requestLink, staffStep, type StaffLinkPort } from "./staff-sign-in";
+import { LINK_REPLY, passwordSignIn, requestLink, staffStep, type StaffLinkPort, type StaffPasswordPort } from "./staff-sign-in";
 
 type Fake = StaffLinkPort & { sent: [string, boolean][]; keys: [string, number, number][] };
 const port = (over: Partial<StaffLinkPort> = {}): Fake => {
@@ -53,4 +53,46 @@ describe("what the sign-in page shows (AC-ASI-07, 10, 11)", () => {
     [{ ...staff, passed: true }, "done"],
     [{ ...staff, passed: true, expired: true }, "expired"],
   ] as const)("%o gives %s", (state, step) => expect(staffStep(state)).toBe(step));
+});
+
+describe("signing in with a password (AC-ASI-15)", () => {
+  const passwords = (over: Partial<StaffPasswordPort> = {}) => {
+    const p: StaffPasswordPort & { keys: [string, number, number][]; tried: string[]; out: number } = {
+      keys: [] as [string, number, number][],
+      tried: [] as string[],
+      out: 0,
+      allow: async (key, max, seconds) => (p.keys.push([key, max, seconds]), true),
+      signIn: async (email) => (p.tried.push(email), true),
+      isStaff: async () => true,
+      signOut: async () => void p.out++,
+      ...over,
+    };
+    return p;
+  };
+  const no = { error: "That email and password did not work." };
+
+  it("lets staff through to the code, with tries limited", async () => {
+    const p = passwords();
+    expect(await passwordSignIn(p, " Asha@Example.COM ", "secret", "ip1")).toEqual({ ok: true });
+    expect(p.tried).toEqual(["asha@example.com"]);
+    expect(p.keys).toEqual([["admin-pw-net:ip1", 20, 3600], ["admin-pw:asha@example.com", 5, 900]]);
+    expect(p.out).toBe(0);
+  });
+
+  it("answers a wrong password and a non-staff account the same way, and keeps no session for the latter", async () => {
+    expect(await passwordSignIn(passwords({ signIn: async () => false }), "a@b.co", "x", "ip")).toEqual(no);
+    const customer = passwords({ isStaff: async () => false });
+    expect(await passwordSignIn(customer, "a@b.co", "x", "ip")).toEqual(no);
+    expect(customer.out).toBe(1);
+  });
+
+  it("does not try the password once the limit is reached", async () => {
+    const p = passwords({ allow: async () => false });
+    expect(await passwordSignIn(p, "a@b.co", "x", "ip")).toEqual({ error: "Too many tries. Wait 15 minutes and try again." });
+    expect(p.tried).toEqual([]);
+  });
+
+  it("asks for both fields", async () => {
+    expect(await passwordSignIn(passwords(), "a@b.co", "", "ip")).toEqual({ error: "Enter your email and password." });
+  });
 });

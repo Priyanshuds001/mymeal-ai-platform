@@ -33,3 +33,26 @@ export function staffStep(s: StaffState): StaffStep {
   if (s.passed) return "done";
   return s.hasFactor ? "code" : "setup";
 }
+
+export interface StaffPasswordPort {
+  allow: StaffLinkPort["allow"];
+  /** True when the password was right; a first-step session now exists. */
+  signIn(email: string, password: string): Promise<boolean>;
+  isStaff(): Promise<boolean>;
+  signOut(): Promise<void>;
+}
+
+const NO_MATCH = "That email and password did not work.";
+
+/** AC-ASI-15: the password replaces the emailed link only. The authenticator code still follows. */
+export async function passwordSignIn(port: StaffPasswordPort, typed: string, password: string, network: string): Promise<{ ok: true } | { error: string }> {
+  const email = typed.trim().toLowerCase();
+  if (!email || !password || email.length > 254 || password.length > 200) return { error: "Enter your email and password." };
+  if (!(await port.allow(`admin-pw-net:${network}`, 20, 3600)) || !(await port.allow(`admin-pw:${email}`, 5, 900))) {
+    return { error: "Too many tries. Wait 15 minutes and try again." };
+  }
+  if (!(await port.signIn(email, password))) return { error: NO_MATCH };
+  if (await port.isStaff()) return { ok: true };
+  await port.signOut();
+  return { error: NO_MATCH };
+}

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { button, C, fieldLabel, input } from "@/components/admin/ui";
-import { checkCode, demoSignIn, sendLink, startSetup, type CodeState, type LinkState, type SetupState } from "./actions";
+import { checkCode, demoSignIn, sendLink, signInWithPassword, startSetup, type CodeState, type LinkState, type SetupState } from "./actions";
 
 const wide = { ...button.primary, width: "100%", height: 46, borderRadius: 23 };
 const Problem = ({ text }: { text?: string }) => (text ? <p role="alert" style={{ color: "#C4281F", fontSize: 13, fontWeight: 600, margin: "12px 0 0" }}>{text}</p> : null);
@@ -16,6 +16,20 @@ export function EmailForm() {
       <input id="email" name="email" type="email" autoComplete="username" required style={input} />
       <Problem text={state.error} />
       <button type="submit" disabled={pending} style={{ ...wide, marginTop: 14 }}>{pending ? "Sending…" : "Email me a sign-in link"}</button>
+    </form>
+  );
+}
+
+export function PasswordForm() {
+  const [state, action, pending] = useActionState<CodeState, FormData>(signInWithPassword, {});
+  return (
+    <form action={action} style={{ marginBottom: 18, paddingBottom: 18, borderBottom: "1px solid #E5E7EB" }}>
+      <label htmlFor="pw-email" style={fieldLabel}>Email</label>
+      <input id="pw-email" name="email" type="email" autoComplete="username" required style={input} />
+      <label htmlFor="password" style={{ ...fieldLabel, marginTop: 12 }}>Password</label>
+      <input id="password" name="password" type="password" autoComplete="current-password" required style={input} />
+      <Problem text={state.error} />
+      <button type="submit" disabled={pending} style={{ ...wide, marginTop: 14 }}>{pending ? "Signing in…" : "Sign in"}</button>
     </form>
   );
 }

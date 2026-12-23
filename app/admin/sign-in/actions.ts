@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { demoStaffAllowed, totpCode } from "@/lib/auth/demo-staff";
-import { requestLink, type StaffLinkPort } from "@/lib/auth/staff-sign-in";
+import { passwordSignIn, requestLink, type StaffLinkPort } from "@/lib/auth/staff-sign-in";
 import { adminClient } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/supabase/env";
 import { userClient } from "@/lib/supabase/server";
@@ -48,6 +48,37 @@ export async function sendLink(_: LinkState, form: FormData): Promise<LinkState>
   } catch {
     return { error: AGAIN };
   }
+}
+
+/** AC-ASI-15: email and password in place of the emailed link. The page then asks for the authenticator code. */
+export async function signInWithPassword(_: CodeState, form: FormData): Promise<CodeState> {
+  const network = (await headers()).get("x-nf-client-connection-ip") || "local";
+  try {
+    const admin = adminClient();
+    const db = await userClient();
+    const result = await passwordSignIn({
+      async allow(key, max, windowSeconds) {
+        const { data, error } = await admin.rpc("throttle_hit", { p_key: key, p_max: max, p_window_sec: windowSeconds });
+        if (error) throw new Error("throttle failed");
+        return (data as { allowed?: boolean } | null)?.allowed !== false;
+      },
+      async signIn(email, password) {
+        const { error } = await db.auth.signInWithPassword({ email, password });
+        return !error;
+      },
+      async isStaff() {
+        const { data } = await db.rpc("my_staff_state");
+        return (data as { staff?: boolean } | null)?.staff === true;
+      },
+      async signOut() {
+        await db.auth.signOut({ scope: "local" });
+      },
+    }, String(form.get("email") ?? ""), String(form.get("password") ?? ""), network);
+    if ("error" in result) return result;
+  } catch {
+    return { error: AGAIN };
+  }
+  redirect("/admin/sign-in");
 }
 
 /** The tokens the emailed link brought. They only give a first-step session: staff still need the code. */

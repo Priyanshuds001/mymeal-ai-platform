@@ -8,7 +8,7 @@ import { demoStaffAllowed } from "@/lib/auth/demo-staff";
 import { staffStep } from "@/lib/auth/staff-sign-in";
 import { userClient } from "@/lib/supabase/server";
 import { signOutStaff } from "./actions";
-import { CodeForm, DemoForm, EmailForm, SetupForm } from "./forms";
+import { CodeForm, DemoForm, EmailForm, PasswordForm, SetupForm } from "./forms";
 import "@/components/admin/admin.css";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
@@ -37,7 +37,7 @@ async function Step() {
   return (
     <>
       {step === "expired" ? <p style={{ fontSize: 14, marginTop: 0 }}>Your session ended because it was not used for 12 hours. Sign in again.</p> : null}
-      {step === "email" || step === "expired" ? <EmailForm /> : null}
+      {step === "email" || step === "expired" ? <><PasswordForm /><EmailForm /></> : null}
       {step === "setup" ? <SetupForm /> : null}
       {step === "code" && factor ? <CodeForm factorId={factor.id} /> : null}
       {step === "not_staff" ? <p style={{ fontSize: 14, marginTop: 0 }}>This account is not a staff account.</p> : null}
