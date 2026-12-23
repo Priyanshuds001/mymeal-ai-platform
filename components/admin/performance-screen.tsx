@@ -59,7 +59,7 @@ export function PerformanceScreen({ tiles, rows, attention, send }: {
               <div style={{ fontSize: 13, margin: "4px 0 10px" }}>{a.reasons}</div>
               <ActionForm action={send} fields={{ cookId: a.cookId, kind: a.flag === "Act now" ? "warning" : "tips" }}>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {a.flag === "Act now" ? <Link href="/admin/complaints" style={{ ...button.plain, ...small }}>Open complaints</Link> : null}
+                  {a.flag === "Act now" ? <Link href="/admin/complaints" className="plain" style={{ ...button.plain, ...small }}>Open complaints</Link> : null}
                   <button style={{ ...(a.flag === "Act now" ? button.dark : button.plain), ...small }}>{a.flag === "Act now" ? "Send warning" : "Send tips"}</button>
                 </div>
               </ActionForm>

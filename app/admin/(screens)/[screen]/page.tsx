@@ -99,6 +99,8 @@ async function day(s: Session, screen: string) {
   const now = new Date();
   const minutes = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
   const [data, q, limits] = await Promise.all([loadAdminData(s.read, s.today, s.today), read<AdminQueue>(s, "admin_queue"), read<{ late: number; noShow: number }>(s, "visit_limits")]);
+  const dishes = screen === "today" ? await read<{ householdId: string; meal: string; dish: string }[]>(s, "admin_day_dishes", { p_date: s.today }) : [];
+  const mealName = (meal: string) => meal.charAt(0).toUpperCase() + meal.slice(1);
   const homeName = (id: string) => {
     const h = data.homes.find((x) => x.id === id);
     return h ? `#${h.code}${h.area ? ` · ${h.area}` : ""}` : "Home";
@@ -134,16 +136,22 @@ async function day(s: Session, screen: string) {
   const approved = data.cooks.filter((c) => c.status === "approved" && c.active && !c.removed).length;
 
   if (screen === "overview") {
-    const o = await read<{ activeHomes: number; rating: number | null; ratings: number }>(s, "admin_overview");
+    const [o, cooks, paying] = await Promise.all([
+      read<{ activeHomes: number; rating: number | null; ratings: number }>(s, "admin_overview"),
+      // ratings by cook need their own permission; without it that popup is simply empty
+      s.db.rpc("admin_cook_performance").then((r) => (r.data ?? []) as CookStats[]),
+      // the same homes the card counts: those with an active subscription
+      s.db.from("subscriptions").select("household_id").eq("status", "active").then((r) => new Set(((r.data ?? []) as { household_id: string }[]).map((x) => x.household_id))),
+    ]);
     return (
       <OverviewScreen
         dateLine={`${columnDay(s.today).split(" ")[0]} ${dayMonth(s.today)}`}
         stats={[
-          { label: "Active households", value: o.activeHomes, sub: "with an active plan" },
-          { label: "Cooks on shift", value: onShift, sub: `of ${approved} approved` },
-          { label: "Meals served today", value: `${counts.logged} of ${total}`, sub: total ? `${percent}% logged` : "no visits today" },
-          { label: "Average cook rating", value: o.rating ?? "–", sub: `${o.ratings} ratings` },
-          { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined },
+          { label: "Active households", value: o.activeHomes, sub: "with an active plan", details: data.homes.filter((h) => paying.has(h.id)).map((h) => ({ label: homeName(h.id), value: `${h.people} ${h.people === 1 ? "person" : "people"} · ${board.visits.filter((v) => v.householdId === h.id).length} meals today` })) },
+          { label: "Cooks on shift", value: onShift, sub: `of ${approved} approved`, details: board.cooksOnShift.map((id) => ({ label: cookName(id), value: `${board.visits.filter((v) => v.cookId === id).length} meals today` })) },
+          { label: "Meals served today", value: `${counts.logged} of ${total}`, sub: total ? `${percent}% logged` : "no visits today", details: board.visits.map((v) => ({ label: `${mealName(v.meal)} · ${homeName(v.householdId)}`, value: `${cookName(v.cookId)} · ${visitLabel(v.status, v.start, minutes)}` })) },
+          { label: "Average cook rating", value: o.rating ?? "–", sub: `${o.ratings} ratings`, details: cooks.filter((c) => c.ratings > 0).map((c) => ({ label: c.name, value: `${(c.tasteSum / c.ratings).toFixed(1)} from ${c.ratings} ratings` })) },
+          { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined, details: q.complaints.map((c) => ({ label: `#${c.code} · ${TYPES[c.type]}`, value: when(c.openedAt) })) },
         ]}
         needs={needs}
         glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }]}
@@ -165,6 +173,7 @@ async function day(s: Session, screen: string) {
         time: visitTime(v.start),
         home: homeName(v.householdId),
         cook: cookName(v.cookId),
+        cooking: `${mealName(v.meal)} · ${dishes.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
         status: visitLabel(v.status, v.start, minutes),
         tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" ? "amber" : "grey",
       }))}

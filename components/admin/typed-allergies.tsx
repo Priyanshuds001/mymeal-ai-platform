@@ -17,7 +17,7 @@ export function TypedAllergies({ waiting, ingredients, match }: { waiting: Waiti
           <ActionForm action={match} fields={{ allergyId: w.allergyId }}>
             <span style={{ ...fieldLabel, marginTop: 10 }}>Allergen</span>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {TAGS.map(([v, l]) => <label key={v} className="pick" style={{ ...button.plain, ...small }}><input type="checkbox" name="allergen" value={v} />{l}</label>)}
+              {TAGS.map(([v, l]) => <label key={v} className="pick plain" style={{ ...button.plain, ...small }}><input type="checkbox" name="allergen" value={v} />{l}</label>)}
             </div>
             <span style={{ ...fieldLabel, marginTop: 10 }}>Or single ingredients (hold Ctrl to choose more than one)</span>
             <select name="ingredient" multiple size={5} aria-label={`Ingredients for ${w.words}`} style={{ ...input, height: "auto" }}>

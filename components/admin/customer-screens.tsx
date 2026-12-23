@@ -17,9 +17,9 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <label style={field}><span style={fieldLabel}>{label}</span>{children}</label>
 );
 const Pick = ({ name, value, on, children }: { name: string; value: string; on?: boolean; children: ReactNode }) => (
-  <label className="pick" style={{ ...button.plain, ...small }}><input type="checkbox" name={name} value={value} defaultChecked={on} />{children}</label>
+  <label className="pick plain" style={{ ...button.plain, ...small }}><input type="checkbox" name={name} value={value} defaultChecked={on} />{children}</label>
 );
-const Back = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} style={button.plain}>{children}</Link>;
+const Back = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className="plain" style={button.plain}>{children}</Link>;
 
 export interface CustomerLine {
   id: string; code: string; name: string; area: string; phone: string; plan: string; people: number; cook: string;
@@ -60,7 +60,7 @@ export function CustomersScreen({ rows, canAdd, requests }: { rows: CustomerLine
                 <td>{r.cook}</td>
                 <td><Tag tone={r.status.tone}>{r.status.label}</Tag></td>
                 <td>{r.flag ? <Tag tone="amber">{r.flag}</Tag> : "-"}</td>
-                <td><Link href={`/admin/customers/${r.id}`} style={{ ...button.plain, ...small }}>Open</Link></td>
+                <td><Link href={`/admin/customers/${r.id}`} className="plain" style={{ ...button.plain, ...small }}>Open</Link></td>
               </tr>
             ))}
             {shown.length === 0 ? <tr><td colSpan={7} style={muted}>No homes match.</td></tr> : null}
@@ -99,14 +99,14 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
           {stat("Open issues", home.openIssues)}
           {stat("Nutrition score", "—")}
           <div style={inline}>
-            {canEdit ? <Link href={`${base}?view=edit`} style={{ ...button.plain, ...small }}>Edit home</Link> : null}
-            <Link href={`${base}?view=family`} style={{ ...button.plain, ...small }}>Family link</Link>
+            {canEdit ? <Link href={`${base}?view=edit`} className="plain" style={{ ...button.plain, ...small }}>Edit home</Link> : null}
+            <Link href={`${base}?view=family`} className="plain" style={{ ...button.plain, ...small }}>Family link</Link>
           </div>
           <div style={{ fontSize: 12, color: C.onDark }}>Opening a home profile and its health details is written to the audit log.</div>
         </div>
         <div style={{ flex: "2 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={card}>
-            <CardHead title="Food rules" action={canEdit ? <Link href={`${base}?view=edit`} style={{ ...button.plain, ...small }}>Edit</Link> : undefined} />
+            <CardHead title="Food rules" action={canEdit ? <Link href={`${base}?view=edit`} className="plain" style={{ ...button.plain, ...small }}>Edit</Link> : undefined} />
             <div style={inline}>{home.rules.map((r) => <span key={r} style={chip(false)}>{r}</span>)}{home.rules.length === 0 ? <span style={muted}>None set.</span> : null}</div>
             <div style={note}>Favourite dishes: {home.favourites.join(", ") || "none"}. Avoid: {home.avoid.join(", ") || "none"}.</div>
           </div>
@@ -120,7 +120,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
                 </div>
                 <div style={inline}>
                   <Tag tone={m.consent ? "green" : "amber"}>{m.consent ? "Consent given" : "Consent needed"}</Tag>
-                  {canEdit ? <Link href={`${base}?member=${m.id}`} style={{ ...button.plain, ...small }}>Edit</Link> : null}
+                  {canEdit ? <Link href={`${base}?member=${m.id}`} className="plain" style={{ ...button.plain, ...small }}>Edit</Link> : null}
                 </div>
               </div>
             ))}
@@ -152,7 +152,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
               <ActionForm action={act.service} fields={{ householdId: home.id }} style={{ marginBottom: 12 }}>
                 <div style={inline}>
                   <input name="reason" required aria-label="Reason for the service change" placeholder="Reason" style={{ ...input, width: 240, height: 40 }} />
-                  {home.canPause ? <button name="to" value="paused" style={{ ...button.plain, ...small }}>Pause service</button> : null}
+                  {home.canPause ? <button name="to" value="paused" className="plain" style={{ ...button.plain, ...small }}>Pause service</button> : null}
                   {home.canCancel ? <button name="to" value="cancelled" style={{ ...button.danger, ...small }}>Cancel service</button> : null}
                 </div>
               </ActionForm>
@@ -186,11 +186,11 @@ export function AddHomeScreen({ create }: { create: Action }) {
           <div style={note}>The home belongs to whoever signs in with this number. Plan and start date are chosen in their app.</div>
         </div>
         <div style={card}>
-          <CardHead title="Members" action={<button type="button" onClick={() => setMembers((m) => [...m, (m.at(-1) ?? 0) + 1])} style={{ ...button.plain, ...small }}>Add a member</button>} />
+          <CardHead title="Members" action={<button type="button" onClick={() => setMembers((m) => [...m, (m.at(-1) ?? 0) + 1])} className="plain" style={{ ...button.plain, ...small }}>Add a member</button>} />
           {members.map((key, i) => (
             <div key={key} style={{ ...inline, marginBottom: 8 }}>
               <input name="member" required maxLength={60} aria-label={`Member ${i + 1} name`} placeholder={i === 0 ? "Account holder's name" : "Name"} style={{ ...input, width: 280 }} />
-              {members.length > 1 ? <button type="button" onClick={() => setMembers((m) => m.filter((k) => k !== key))} style={{ ...button.plain, ...small }}>Remove</button> : null}
+              {members.length > 1 ? <button type="button" onClick={() => setMembers((m) => m.filter((k) => k !== key))} className="plain" style={{ ...button.plain, ...small }}>Remove</button> : null}
             </div>
           ))}
           <div style={note}>Age, height, weight, diet, medical issues, allergies and fasting are filled in once each member has given consent.</div>
@@ -349,7 +349,7 @@ function MemberForm({ member, health: h, reason, save }: { member: { id: string 
         <span style={{ ...fieldLabel, marginTop: 12 }}>Dates</span>
         <div style={inline}>
           {dates.map((d, i) => <input key={i} type="date" name="fastDate" aria-label={`Fasting date ${i + 1}`} value={d} onChange={(e) => setDates((all) => all.map((x, j) => (j === i ? e.target.value : x)))} style={{ ...input, width: 180 }} />)}
-          <button type="button" onClick={() => setDates((all) => [...all, ""])} style={{ ...button.plain, ...small }}>Add a date</button>
+          <button type="button" onClick={() => setDates((all) => [...all, ""])} className="plain" style={{ ...button.plain, ...small }}>Add a date</button>
         </div>
         <div style={note}>Weekdays and dates are saved only when you choose what they eat. Festival fasts set by the customer are kept.</div>
       </div>
@@ -384,7 +384,7 @@ export function FamilyLinkScreen({ home, link, act, children }: {
           <>
             <div style={inline}>
               <input readOnly value={url} aria-label="Family link address" style={{ ...input, flex: "1 1 320px" }} />
-              <button type="button" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setError("Select the address and copy it"))} style={{ ...button.plain, ...small }}>{copied ? "Copied" : "Copy"}</button>
+              <button type="button" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setError("Select the address and copy it"))} className="plain" style={{ ...button.plain, ...small }}>{copied ? "Copied" : "Copy"}</button>
               <Later style={{ ...button.primary, ...small }}>Send on WhatsApp</Later>
             </div>
             <div style={note}>Copy it now. The address is shown only once.</div>
@@ -392,7 +392,7 @@ export function FamilyLinkScreen({ home, link, act, children }: {
         ) : <div style={muted}>{link ? `The address was shown when the link was made. It works until ${link.until}.` : "No link has been made for this home."}</div>}
         <div style={{ ...inline, marginTop: 12 }}>
           {url ? <a href={url} target="_blank" rel="noreferrer" style={button.dark}>Preview family page</a> : null}
-          <button type="button" onClick={make} style={button.plain}>{link ? "Make a new link" : "Make the link"}</button>
+          <button type="button" onClick={make} className="plain" style={button.plain}>{link ? "Make a new link" : "Make the link"}</button>
         </div>
         {error ? <div role="alert" style={{ color: "#C4281F", fontSize: 14, marginTop: 8 }}>{error}</div> : null}
         <div style={note}>A new link stops the old one working straight away. Share it only with people in the home. WhatsApp sending is not connected yet.</div>
@@ -411,8 +411,8 @@ export function FamilyLinkScreen({ home, link, act, children }: {
             <div style={note}>The family page never shows health details, weights, medical issues or allergies.</div>
             <div style={{ ...inline, marginTop: 12 }}>
               <button style={button.primary}>Save</button>
-              <button name="intent" value="renew" style={button.plain}>Renew for 90 days</button>
-              {link.active ? <button name="intent" value="off" style={button.danger}>Turn the link off</button> : <button name="intent" value="on" style={button.plain}>Turn the link on</button>}
+              <button name="intent" value="renew" className="plain" style={button.plain}>Renew for 90 days</button>
+              {link.active ? <button name="intent" value="off" style={button.danger}>Turn the link off</button> : <button name="intent" value="on" className="plain" style={button.plain}>Turn the link on</button>}
             </div>
           </div>
         </ActionForm>

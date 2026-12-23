@@ -49,7 +49,7 @@ BEGIN
   IF t::jsonb->'people'->0->>'ageYears' IS DISTINCT FROM '9' THEN RAISE EXCEPTION 'FAIL reviewer cannot see a typed age %', t; END IF; n := n + 1;
   -- AC-SF-07: what is in the dish, and what each person gets of it (80 g at 200 kcal, 1.5 portions)
   IF t::jsonb->'meals'->0->'lines' IS DISTINCT FROM '[{"name": "Test dal", "grams": 80}]'::jsonb
-     OR t::jsonb->'meals'->0->'eaters' IS DISTINCT FROM '[{"kcal": 240, "name": "TEST person", "portion": 1.5}]'::jsonb THEN
+     OR t::jsonb->'meals'->0->'eaters' IS DISTINCT FROM '[{"kcal": 240, "name": "TEST person", "portion": 1.5, "protein": 12}]'::jsonb THEN
     RAISE EXCEPTION 'FAIL AC-SF-07 reviewer cannot see amounts %', t::jsonb->'meals'; END IF; n := n + 1;
   SELECT count(*) INTO c FROM mymeal.audit_log WHERE actor_id = ai AND action = 'review_plan' AND subject_household_id = hh;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL opening was not audited'; END IF; n := n + 1;

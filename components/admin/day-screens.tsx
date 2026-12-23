@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+import type { Recommendation } from "@/lib/admin/recommend";
 import { ActionForm, type Action } from "./action-form";
 import { button, C, card, CardHead, ChipLink, input, Later, Line, note, off, Page, small, Tag, type Tone } from "./ui";
 
-export interface Stat { label: string; value: ReactNode; sub: string; tone?: string }
+export interface Stat { label: string; value: ReactNode; sub: string; tone?: string; details?: { label: string; value: string }[] }
 export interface Need { count: number; title: string; sub: string; href: string; action: string; urgent?: boolean }
-export interface VisitLine { id: string; time: string; home: string; cook: string; status: string; tone: Tone }
+export interface VisitLine { id: string; time: string; home: string; cook: string; cooking: string; status: string; tone: Tone }
 
 const row: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" };
 const muted: CSSProperties = { color: C.muted };
@@ -13,13 +14,28 @@ const muted: CSSProperties = { color: C.muted };
 function Stats({ items }: { items: Stat[] }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-      {items.map((s) => (
-        <div key={s.label} style={{ ...card, flex: "1 1 160px", borderRadius: 18, padding: 16 }}>
-          <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{s.label}</div>
-          <div style={{ fontSize: 30, fontWeight: 800, color: s.tone }}>{s.value}</div>
-          <div style={{ fontSize: 12, color: C.muted }}>{s.sub}</div>
-        </div>
-      ))}
+      {items.map((s, i) => {
+        const tile = { ...card, flex: "1 1 160px", borderRadius: 18, padding: 16 };
+        const inside = (
+          <>
+            <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{s.label}</div>
+            <div style={{ fontSize: 30, fontWeight: 800, color: s.tone }}>{s.value}</div>
+            <div style={{ fontSize: 12, color: C.muted }}>{s.sub}</div>
+          </>
+        );
+        if (!s.details) return <div key={s.label} style={tile}>{inside}</div>;
+        const id = `stat-${i}`;
+        return (
+          <Fragment key={s.label}>
+            <button type="button" popoverTarget={id} aria-haspopup="dialog" style={{ ...tile, textAlign: "left", color: "inherit", border: `1px solid ${C.rule}` }}>{inside}</button>
+            <div id={id} popover="auto" className="pop" role="dialog" aria-label={s.label}>
+              <CardHead title={s.label} action={<button type="button" popoverTarget={id} popoverTargetAction="hide" className="plain" style={{ ...button.plain, ...small }}>Close</button>} />
+              {s.details.map((d, n) => <Line key={n} label={d.label}>{d.value}</Line>)}
+              {s.details.length === 0 ? <div style={{ ...muted, fontSize: 14 }}>Nothing to show yet.</div> : null}
+            </div>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
@@ -36,7 +52,7 @@ function Needs({ items }: { items: Need[] }) {
             <b style={{ fontSize: 14 }}>{n.title}</b>
             <div style={{ fontSize: 12, color: C.muted }}>{n.sub}</div>
           </div>
-          {n.href ? <Link href={n.href} style={{ ...button.plain, ...small }}>{n.action}</Link> : <Later style={{ ...button.plain, ...small, ...off }}>{n.action}</Later>}
+          {n.href ? <Link href={n.href} className="plain" style={{ ...button.plain, ...small }}>{n.action}</Link> : <Later style={{ ...button.plain, ...small, ...off }}>{n.action}</Later>}
         </div>
       ))}
     </>
@@ -60,7 +76,7 @@ function Table({ heads, rows, empty }: { heads: string[]; rows: { key: string; c
 export function OverviewScreen({ dateLine, stats, needs, glance }: { dateLine: string; stats: Stat[]; needs: Need[]; glance: { label: string; count: number }[] }) {
   return (
     <Page title="Overview" sub={`${dateLine}. Here is how the platform is doing and what needs you.`}
-      actions={<><Link href="/admin/assign" style={button.primary}>Assign cook</Link><Link href="/admin/today" style={button.plain}>Operations today</Link></>}>
+      actions={<><Link href="/admin/assign" style={button.primary}>Assign cook</Link><Link href="/admin/today" className="plain" style={button.plain}>Operations today</Link></>}>
       <Stats items={stats} />
       <div style={row}>
         <div style={{ ...card, flex: "2 1 420px" }}>
@@ -68,7 +84,7 @@ export function OverviewScreen({ dateLine, stats, needs, glance }: { dateLine: s
           <Needs items={needs} />
         </div>
         <div style={{ ...card, flex: "1 1 260px" }}>
-          <CardHead title="Today at a glance" action={<Link href="/admin/today" style={{ ...button.plain, ...small }}>View operations</Link>} />
+          <CardHead title="Today at a glance" action={<Link href="/admin/today" className="plain" style={{ ...button.plain, ...small }}>View operations</Link>} />
           {glance.map((g) => <Line key={g.label} label={g.label}>{g.count}</Line>)}
         </div>
       </div>
@@ -83,8 +99,8 @@ export function TodayScreen({ stats, visits, needs, alerts, limits }: { limits: 
       <div style={row}>
         <div style={{ ...card, flex: "2 1 480px" }}>
           <CardHead title="Visits right now" />
-          <Table heads={["Time", "Household", "Cook", "Status"]} empty="No visits today."
-            rows={visits.map((v) => ({ key: v.id, cells: [v.time, <b key="h">{v.home}</b>, v.cook, <Tag key="s" tone={v.tone}>{v.status}</Tag>] }))} />
+          <Table heads={["Time", "Household", "Cook", "Cooking", "Status"]} empty="No visits today."
+            rows={visits.map((v) => ({ key: v.id, cells: [v.time, <b key="h">{v.home}</b>, v.cook, v.cooking, <Tag key="s" tone={v.tone}>{v.status}</Tag>] }))} />
           <div style={note}>A visit is late {limits.late} minutes after its start and a no show after {limits.noShow} minutes, until the cook logs the meal.</div>
         </div>
         <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 20 }}>
@@ -140,12 +156,12 @@ export function ComplaintsScreen({ tab, open, safety, rows, detail, reports, act
             {detail.cookId ? (
               <ActionForm action={act.suspend} fields={{ complaintId: detail.id, cookId: detail.cookId }} style={{ marginTop: 12 }}>
                 <input name="reason" required aria-label="Reason for suspending" placeholder="Reason for suspending" style={input} />
-                <button style={{ ...button.plain, marginTop: 8 }}>Suspend cook pending review</button>
+                <button className="plain" style={{ ...button.plain, marginTop: 8 }}>Suspend cook pending review</button>
               </ActionForm>
             ) : null}
             <ActionForm action={act.close} fields={{ complaintId: detail.id }} style={{ marginTop: 12 }}>
               <input name="note" required aria-label="Closing note" placeholder="What was done" style={input} />
-              <button style={{ ...button.plain, marginTop: 8 }}>Close complaint</button>
+              <button className="plain" style={{ ...button.plain, marginTop: 8 }}>Close complaint</button>
             </ActionForm>
           </div>
         ) : null}
@@ -162,7 +178,7 @@ export function ComplaintsScreen({ tab, open, safety, rows, detail, reports, act
             </div>
             <ActionForm action={act.closeReport} fields={{ reportId: r.id }} style={{ flex: "1 1 240px" }}>
               <input name="note" required aria-label="Closing note" placeholder="What was done" style={input} />
-              <button style={{ ...button.plain, ...small, marginTop: 8 }}>Close report</button>
+              <button className="plain" style={{ ...button.plain, ...small, marginTop: 8 }}>Close report</button>
             </ActionForm>
           </div>
         ))}
@@ -206,7 +222,7 @@ export function PlansScreen({ plans, allergies }: { plans: { id: string; plan: s
       <div style={card}>
         <CardHead title="Flagged plans" action={<Later style={{ ...button.plain, ...small, ...off }}>Open AI configuration</Later>} />
         <Table heads={["Plan", "Household", "Why flagged", "Status"]} empty="No plans are waiting for review."
-          rows={plans.map((p) => ({ key: p.id, cells: [<b key="p">{p.plan}</b>, p.home, p.why, <Link key="r" href={`/admin/plans/${p.id}`} style={{ ...button.plain, ...small }}>Review</Link>] }))} />
+          rows={plans.map((p) => ({ key: p.id, cells: [<b key="p">{p.plan}</b>, p.home, p.why, <Link key="r" href={`/admin/plans/${p.id}`} className="plain" style={{ ...button.plain, ...small }}>Review</Link>] }))} />
         <div style={note}>Weekly figures and charts are not available yet.</div>
       </div>
       {allergies}
@@ -219,15 +235,35 @@ export interface PlanDetail {
   people: { name: string; lines: { label: string; value: string }[] }[];
   meals: { key: string; day: string; meal: string; dish: string; amounts: string; servings: string }[];
   flags: string[];
+  recommendation: Recommendation;
   /** Written by the AI model, not checked (spec 020). */
   aiNotes: string[];
 }
 
+const VERDICT = {
+  good: { tone: "green", tag: "Looks good", text: "The plan is close to each person's targets and no rule blocked it." },
+  changes: { tone: "red", tag: "Needs changes", text: "Change these before approving:" },
+  check: { tone: "amber", tag: "Check by hand", text: "No change found by the rules, but look at these first:" },
+} as const;
+
+function Advice({ advice }: { advice: Recommendation }) {
+  const v = VERDICT[advice.verdict];
+  return (
+    <div style={card}>
+      <CardHead title="AI recommendation" action={<Tag tone={v.tone}>{v.tag}</Tag>} />
+      <div style={{ fontSize: 14 }}>{v.text}</div>
+      {[...advice.changes, ...advice.byHand].map((c) => <div key={c} style={{ fontSize: 14, padding: "6px 0", borderBottom: `1px solid ${C.rule}` }}>{c}</div>)}
+      <div style={note}>Worked out by the app&rsquo;s target and safety rules, not by a language model. You decide.</div>
+    </div>
+  );
+}
+
 export function PlanReviewScreen({ plan, decide }: { plan: PlanDetail; decide: Action }) {
   return (
-    <Page title={plan.title} sub={plan.sub} actions={<Link href="/admin/plans" style={button.plain}>Back to flagged plans</Link>}>
+    <Page title={plan.title} sub={plan.sub} actions={<Link href="/admin/plans" className="plain" style={button.plain}>Back to flagged plans</Link>}>
       <div style={row}>
         <div style={{ flex: "2 1 460px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
+          <Advice advice={plan.recommendation} />
           <div style={card}>
             <CardHead title="Meals" />
             <Table heads={["Day", "Meal", "Dish", "In one serving", "Each person gets"]} empty="This plan has no meals." rows={plan.meals.map((m) => ({ key: m.key, cells: [m.day, m.meal, m.dish, m.amounts, m.servings] }))} />

@@ -34,7 +34,7 @@ export function LeaveScreen({ rows, open, sorted, decide, cover }: { rows: Leave
               {l.waiting ? (
                 <ActionForm action={decide} fields={{ leaveId: l.id }} style={{ marginTop: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <button name="decision" value="decline" style={{ ...button.plain, ...small }}>Decline</button>
+                    <button name="decision" value="decline" className="plain" style={{ ...button.plain, ...small }}>Decline</button>
                     <button name="decision" value="approve" style={{ ...button.primary, ...small }}>Approve</button>
                   </div>
                 </ActionForm>
@@ -61,7 +61,7 @@ export function LeaveScreen({ rows, open, sorted, decide, cover }: { rows: Leave
                   <div style={{ ...inline, justifyContent: "space-between" }}>
                     <div style={inline} role="radiogroup" aria-label="Replacement cook">
                       {v.spare.map((c) => (
-                        <label key={c.id} className="pick" style={{ ...button.plain, ...small }}>
+                        <label key={c.id} className="pick plain" style={{ ...button.plain, ...small }}>
                           <input type="radio" name="cookId" value={c.id} required />{c.name}
                         </label>
                       ))}
@@ -128,9 +128,9 @@ export function PayoutsScreen({ week, title, previous, next, rate, firstRate, ro
                     <div style={inline}>
                       <Tag tone={r.status.tone}>{r.status.label}</Tag>
                       {superAdmin && r.canRecord ? (
-                        <ActionForm action={act.record} fields={{ cookId: r.cookId, week }}><button style={{ ...button.plain, ...small }}>Approve</button></ActionForm>
+                        <ActionForm action={act.record} fields={{ cookId: r.cookId, week }}><button className="plain" style={{ ...button.plain, ...small }}>Approve</button></ActionForm>
                       ) : superAdmin && r.canMarkPaid && r.payoutId ? (
-                        <ActionForm action={act.paid} fields={{ payoutId: r.payoutId }}><button style={{ ...button.plain, ...small }}>Mark paid</button></ActionForm>
+                        <ActionForm action={act.paid} fields={{ payoutId: r.payoutId }}><button className="plain" style={{ ...button.plain, ...small }}>Mark paid</button></ActionForm>
                       ) : null}
                     </div>
                   </td>
@@ -150,7 +150,7 @@ export function PayoutsScreen({ week, title, previous, next, rate, firstRate, ro
             <div style={inline}>
               <input name="rupees" type="number" min="1" max="100000" step="1" required aria-label="Rupees per visit" placeholder="₹ per visit" style={{ ...input, width: 160 }} />
               <input name="from" type="date" required min={firstRate ? undefined : today} defaultValue={today} aria-label="Starts on" style={{ ...input, width: 180 }} />
-              <button style={button.plain}>Set rate</button>
+              <button className="plain" style={button.plain}>Set rate</button>
             </div>
             {firstRate ? <div style={note}>The first rate can start on an earlier date, to pay visits already served. After that, a new rate starts today or later.</div> : null}
           </ActionForm>
@@ -200,7 +200,7 @@ export function CookExtras({ documents, account }: {
         {documents.map((d) => (
           <div key={d.id} style={{ ...inline, justifyContent: "space-between", padding: "8px 0", borderBottom: `1px solid ${C.rule}` }}>
             <span style={{ fontSize: 14 }}>{d.label} <span style={{ color: C.muted, fontSize: 12 }}>· {d.added}</span></span>
-            <a href={`/admin/files/${d.id}`} target="_blank" rel="noreferrer" style={{ ...button.plain, ...small }}>Open</a>
+            <a href={`/admin/files/${d.id}`} target="_blank" rel="noreferrer" className="plain" style={{ ...button.plain, ...small }}>Open</a>
           </div>
         ))}
         {documents.length === 0 ? <div style={muted}>Nothing uploaded.</div> : <div style={note}>Each opening is written to the audit log. The link lasts five minutes.</div>}

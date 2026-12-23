@@ -23,7 +23,7 @@ export function DataRequests({ requests, canDelete, erase, removeFiles, day }: {
           ) : null}
           {canDelete && r.status === "done" ? (
             <ActionForm action={removeFiles} fields={{ requestId: r.requestId }}>
-              <button type="submit" style={{ ...button.plain, ...small, marginTop: 8 }}>Remove photos</button>
+              <button type="submit" className="plain" style={{ ...button.plain, ...small, marginTop: 8 }}>Remove photos</button>
             </ActionForm>
           ) : null}
         </div>

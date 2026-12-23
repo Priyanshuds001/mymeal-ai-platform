@@ -86,7 +86,7 @@ export function VerificationScreen({ view, canReopen, setCheck, review, extras }
               ) : canReopen ? (
                 <ActionForm action={review} fields={{ cookId: s.id, to: "submitted" }}>
                   <input name="reason" required aria-label="Reason for reopening" placeholder="Reason for reopening" style={input} />
-                  <button type="submit" style={{ ...button.plain, marginTop: 8 }}>Reopen application</button>
+                  <button type="submit" className="plain" style={{ ...button.plain, marginTop: 8 }}>Reopen application</button>
                 </ActionForm>
               ) : null}
             </div>

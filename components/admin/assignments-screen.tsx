@@ -33,8 +33,8 @@ export function AssignmentsScreen({ data, tab }: { data: ReturnType<typeof assig
                 <td>{r.until}</td>
                 <td>
                   {r.assignmentId
-                    ? <Link href={`/admin/assign?home=${r.householdId}&replace=${r.assignmentId}`} style={{ ...button.plain, ...small }}>Change</Link>
-                    : <Link href={`/admin/assign?home=${r.householdId}`} style={{ ...button.plain, ...small, borderStyle: "dashed" }}>Assign</Link>}
+                    ? <Link href={`/admin/assign?home=${r.householdId}&replace=${r.assignmentId}`} className="plain" style={{ ...button.plain, ...small }}>Change</Link>
+                    : <Link href={`/admin/assign?home=${r.householdId}`} className="plain" style={{ ...button.plain, ...small, borderStyle: "dashed" }}>Assign</Link>}
                 </td>
               </tr>
             ))}

@@ -80,7 +80,7 @@ export function AssignDialog({ homes, cooks, today, initial, closeHref, assign }
             </div>
           ) : null}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 18 }}>
-            <Link href={closeHref} style={button.plain}>Cancel</Link>
+            <Link href={closeHref} className="plain" style={button.plain}>Cancel</Link>
             <button type="submit" style={button.primary}>Save assignment</button>
           </div>
         </ActionForm>

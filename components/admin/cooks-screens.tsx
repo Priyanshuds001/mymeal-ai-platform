@@ -45,7 +45,7 @@ export function DirectoryScreen({ view, filter }: { view: ReturnType<typeof dire
                 <td>—</td>
                 <td><span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>{r.skills.map((s) => <Tag key={s}>{s}</Tag>)}</span></td>
                 <td><Tag tone={STATE_TONE[r.status]}>{r.status}</Tag></td>
-                <td><Link href={`/admin/cooks/${r.id}`} style={{ ...button.plain, ...small }}>Open</Link></td>
+                <td><Link href={`/admin/cooks/${r.id}`} className="plain" style={{ ...button.plain, ...small }}>Open</Link></td>
               </tr>
             ))}
             {view.rows.length === 0 ? <tr><td colSpan={7} style={{ color: C.muted }}>No cooks here.</td></tr> : null}
@@ -90,7 +90,7 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions, extras
   const stat = (label: string, value: string | number) => <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: C.onDark }}>{label}</span><b>{value}</b></div>;
   const pillSmall = { ...button.plain, ...small };
   return (
-    <Page title={`Cook: ${view.name}`} sub="Account, photo, special dishes and where they cook." actions={<Link href="/admin/cooks" style={button.plain}>Back to directory</Link>}>
+    <Page title={`Cook: ${view.name}`} sub="Account, photo, special dishes and where they cook." actions={<Link href="/admin/cooks" className="plain" style={button.plain}>Back to directory</Link>}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
         <div style={{ ...darkCard, flex: "1 1 300px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -117,7 +117,7 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions, extras
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, alignItems: "flex-start" }}>
               <Link href={`${self}?panel=pin`} scroll={false} style={button.dark}>Reset PIN</Link>
               <ActionForm action={actions.setActive} fields={{ cookId: view.id, active: view.status === "Paused" ? "1" : "0" }}>
-                <button type="submit" style={button.plain}>{view.status === "Paused" ? "Turn on" : "Turn off"}</button>
+                <button type="submit" className="plain" style={button.plain}>{view.status === "Paused" ? "Turn on" : "Turn off"}</button>
               </ActionForm>
               <Link href={`${self}?panel=delete`} scroll={false} style={button.danger}>Delete</Link>
             </div>
@@ -125,7 +125,7 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions, extras
               <ActionForm action={actions.resetPin} fields={{ cookId: view.id }} style={{ marginTop: 12, maxWidth: 360 }}>
                 <span style={fieldLabel}>New 4-digit PIN</span>
                 <PinField />
-                <div style={{ display: "flex", gap: 8, marginTop: 8 }}><button type="submit" style={button.primary}>Save new PIN</button><Link href={self} scroll={false} style={button.plain}>Close</Link></div>
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}><button type="submit" style={button.primary}>Save new PIN</button><Link href={self} scroll={false} className="plain" style={button.plain}>Close</Link></div>
               </ActionForm>
             ) : null}
             {panel === "delete" ? (
@@ -141,7 +141,7 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions, extras
                     </select>
                   </label>
                 ))}
-                <div style={{ display: "flex", gap: 8, marginTop: 8 }}><button type="submit" style={button.danger}>Delete cook</button><Link href={self} scroll={false} style={button.plain}>Keep</Link></div>
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}><button type="submit" style={button.danger}>Delete cook</button><Link href={self} scroll={false} className="plain" style={button.plain}>Keep</Link></div>
               </ActionForm>
             ) : null}
             <div style={note}>Turn off: they cannot sign in and their logs are kept. Delete: their upcoming meals are taken off the schedule first, and you pick replacements.</div>
@@ -155,7 +155,7 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions, extras
                 <label style={{ flex: "1 1 200px" }}><span style={fieldLabel}>Area</span><input name="area" defaultValue={view.area} maxLength={60} style={input} /></label>
                 <label style={{ flex: "2 1 260px" }}><span style={fieldLabel}>Also travels to (separate with commas)</span><input name="travelAreas" defaultValue={view.travelAreas.join(", ")} maxLength={200} style={input} /></label>
               </div>
-              <button type="submit" style={{ ...button.plain, marginTop: 12 }}>Save</button>
+              <button type="submit" className="plain" style={{ ...button.plain, marginTop: 12 }}>Save</button>
             </div>
           </ActionForm>
           <div style={card}>
@@ -233,7 +233,7 @@ export function AddCookScreen({ add }: { add: Action }) {
           <div style={note}>Give the PIN to the cook in person. They can sign in with their name and PIN, and you can reset it any time.</div>
           <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
             <button type="submit" style={button.primary}>Add cook</button>
-            <Link href="/admin/cooks" style={button.plain}>Cancel</Link>
+            <Link href="/admin/cooks" className="plain" style={button.plain}>Cancel</Link>
           </div>
         </div>
       </ActionForm>

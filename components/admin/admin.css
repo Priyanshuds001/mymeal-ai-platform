@@ -28,3 +28,12 @@
 .adm .menu[open] summary::after { transform: rotate(45deg); }
 .adm .menu summary:hover { background: #1c1f36; }
 .adm .menu summary:focus-visible { outline: 2px solid #7ac124; outline-offset: -2px; }
+/* details that open over the page */
+.adm .pop { width: min(560px, calc(100vw - 32px)); max-height: 80vh; overflow-y: auto; margin: auto; border: 1px solid #e4e6ee; border-radius: 20px; padding: 20px; background: #fff; color: #12142a; }
+.adm .pop::backdrop { background: rgba(14, 16, 32, 0.45); }
+/* every button answers the pointer */
+.adm button, .adm a, .adm .chip { transition: box-shadow .12s, filter .12s, background-color .12s; }
+.adm button:not(:disabled):hover, .adm a[style*="border-radius"]:hover, .adm .chip:hover { box-shadow: 0 0 0 2px #4c8a0e; filter: brightness(.95); }
+.adm .plain:not(:disabled):hover { background: #4c8a0e !important; border-color: #4c8a0e !important; color: #fff !important; filter: none; }
+.adm aside a:hover, .adm aside summary:hover { filter: brightness(1.25); background-color: #1c1f36; }
+.adm aside a[aria-current="page"]:hover { background-color: #6fb51c; filter: none; }

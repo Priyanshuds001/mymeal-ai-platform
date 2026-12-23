@@ -4,6 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PlanReviewScreen } from "@/components/admin/day-screens";
+import { recommend, type ReviewPerson } from "@/lib/admin/recommend";
 import { allowedPages } from "@/lib/admin/screens/day";
 import { capital, columnDay, dayMonth } from "@/lib/admin/screens/format";
 import { ageOf } from "@/lib/onboarding/member";
@@ -24,8 +25,8 @@ export default function Page({ params }: { params: Params }) {
 
 interface Detail {
   planId: string; code: string; startDate: string; endDate: string; changedAt: string | null; reasons: string[];
-  people: { name: string; diet: string | null; born: string | null; ageYears: number | null; conditions: string[]; medicines: string[]; pregnant: boolean; breastfeeding: boolean; allergies: string[] }[];
-  meals: { date: string; meal: string; dish: string | null; lines: { name: string; grams: number }[]; eaters: { name: string; portion: number; kcal: number }[] }[];
+  people: { name: string; diet: string | null; born: string | null; ageYears: number | null; conditions: string[]; medicines: string[]; pregnant: boolean; breastfeeding: boolean; allergies: string[]; body?: ReviewPerson["body"] }[];
+  meals: { date: string; meal: string; dish: string | null; lines: { name: string; grams: number }[]; eaters: { name: string; portion: number; kcal: number; protein?: number }[] }[];
   flags: { rule: string; outcome: string; ingredient: string | null }[];
 }
 
@@ -60,6 +61,11 @@ async function Screen({ params }: { params: Params }) {
           sub: `${dayMonth(d.startDate)} to ${dayMonth(d.endDate)}`,
           changedAt: d.changedAt ?? "",
           reasons: d.reasons,
+          recommendation: recommend(
+            d.people.map((p) => ({ ...p, ageYears: ageOf({ birthDate: p.born ?? undefined, ageYears: p.ageYears ?? undefined }, s.today) })),
+            d.meals,
+            d.flags.filter((f) => f.outcome === "blocked").map((f) => f.ingredient),
+          ),
           aiNotes: ((notes.data ?? []) as { note: string }[]).map((n) => n.note),
           people: d.people.map((p) => ({
             name: p.name,

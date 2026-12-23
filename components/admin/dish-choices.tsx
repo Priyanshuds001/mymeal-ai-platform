@@ -51,7 +51,7 @@ export function DishChoices({ householdId, meals, act }: { householdId: string; 
               <option value="">Choose a meal</option>
               {meals.map((m) => <option key={m.mealId} value={m.mealId}>{`${when(m)} · ${m.dish}${m.chosen ? " (family chose)" : m.sent ? " (sent)" : ""}`}</option>)}
             </select>
-            <button type="button" disabled={!mealId || busy} onClick={() => void find()} style={button.plain}>{busy && !options ? "Looking…" : "Find other dishes"}</button>
+            <button type="button" disabled={!mealId || busy} onClick={() => void find()} className="plain" style={button.plain}>{busy && !options ? "Looking…" : "Find other dishes"}</button>
           </div>
           {meal?.sent ? <div style={note}>{`Sent: ${meal.sent.join(", ")}.${meal.chosen ? ` The family chose ${meal.chosen}.` : " No answer yet."}`}</div> : null}
           {options && meal ? (

@@ -92,7 +92,7 @@ function Areas({ data, editing, onSave, onArea, onPrices }: { data: SettingsData
                 </select>
               </label>
               <button type="submit" style={button.primary}>Save area</button>
-              <Link href="/admin/settings" style={button.plain}>Cancel</Link>
+              <Link href="/admin/settings" className="plain" style={button.plain}>Cancel</Link>
             </div>
           </ActionForm>
         ) : null}
@@ -151,7 +151,7 @@ function Areas({ data, editing, onSave, onArea, onPrices }: { data: SettingsData
             </Table>
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
               <button type="submit" style={button.primary}>Save prices</button>
-              <Link href="/admin/settings#plans" style={button.plain}>Cancel</Link>
+              <Link href="/admin/settings#plans" className="plain" style={button.plain}>Cancel</Link>
             </div>
           </ActionForm>
         ) : (

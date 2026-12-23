@@ -25,7 +25,7 @@ export function TeamScreen({ staff, invites, roles, abilities, act }: {
             <div style={inline}>
               <input name="email" type="email" required aria-label="Email address" placeholder="Email address" style={{ ...input, width: 280, height: 40 }} />
               <select name="role" aria-label="Role" defaultValue="operations" style={{ ...input, width: 180, height: 40 }}>{options}</select>
-              <button style={{ ...button.plain, ...small }}>Send invite</button>
+              <button className="plain" style={{ ...button.plain, ...small }}>Send invite</button>
             </div>
           </ActionForm>
         ) : null}
@@ -46,7 +46,7 @@ export function TeamScreen({ staff, invites, roles, abilities, act }: {
                       <ActionForm key={m.role} action={act.role} fields={{ userId: m.id }}>
                         <div style={inline}>
                           <select name="role" aria-label={`Role for ${m.name}`} defaultValue={m.role} style={{ ...input, width: 160, height: 36 }}>{options}</select>
-                          <button style={{ ...button.plain, ...small }}>Change</button>
+                          <button className="plain" style={{ ...button.plain, ...small }}>Change</button>
                         </div>
                       </ActionForm>
                     )}
@@ -61,7 +61,7 @@ export function TeamScreen({ staff, invites, roles, abilities, act }: {
                     )}
                     {m.me || !act.reset ? null : (
                       <ActionForm action={act.reset} fields={{ userId: m.id }} style={{ marginTop: 6 }}>
-                        <button style={{ ...button.plain, ...small }}>Reset authenticator</button>
+                        <button className="plain" style={{ ...button.plain, ...small }}>Reset authenticator</button>
                       </ActionForm>
                     )}
                   </td>
