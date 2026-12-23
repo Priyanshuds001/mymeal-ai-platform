@@ -48,12 +48,13 @@ function fastingDays(members: MemberAnswers[], planStart: string): FastingDay[] 
   for (const m of members) {
     if (m.consentGiven !== true) continue;
     for (const rule of m.fasting ?? []) {
+      const night = rule.atNight ? { atNight: true } : {};
       if (rule.kind === "weekday" && Number.isInteger(rule.weekday) && rule.weekday >= 0 && rule.weekday <= 6) {
-        out.push({ memberId: m.id, day: (rule.weekday - weekdayIndex(start) + 7) % 7, type: rule.type });
+        out.push({ memberId: m.id, day: (rule.weekday - weekdayIndex(start) + 7) % 7, type: rule.type, ...night });
       } else if (rule.kind === "date") {
         const on = parseIsoDate(rule.onDate);
         const day = on ? daysBetween(start, on) : -1;
-        if (day >= 0 && day <= 6) out.push({ memberId: m.id, day, type: rule.type });
+        if (day >= 0 && day <= 6) out.push({ memberId: m.id, day, type: rule.type, ...night });
       }
     }
   }

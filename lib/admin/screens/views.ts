@@ -248,6 +248,7 @@ export function assignView(data: AdminData, householdId: string, today: string, 
   const meals = mealsOf(data, home, today);
   const windows = meals.map((m) => VISIT_WINDOWS[m]);
   const from = home.startDate && home.startDate > today ? home.startDate : today;
+  const until = home.endDate && home.endDate >= from ? home.endDate : null;
   // the home's own bookings are not a clash: its cook is already there at that time
   const live = data.assignments.filter((a) => a.householdId !== home.id && a.cookId !== null && running(a, today));
   const freeLabel = windows.length === 1 ? "Free at the visit" : windows.length === 2 ? "Free at both visits" : "Free at all visits";
@@ -276,8 +277,9 @@ export function assignView(data: AdminData, householdId: string, today: string, 
       people: home.people,
       meals: `${meals.length * 7} a week`,
       mealList: meals,
-      starts: dayMonth(from),
+      starts: until ? `${dayMonth(from)} to ${dayMonth(until)}` : dayMonth(from),
       from,
+      until,
       visits: windows.map((w) => visitTime(w.start)).join(", ").replace(/, ([^,]*)$/, " and $1"),
       freeLabel,
     },

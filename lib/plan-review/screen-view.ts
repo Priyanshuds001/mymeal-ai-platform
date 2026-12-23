@@ -1,5 +1,6 @@
 import type { MealSlot } from "../ai/types";
 import { canConfirm, customerStatus } from "./confirm";
+import { fastCovers } from "../domain/safety";
 import { cutoffInstant, indiaToday, isBeforeCutoff, mealDate } from "./cutoff";
 import { mealKey } from "./plan";
 import type { PlanMeal, ReviewPlan } from "./types";
@@ -50,7 +51,7 @@ const order = (a: PlanMeal, b: PlanMeal) => SLOTS.indexOf(a.slot) - SLOTS.indexO
 const CUTOFF_FORMAT = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
 function cutoffSentence(date: string): string {
-  return `Changes closed at 6 pm on ${CUTOFF_FORMAT.format(cutoffInstant(date))}`;
+  return `Changes closed at 6 pm on ${CUTOFF_FORMAT.format(cutoffInstant(date))}, the evening before this meal. It will be cooked as planned.`;
 }
 
 function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
@@ -76,7 +77,7 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
     slot: m.slot,
     name: m.name,
     eaters: m.personIds.map((id) => ({ personId: id, name: names.get(id) ?? id, portion: m.portions[id] })),
-    fasting: m.personIds.some((id) => plan.fasting.some((f) => f.memberId === id && f.day === m.day)),
+    fasting: m.personIds.some((id) => plan.fasting.some((f) => f.memberId === id && f.day === m.day && fastCovers(f, m.slot))),
     skipped: !!m.skip,
     skippedBecause: m.skip?.reason ?? null,
     changedAfterConfirm: !!m.changedAfterConfirm,

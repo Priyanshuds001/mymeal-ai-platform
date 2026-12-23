@@ -68,7 +68,7 @@ export function AssignPage({ view, homes, filters, replace, emptyMeals, assign }
           {nothingToAssign ? <div style={{ fontSize: 13, marginTop: 12 }}>Every meal of this home has a cook. Use Change on All assignments to swap one.</div> : null}
           {view.cooks.map((c) => (
             <ActionForm key={c.id} action={assign} style={{ borderBottom: `1px solid ${C.rule}`, padding: "14px 0" }}
-              fields={{ householdId: home.id, cookId: c.id, ...(replace ? { replace: replace.assignmentId } : { from: home.from }) }}>
+              fields={{ householdId: home.id, cookId: c.id, ...(replace ? { replace: replace.assignmentId } : { from: home.from, ...(home.until ? { until: home.until } : {}) }) }}>
               {replace ? null : meals.map((m) => <input key={m} type="hidden" name="meals" value={m} />)}
               <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                 <Avatar name={c.name} size={44} />

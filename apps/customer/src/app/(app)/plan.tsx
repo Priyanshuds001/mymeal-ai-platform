@@ -3,7 +3,7 @@ import { hasCook } from "../../truth";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { makePlanWords, planWords } from "@core/plan-review/error-words";
+import { planWords } from "@core/plan-review/error-words";
 import { calculateTargets } from "@core/domain/targets";
 import { dayTotals, personTab } from "@core/plan-review/views";
 import { planName } from "@core/account/my-plan";
@@ -12,7 +12,6 @@ import { customerSafetyWords } from "@core/domain/medicines";
 import { indiaToday } from "@core/plan-review/cutoff";
 import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
-import { makePlanOnServer } from "../../api";
 import { MealRow } from "../../meal-row";
 import { dayLabel, loadPlan, NO_PLAN, useRunner } from "../../plan-data";
 import { useLoad } from "../../useLoad";
@@ -58,21 +57,12 @@ function Plan() {
   const [picked, setPicked] = useState<number | null>(null);
   const [tab, setTab] = useState<string | null>(null);
 
-  const makePlan = () =>
-    run(async () => {
-      const r = await makePlanOnServer();
-      if (r.status === "saved") return { kind: "notice", text: "Your plan is ready. Please look it over and confirm." };
-      if (r.status === "exists") return { kind: "notice", text: "Your plan is ready." };
-      if (r.status === "rejected") return { kind: "notice", text: r.message ?? makePlanWords("save_failed") };
-      if (r.status === "sign_in" || r.status === "forbidden") return { kind: "error", text: "Please sign in again." };
-      return { kind: "error", text: makePlanWords(r.status) };
-    });
-
   const confirm = () =>
     run(async () => {
       if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
       const r = await data.ctx.actions.confirm(data.ctx.planId);
       if (!r.ok) return { kind: "error", text: r.reasons?.length ? `Not yet: ${r.reasons.join("; ")}.` : planWords(r.error) };
+      router.replace("/");
       return { kind: "notice", text: "Your week is confirmed." };
     });
 
@@ -128,6 +118,9 @@ function Plan() {
         <>
           <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
           <Text style={[ui.body, { textAlign: "center", marginTop: 6 }]}>{!view.confirm.enabled ? `Not ready: ${view.confirm.reasons.join("; ")}.` : "Our team assigns your cook. A cook only sees the plan after you confirm it."}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change start date" onPress={() => router.push("/start-date")} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>Change start date</Text>
+          </Pressable>
         </>
       ) : undefined}>
       {loading && !data ? <Loading /> : null}
@@ -136,7 +129,7 @@ function Plan() {
       {data && !view ? (
         <>
           <Text style={ui.body}>Your meal plan is not ready. Once your household details are complete and your plan is made, it will show here.</Text>
-          <Button label={busy ? "Making your plan…" : "Make my plan"} disabled={busy} onPress={() => void makePlan()} />
+          <Button label="Make my plan" onPress={() => router.push("/start-date")} />
         </>
       ) : null}
       {view && people.length > 0 ? (

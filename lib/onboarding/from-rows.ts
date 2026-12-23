@@ -45,6 +45,7 @@ export interface OnboardingRows {
     festival: string | null;
     fasting_type: string;
     rock_salt: boolean;
+    ends_at_night?: boolean;
     status: string;
   }[];
   /** The account holder's row: household-level answers live there. */
@@ -66,9 +67,10 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 function fastingRule(f: OnboardingRows["fasting"][number]): FastingRule | null {
   const type = f.fasting_type as FastingRule["type"];
   const rockSalt = f.rock_salt;
-  if (f.kind === "date" && f.on_date) return { kind: "date", onDate: f.on_date, type, rockSalt };
-  if (f.kind === "weekday" && f.weekday !== null) return { kind: "weekday", weekday: f.weekday, type, rockSalt };
-  if (f.kind === "festival" && f.festival) return { kind: "festival", festival: f.festival, type, rockSalt };
+  const night = f.ends_at_night ? { atNight: true } : {};
+  if (f.kind === "date" && f.on_date) return { kind: "date", onDate: f.on_date, type, rockSalt, ...night };
+  if (f.kind === "weekday" && f.weekday !== null) return { kind: "weekday", weekday: f.weekday, type, rockSalt, ...night };
+  if (f.kind === "festival" && f.festival) return { kind: "festival", festival: f.festival, type, rockSalt, ...night };
   return null;
 }
 

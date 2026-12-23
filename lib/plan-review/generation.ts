@@ -4,6 +4,7 @@ import type { Ports, ReviewQueueItem } from "../ai/ports";
 import type { HouseholdDraft, StoredPlan, ValidationLogEntry } from "../ai/types";
 import type { Ingredient } from "../domain/types";
 import { indiaToday, mealDate } from "./cutoff";
+import { firstStart, MAX_DAYS_AHEAD, slotsOpen } from "./start-date";
 import type { DbErrorCode } from "./db-errors";
 import { toSavePayload } from "./to-payload";
 
@@ -37,13 +38,22 @@ export interface GenerationDeps {
   plannerFor?(householdId: string, draft: HouseholdDraft): Promise<Planner | null>;
   /** True while an admin has weekly generation switched off (spec 018 AC-ADX-17). */
   switchedOff?(): Promise<boolean>;
+  /** The weeks the customer already confirmed, so that no day is planned twice. */
+  confirmedWeeks?(householdId: string): Promise<{ planId: string; startDate: string; endDate: string }[]>;
   ingredients: Record<string, Ingredient>;
   now?: () => Date;
   /** `mymeal.household_health_stamp`: saving refuses a plan whose answers changed after this was read (AC-SF2-03). */
   healthStamp?(householdId: string): Promise<string>;
 }
 
+/** The dates the customer chose. Both are optional: cooking then starts as soon as it can and has no last date. */
+export interface ServiceDates {
+  from?: string;
+  until?: string | null;
+}
+
 export type GenerationOutcome =
+  | { status: "bad_dates" }
   | { status: "saved"; planId: string; planStatus: "validated" | "pending_dietitian_review"; logWritten: boolean }
   | { status: "exists"; planId: string }
   | { status: "needs_input"; missing: string[] }
@@ -73,20 +83,45 @@ export function createPlanGeneration(deps: GenerationDeps) {
   const now = deps.now ?? (() => new Date());
 
   return {
-    async run(householdId: string): Promise<GenerationOutcome> {
+    async run(householdId: string, dates: ServiceDates = {}): Promise<GenerationOutcome> {
       if (await deps.switchedOff?.()) return { status: "switched_off" };
-      // starts the day after tomorrow, so its first meals can still be changed before their 6 pm cut-off (AC-PLN-14)
-      const startDate = mealDate(indiaToday(now()), 2);
+      const at = now();
+      const today = indiaToday(at);
+      const { from, until } = dates;
+      if (from && (from < today || from > mealDate(today, MAX_DAYS_AHEAD))) return { status: "bad_dates" };
+      if (until && until < (from ?? today)) return { status: "bad_dates" };
+      // the meals wanted are only known from the answers, so the draft is read for the earliest day first and again if the day moves
+      let startDate = from ?? today;
       const key = `${householdId}:${startDate}`;
       if (held.has(key)) return { status: "already_running" };
       held.add(key);
       try {
-        const existing = await deps.findPlan(householdId, startDate);
-        if (existing) return { status: "exists", planId: existing };
-
         const stamp = await deps.healthStamp?.(householdId);   // before the answers, so a later change is caught
-        const draft = await deps.buildDraft(householdId, startDate);
+        let draft = await deps.buildDraft(householdId, startDate);
         if (!draft) return { status: "needs_input", missing: ["household"] };
+
+        // a meal too soon to cook is not planned, so a start today may have to move to tomorrow
+        const earliest = firstStart(draft.mealsWanted, at);
+        let start = startDate < earliest ? earliest : startDate;
+        const weeks = (await deps.confirmedWeeks?.(householdId)) ?? [];
+        let booked: (typeof weeks)[number] | undefined;
+        // one confirmed week can follow another, so keep moving until the day is free
+        for (let w; (w = weeks.find((x) => x.startDate <= start && start <= x.endDate)); ) {
+          booked = w;
+          start = mealDate(w.endDate, 1);
+        }
+        const nextBooked = weeks.map((w) => w.startDate).filter((d) => d > start).sort()[0];
+        if (until && until < start) return booked ? { status: "exists", planId: booked.planId } : { status: "bad_dates" };
+
+        const existing = await deps.findPlan(householdId, start);
+        if (existing) return { status: "exists", planId: existing };
+        if (start !== startDate) {
+          startDate = start;
+          draft = await deps.buildDraft(householdId, startDate);   // fasting days are counted from the start date
+          if (!draft) return { status: "needs_input", missing: ["household"] };
+        }
+        let days = 1;
+        while (days < 7 && (!until || mealDate(startDate, days) <= until) && (!nextBooked || mealDate(startDate, days) < nextBooked)) days++;
 
         const plans: StoredPlan[] = [];
         const entries: ValidationLogEntry[] = [];
@@ -101,7 +136,7 @@ export function createPlanGeneration(deps: GenerationDeps) {
 
         // choosing a planner must never cost the customer their plan
         const planner = (await deps.plannerFor?.(householdId, draft).catch(() => null)) ?? null;
-        const result = await generatePlan(draft, planner?.engine ?? deps.engine, ports, { ingredients: deps.ingredients, startDate });
+        const result = await generatePlan(draft, planner?.engine ?? deps.engine, ports, { ingredients: deps.ingredients, startDate, days });
         if (result.status === "needs_input") return { status: "needs_input", missing: result.missing };
         if (result.status === "already_running") return { status: "already_running" };
         if (result.status === "engine_unavailable") return { status: "engine_unavailable" };
@@ -119,7 +154,8 @@ export function createPlanGeneration(deps: GenerationDeps) {
           return { status: "rejected", message: CUSTOMER_MESSAGE };
         }
 
-        const payload = { ...toSavePayload(result.plan, { fasting: draft.fasting ?? [] }), health_stamp: stamp };
+        const meals = result.plan.meals.filter((m) => slotsOpen(mealDate(startDate, m.day), [m.slot], at).length > 0);
+        const payload = { ...toSavePayload({ ...result.plan, meals }, { fasting: draft.fasting ?? [] }), health_stamp: stamp };
         const saved = await deps.savePlan(payload as unknown as Record<string, unknown>);
         if (!saved.ok) return { status: "save_failed" };
         const logWritten = entries.length === 0 ? true : await deps.writeLog(entries.map((e) => logRow(e, saved.planId)));

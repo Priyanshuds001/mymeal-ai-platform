@@ -10,7 +10,7 @@ import { TabBar } from "../../shell";
 import { useTrail } from "../../nav";
 import { ui } from "../../theme";
 
-const SECONDARY = ["plan", "pause", "household", "notifications", "profile", "fasting", "onboarding/index", "onboarding/[step]", "meal/[key]", "person/[id]", "member/[id]", "skip", "rate/[meal]", "choose-plan", "subscription", "help", "complaint", "privacy", "groceries", "pantry", "meal-history", "address"];
+const SECONDARY = ["plan", "pause", "household", "notifications", "profile", "fasting", "onboarding/index", "onboarding/[step]", "meal/[key]", "person/[id]", "member/[id]", "skip", "rate/[meal]", "choose-plan", "subscription", "help", "complaint", "privacy", "groceries", "pantry", "meal-history", "address", "start-date"];
 
 /** AC-NAT-05, 06: every screen in this group is behind the gate. Signed-out goes to sign-in; another role is told this is the wrong app. */
 export default function AppLayout() {

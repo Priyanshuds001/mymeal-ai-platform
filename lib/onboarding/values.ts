@@ -40,6 +40,7 @@ export function dayValues(h: HouseholdAnswers, m: MemberAnswers): Values {
     fastWeekdays: weekly.map((r) => String(r.kind === "weekday" ? r.weekday : "")),
     fastDates: dates.map((r) => (r.kind === "date" ? r.onDate : "")),
     fastType: one(rules[0]?.type),
+    fastUntil: [rules[0]?.atNight ? "night" : "all_day"],
     rockSalt: rules[0]?.rockSalt ? ["on"] : [],
     festivals: festivals.length ? [festivals.map((r) => (r.kind === "festival" ? r.festival : "")).join(", ")] : [],
   };
@@ -86,7 +87,7 @@ export function personValues(m: MemberAnswers, h: HouseholdAnswers, consented: b
     relation: one(m.relation),
     ...aboutValues(m, today),
     activity: day.activity,
-    fastMode: day.fastMode, fastWeekdays: day.fastWeekdays, fastDates: day.fastDates, fastType: day.fastType, rockSalt: day.rockSalt, festivals: day.festivals,
+    fastMode: day.fastMode, fastWeekdays: day.fastWeekdays, fastDates: day.fastDates, fastType: day.fastType, fastUntil: day.fastUntil, rockSalt: day.rockSalt, festivals: day.festivals,
     ...foodValues(m, consented),
     packedLunch: m.packedLunch ? ["on"] : [],
     cuisines: [...(m.cuisines ?? [])],

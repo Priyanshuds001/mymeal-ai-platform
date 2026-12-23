@@ -141,7 +141,7 @@ Not covered: the signed-in flow end to end (needs a test user and the service-ro
 |---|---|
 | AC-PLN-40 (a passed plan is saved in one call; a rejected plan leaves nothing) | `lib/plan-review/generation.test.ts` (10): one `save_generated_plan` call; rejected plan not saved and escalated to the validation log with no plan id; save failure reported and no log rows written; `db/tests/plan_adapter.test.sql` (all-or-nothing, service role only) |
 | AC-AI-24 (one generation per household and start date at a time) | `generation.test.ts` (second request while the first runs gets `already_running`; a plan already starting that day is returned, not remade) |
-| AC-PLN-14 (the first meals can still be changed) | `generation.test.ts` (start date is the day after tomorrow, India time) |
+| AC-PLN-14 (changed 23 Dec 2026 at the customer's request: a plan may start today; meals too close are left out, and meals past their 6 pm change time are cooked as planned) | `start-date.test.ts`, `generation.test.ts` (chosen dates, passed meals, confirmed weeks) |
 
 Last run: full suite 791 tests, `tsc` clean. The "Make my plan" button on `/plan` calls `generateMyPlan` (`lib/plan-review/generate-live.ts`), which is wiring and has no unit test of its own; it needs the service-role key and a signed-in user to run for real.
 Not covered: the engine is still the rule-based one (005b adds the language-model adapter); a rejected plan reaches staff only as a `validation_log` row (no review-queue table or screen yet: FR-ADM-18); the start date rule and in-process lock are single-server (the `findPlan` check is the cross-server guard, not a database constraint).

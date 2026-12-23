@@ -1,7 +1,7 @@
 import type { OptionView } from "@core/plan-review/swap-offers";
 import { supabase } from "./supabase";
 
-export type MakePlanResult = { status: "saved" | "exists" | "needs_input" | "already_running" | "engine_unavailable" | "switched_off" | "rejected" | "save_failed" | "sign_in" | "forbidden"; message?: string; planId?: string };
+export type MakePlanResult = { status: "saved" | "exists" | "needs_input" | "already_running" | "engine_unavailable" | "switched_off" | "rejected" | "bad_dates" | "save_failed" | "sign_in" | "forbidden"; message?: string; planId?: string };
 
 export type SwapOffersResult =
   | { status: "ok"; options: OptionView[] }
@@ -35,7 +35,7 @@ export type CheckoutResult =
 /** AC-SUB-08: asks the server for a hosted payment page. Only the plan kind is sent; the household comes from the token and the amount from the database. */
 export const startCheckoutOnServer = (kind: string): Promise<CheckoutResult> => callServer<CheckoutResult>("/api/billing/checkout", { kind }) as Promise<CheckoutResult>;
 
-export const makePlanOnServer = (): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", {}) as Promise<MakePlanResult>;
+export const makePlanOnServer = (dates: { from?: string; until?: string | null } = {}): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", dates) as Promise<MakePlanResult>;
 
 /** AC-NAT-07: the checked alternatives for one meal. Choosing one is done on the phone as the customer; the database re-checks it. */
 export const swapOffersOnServer = (key: string, planId?: string): Promise<SwapOffersResult> => callServer<SwapOffersResult>("/api/plan/swaps", { key, planId }) as Promise<SwapOffersResult>;

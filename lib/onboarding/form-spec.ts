@@ -101,6 +101,12 @@ const day: Field[] = [
   { kind: "text", name: "festivals", label: "Which festivals (if on festivals)", hint: "For example Ekadashi, Navratri. Separate with commas.", optional: true },
   {
     kind: "radio",
+    name: "fastUntil",
+    legend: "How long you fast",
+    options: [{ value: "all_day", label: "All day" }, { value: "night", label: "A normal meal at night" }],
+  },
+  {
+    kind: "radio",
     name: "fastType",
     legend: "What you eat that day",
     hint: "Fasts for children, and for anyone with a medical condition, get extra safety checks first.",
@@ -197,6 +203,7 @@ const them = (f: Field): Field => {
   if (f.name === "sex" && "legend" in f) // board 34 draws three choices for another person
   return { ...f, legend: "Sex", hint: undefined, options: (f as ChoiceField).options.filter((o) => o.value !== "undisclosed") };
   if (f.name === "fastMode" && "legend" in f) return { ...f, legend: "Do they fast" };
+  if (f.name === "fastUntil" && "legend" in f) return { ...f, legend: "How long they fast" };
   if (f.name === "fastType" && "legend" in f) return { ...f, legend: "What they eat that day" };
   return f;
 };
@@ -228,7 +235,7 @@ export function personSpec(part: 1 | 2): PersonSpec {
       { kind: "radio", name: "spice", legend: "Spice", options: [{ value: "mild", label: "Mild" }, { value: "medium", label: "Medium" }, { value: "hot", label: "Hot" }] },
       { kind: "checkbox", name: "mealsAtHome", legend: "Meals eaten at home", options: [{ value: "breakfast", label: "Breakfast" }, { value: "lunch", label: "Lunch" }, { value: "snack", label: "Snack" }, { value: "dinner", label: "Dinner" }] },
       { kind: "check", name: "packedLunch", label: "Packed lunch on school or work days", hint: "We plan a tiffin for them." },
-      ...pick(day, "fastMode", "fastWeekdays", "festivals", "fastType", "rockSalt").map(them),
+      ...pick(day, "fastMode", "fastWeekdays", "festivals", "fastUntil", "fastType", "rockSalt").map(them),
       { kind: "check", name: "consent", label: "Use their health data to plan meals", hint: "You are agreeing for this person. You can export or delete their data any time." },
     ],
   };

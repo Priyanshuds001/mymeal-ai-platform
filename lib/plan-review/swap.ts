@@ -1,3 +1,4 @@
+import { fastCovers } from "../domain/safety";
 import type { AiEngine } from "../ai/engine";
 import { PORTION_MAX, PORTION_MIN, SLOT_SHARE } from "../ai/generate-plan";
 import { parsePlanOutput, type EngineMeal } from "../ai/schemas";
@@ -64,7 +65,7 @@ function eatersOf(plan: ReviewPlan, meal: PlanMeal): Person[] {
   return plan.people
     .filter((p) => meal.personIds.includes(p.id))
     .map((p) => {
-      const f = plan.fasting.find((x) => x.memberId === p.id && x.day === meal.day)?.type;
+      const f = plan.fasting.find((x) => x.memberId === p.id && x.day === meal.day && fastCovers(x, meal.slot))?.type;
       return f ? { ...p, fastingToday: f } : p;
     });
 }

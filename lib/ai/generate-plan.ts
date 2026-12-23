@@ -1,5 +1,5 @@
 import { computeNutrition } from "../domain/nutrition";
-import { requiresDietitianReview, validateMeal } from "../domain/safety";
+import { fastCovers, requiresDietitianReview, validateMeal } from "../domain/safety";
 import { calculateTargets } from "../domain/targets";
 import type { Ingredient } from "../domain/types";
 import type { AiEngine } from "./engine";
@@ -101,10 +101,10 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
   const wantedShare = wanted.reduce((sum, s) => sum + SLOT_SHARE[s], 0);
   const packedIds = new Set(draft.packedLunchMemberIds ?? []);
 
-  const fastingOf = (id: string, day: number) => draft.fasting?.find((f) => f.memberId === id && f.day === day)?.type;
-  const eatersFor = (ids: string[], day: number): Person[] =>
+  const fastingOf = (id: string, day: number, slot?: MealSlot) => draft.fasting?.find((f) => f.memberId === id && f.day === day && (!slot || fastCovers(f, slot)))?.type;
+  const eatersFor = (ids: string[], day: number, slot: MealSlot): Person[] =>
     ids.map((id) => {
-      const f = fastingOf(id, day);
+      const f = fastingOf(id, day, slot);
       return f ? { ...byId.get(id)!, fastingToday: f } : byId.get(id)!;
     });
   const isPacked = (slot: MealSlot, g: string[]) => slot === "lunch" && g.every((id) => packedIds.has(id));
@@ -164,7 +164,7 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
         for (const u of unknown) await log({ rule: "UNKNOWN_INGREDIENT", personId: id, ingredientId: u.ingredientId, detail: "Ingredient is not in the verified database" });
       }
     } else {
-      const result = validateMeal({ lines: em.lines, eaters: eatersFor(g, day), ingredients: db });
+      const result = validateMeal({ lines: em.lines, eaters: eatersFor(g, day, slot), ingredients: db });
       for (const v of result.violations) {
         add(v.personId, v.rule);
         await log({ rule: v.rule, personId: v.personId, ingredientId: v.ingredientId, detail: v.detail });
@@ -173,7 +173,7 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
 
     // FR-AI-02: no repeats within the week for a person. A fasting day has few dishes, so it is exempt.
     for (const id of g) {
-      if (fastingOf(id, day)) continue;
+      if (fastingOf(id, day, slot)) continue;
       if (accepted.some((a) => a.personIds.includes(id) && a.name === em.name && !(a.day === day && a.slot === slot))) add(id, "REPEAT");
     }
     return problems;
@@ -192,7 +192,7 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
         n.groups.map((g) => ({
           day: n.day,
           slot: n.slot,
-          eaters: eatersFor(g, n.day),
+          eaters: eatersFor(g, n.day, n.slot),
           packed: isPacked(n.slot, g),
           avoidDishNames: [...new Set([...n.avoid, ...namesUsedBy(g, n.day, n.slot)])],
           preferHighProtein: n.boost,

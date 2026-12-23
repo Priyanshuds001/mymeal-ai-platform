@@ -81,7 +81,6 @@ function Home() {
   const nextId = next && loaded ? loaded.mealIds[next.card.key] : undefined;
   const kept = !!nextId && !!data?.accepted.has(nextId);
   async function accept() {
-    if (kept) return setMealNote("You are already keeping this meal. It will be cooked as planned.");
     if (!nextId || keeping) return;
     setMealNote(null);
     setKeeping(true);
@@ -168,7 +167,7 @@ function Home() {
             </View>
           </View>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={kept ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: kept }}
+            <Pressable accessibilityRole="button" accessibilityLabel={kept ? `${next.card.name} is kept` : `Accept ${next.card.name}`} accessibilityState={{ selected: kept, disabled: kept }} disabled={kept}
               onPress={() => void accept()}
               style={{ flex: 1.1, height: 44, borderRadius: 22, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
               {kept ? <Icon name="check" size={16} color="#fff" /> : null}

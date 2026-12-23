@@ -64,16 +64,17 @@ function parseFasting(f: FormLike): FastingRule[] {
   const mode = text(f, "fastMode");
   const type = oneOf(FAST_TYPES, text(f, "fastType")) ?? "upvas_food";
   const salt = checked(f, "rockSalt") ? { rockSalt: true } : {};
+  const night = text(f, "fastUntil") === "night" ? { atNight: true } : {};
   if (mode === "date") {
     const real = (d: string) => validateFasting({ kind: "date", onDate: d, type }).ok;
-    return unique(list(f, "fastDates")).filter(real).map((onDate) => ({ kind: "date" as const, onDate, type, ...salt }));
+    return unique(list(f, "fastDates")).filter(real).map((onDate) => ({ kind: "date" as const, onDate, type, ...salt, ...night }));
   }
   if (mode === "weekly") {
     const days = unique(list(f, "fastWeekdays").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6));
-    return days.map((weekday) => ({ kind: "weekday" as const, weekday, type, ...salt }));
+    return days.map((weekday) => ({ kind: "weekday" as const, weekday, type, ...salt, ...night }));
   }
   if (mode === "festival") {
-    return split(text(f, "festivals")).map((festival) => ({ kind: "festival" as const, festival, type, ...salt }));
+    return split(text(f, "festivals")).map((festival) => ({ kind: "festival" as const, festival, type, ...salt, ...night }));
   }
   return [];
 }
