@@ -36,6 +36,11 @@ BEGIN
 
   t := pg_temp.run(cu, 'select visit_times from mymeal.my_cook()');
   IF t = '11:00 am to 12:00 pm' THEN n := n + 1; ELSE bad := bad || ' [visit time ' || t || ']'; END IF;
+  -- a second meal has its own window: the home sees both visits
+  INSERT INTO mymeal.assignments (household_id, cook_id, status, start_date, meals, visit_start, visit_end) VALUES (h, ck, 'accepted', d, ARRAY['dinner'], '18:30', '19:30');
+  t := pg_temp.run(cu, 'select visit_times from mymeal.my_cook()');
+  IF t = '11:00 am and 6:30 pm' THEN n := n + 1; ELSE bad := bad || ' [two visits ' || t || ']'; END IF;
+  DELETE FROM mymeal.assignments WHERE household_id = h AND meals = ARRAY['dinner'];
 
   UPDATE mymeal.meals SET recipe_id = r2 WHERE id = m1;
   IF pg_temp.told(ck, 'The lunch on % has changed%') THEN n := n + 1; ELSE bad := bad || ' [dish change]'; END IF;

@@ -64,25 +64,31 @@ export interface DayTotals {
   plannedCarbsG: number;
   plannedFatG: number;
   targetKcal: number;
-  /** AC-PLN-03: within 5% of the calorie target. */
+  /** AC-PLN-03: within 5% of the calorie target, and not short of protein. */
   targetMet: boolean;
+  /** AC-PLN-03: the day's protein is under 90% of the target, and the screen says so. */
+  proteinShort: boolean;
   /** These are planned figures; eaten figures come from spec 009. */
   label: "planned";
 }
 
 export const TARGET_BAND = 0.05;
+export const PROTEIN_FLOOR = 0.9;
 
 export function dayTotals(plan: ReviewPlan, personId: string, day: number, targets: Targets): DayTotals {
   const meals = plan.meals.filter((m) => m.day === day && !m.skip && m.personIds.includes(personId));
   const sum = (f: (n: PlanMeal["nutritionPerPerson"][string]) => number) => meals.reduce((s, m) => s + f(m.nutritionPerPerson[personId]), 0);
   const plannedKcal = sum((n) => n.kcal);
+  const plannedProteinG = sum((n) => n.proteinG);
+  const proteinShort = meals.length > 0 && plannedProteinG < targets.proteinG * PROTEIN_FLOOR;
   return {
+    proteinShort,
     plannedKcal,
     plannedProteinG: sum((n) => n.proteinG),
     plannedCarbsG: sum((n) => n.carbsG),
     plannedFatG: sum((n) => n.fatG),
     targetKcal: targets.kcal,
-    targetMet: meals.length > 0 && Math.abs(plannedKcal - targets.kcal) / targets.kcal <= TARGET_BAND,
+    targetMet: meals.length > 0 && !proteinShort && Math.abs(plannedKcal - targets.kcal) / targets.kcal <= TARGET_BAND,
     label: "planned",
   };
 }

@@ -195,6 +195,7 @@ function Plan() {
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: "800", color: "#fff" }}>{`${WEEKDAY_LONG.format(new Date(`${day.date}T00:00:00Z`))} · ${Math.round(totals.plannedKcal).toLocaleString("en-IN")} / ${Math.round(totals.targetKcal).toLocaleString("en-IN")} kcal`}</Text>
             {totals.targetMet ? <Text style={{ fontSize: 12, fontWeight: "600", color: "#C9CCDB" }}>Target met</Text> : null}
+            {totals.proteinShort ? <Text style={{ fontSize: 12, fontWeight: "600", color: "#F5A623" }}>Protein below target</Text> : null}
           </View>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: "#2A2D45", marginTop: 10 }}>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.lime, width: `${Math.min(100, Math.round((totals.plannedKcal / Math.max(1, totals.targetKcal)) * 100))}%` }} />

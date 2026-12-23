@@ -60,6 +60,9 @@ export const DISHES: Dish[] = [
   b("Rajgira paratha", "maharashtrian", 25, false, "rajgira_flour:50,potato:60,ghee:6,cumin:2,rock_salt:1", "Knead rajgira flour with boiled potato, cumin and rock salt. Roll and cook on a pan with ghee."),
   b("Moong dal chilla", "north indian", 20, true, "moong_dal:50,onion:30,coriander_leaves:5,green_chilli:3,sunflower_oil:5,salt:1", "Soak and grind the dal to a batter, add onion and chilli, and cook thin on a hot pan."),
   b("Banana milk shake", "pan indian", 5, false, "banana:120,milk:200", "Blend the banana with chilled milk."),
+  b("Soya poha", "north indian", 20, true, "poha:45,soy_chunks:40,onion:30,green_peas:30,sunflower_oil:5,turmeric:1,salt:1", "Soak the soy chunks, squeeze and chop them. Sauté onion and peas, add turmeric and soya, then fold in the rinsed poha and steam."),
+  b("Tofu bhurji with roti", "north indian", 20, false, "tofu:160,wheat_flour:45,onion:30,tomato:30,sunflower_oil:5,turmeric:1,salt:1", "Sauté onion and tomato, add crumbled tofu and turmeric, and cook for five minutes. Serve with rotis."),
+  b("Paneer moong chilla", "north indian", 20, true, "moong_dal:55,paneer:50,onion:20,sunflower_oil:4,salt:1", "Grind soaked moong dal to a batter, spread on a hot pan, scatter grated paneer and onion, and cook both sides."),
 
   // Lunch
   l("Dal rice", "pan indian", 35, true, "toor_dal:40,rice_white:70,ghee:5,tomato:30,turmeric:1,cumin:2,salt:1", "Pressure-cook dal with tomato and turmeric. Temper with cumin in ghee. Serve over cooked rice."),
@@ -77,6 +80,8 @@ export const DISHES: Dish[] = [
   l("Kuttu roti with bottle gourd sabzi", "north indian", 35, false, "kuttu_flour:70,bottle_gourd:150,ghee:8,cumin:2,rock_salt:1", "Make kuttu rotis. Cook grated bottle gourd in ghee with cumin and rock salt."),
   l("Fruit and paneer plate", "pan indian", 10, true, "paneer:80,apple:100,guava:100", "Cube the paneer and slice the fruit. Serve together."),
   l("Papaya milk bowl", "pan indian", 5, false, "papaya:150,milk:200", "Cube the papaya and pour over chilled milk."),
+  l("Soya chunk curry with rice", "north indian", 30, true, "soy_chunks:60,rice_white:45,onion:30,tomato:50,sunflower_oil:6,salt:1", "Soak the soya chunks. Cook an onion and tomato gravy, simmer the soya in it and serve with rice."),
+  l("Tofu masala with roti", "north indian", 30, true, "tofu:200,wheat_flour:40,onion:30,tomato:40,sunflower_oil:6,salt:1", "Cook an onion and tomato masala, fold in cubed tofu and simmer. Serve with rotis."),
 
   // Dinner
   d("Moong dal khichdi with curd", "pan indian", 30, false, "rice_white:50,moong_dal:40,curd:100,ghee:5,cumin:2,salt:1", "Pressure-cook rice and dal with salt. Temper cumin in ghee, pour over, and serve with curd."),
@@ -94,6 +99,8 @@ export const DISHES: Dish[] = [
   d("Warm milk with banana and almonds", "pan indian", 5, false, "milk:250,banana:100,almond:15", "Warm the milk. Serve with sliced banana and almonds."),
   d("Banana and milk supper", "pan indian", 5, false, "banana:150,milk:250", "Serve ripe banana with a glass of warm milk."),
   d("Curd and pomegranate bowl", "pan indian", 5, false, "curd:200,pomegranate:100", "Fold pomegranate seeds into chilled curd."),
+  d("Soya and peas masala with roti", "north indian", 35, false, "soy_chunks:55,green_peas:50,wheat_flour:40,onion:30,tomato:40,sunflower_oil:5,salt:1", "Soak the soya chunks, cook them with peas in an onion and tomato masala, and serve with rotis."),
+  d("Paneer and tofu sabzi with roti", "north indian", 35, false, "paneer:50,tofu:160,wheat_flour:35,capsicum:40,tomato:30,sunflower_oil:4,salt:1", "Sauté capsicum and tomato, add cubed paneer and tofu, and cook briefly. Serve with rotis."),
 
   // Snacks
   s("Roasted chana", "pan indian", 5, true, "chickpeas:40", "Dry-roast soaked, drained chickpeas until crisp."),
@@ -108,4 +115,6 @@ export const DISHES: Dish[] = [
   s("Turmeric milk", "pan indian", 5, false, "milk:200,turmeric:1", "Warm the milk and stir in turmeric."),
   s("Coconut jaggery bites", "south indian", 10, true, "coconut:30,jaggery:10", "Mix grated coconut with melted jaggery and shape into bites."),
   s("Guava with curd", "pan indian", 5, false, "guava:150,curd:100", "Slice the guava and serve with chilled curd."),
+  s("Roasted soya chunks", "north indian", 15, true, "soy_chunks:60,sunflower_oil:4,salt:1", "Soak the soya chunks, squeeze dry and roast with oil and salt until crisp."),
+  s("Tofu chaat", "north indian", 10, true, "tofu:200,tomato:40,onion:20,coriander_leaves:5,salt:1", "Cube the tofu, toss with chopped tomato, onion, coriander and salt."),
 ];

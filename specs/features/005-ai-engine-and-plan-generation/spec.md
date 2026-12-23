@@ -43,6 +43,7 @@ nutrition from ingredients, regenerates on failure, and decides whether the plan
 
 ### Shared meals and fasting (FR-AI-14, FR-AI-15, SAF-13, SAF-14)
 - AC-AI-16 Each person is planned against their own targets and constraints first; meals eaten together are merged only when the shared dish passes for every eater.
+- AC-AI-29 The rule-based engine prefers dishes rich in protein, so that a day approaches the protein target. A person with a condition or a medicine keeps the plain rotation (a dietitian decides).
 - AC-AI-17 Where a shared dish fails for one eater, a separate dish is planned for that person and the others keep the shared dish.
 - AC-AI-18 A packed lunch is planned for anyone whose lunch is eaten away from home (`member_meals.packed_lunch`).
 - AC-AI-19 On a fasting day that person's meals use only fasting-allowed ingredients (upvas food or fruits and milk), allergens and medical rules still apply, and water-only fasts are never planned (FR-AI-14, SAF-13).
