@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web and server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # Next writes route types that the type check reads.
+      - run: npx next typegen
+      - run: npm run typecheck
+      - run: npm test
+
+  apps:
+    name: ${{ matrix.app }} app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer, cook]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/${{ matrix.app }}/package-lock.json
+      # The apps import shared rules from lib/, which needs the root packages.
+      - run: npm ci
+      - run: npm ci
+        working-directory: apps/${{ matrix.app }}
+      - run: npm run typecheck
+        working-directory: apps/${{ matrix.app }}
