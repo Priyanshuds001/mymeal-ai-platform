@@ -98,6 +98,13 @@ describe("AC-ADM-22 what needs a person today", () => {
     expect(at(planned([], ["2026-12-21"]), 23 * 60)).toMatchObject([{ title: "Visits missed today", count: 1 }]);
     expect(visitLabel("not_planned", "11:00", 13 * 60)).toBe("Nothing planned");
   });
+  it("does not call a meal missed or late when it is held for a safety check", () => {
+    const held = { ...data, planned: { days: ["2026-12-22"], meals: [{ householdId: "h1", date: "2026-12-22", meal: "lunch", dish: "Dal", held: true }] } };
+    expect(at(held, 23 * 60)).toEqual([]);
+    expect(at(held, 11 * 60 + 20)).toEqual([]);
+    expect(todayVisits(held, "2026-12-22")[0]).toMatchObject({ held: true });
+    expect(visitLabel("held", "11:00", 13 * 60)).toBe("On hold for a safety check");
+  });
   it("shortens a long list of homes", () => {
     const asked = ["h1", "h2", "h3", "h4", "h5"].map((householdId) => ({ ...data.assignments[0], id: householdId, householdId, status: "requested" as const }));
     expect(at({ ...data, assignments: asked }, 9 * 60)[0].sub).toBe("#h1, #h2, #h3 and 2 more");

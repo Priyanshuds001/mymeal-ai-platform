@@ -1,4 +1,4 @@
--- Spec 007 part C: AC-ADM-37, 38 against the database. Needs migrations 0001..0016 and 0018.
+-- Spec 007 part C: AC-ADM-37, 38 against the database. Needs migrations 0001..0098.
 -- One DO block. A failed check raises "FAIL <AC> ..."; success ends with ERROR "PASSED <n> assertions" so everything rolls back.
 DO $t$
 DECLARE
@@ -66,6 +66,13 @@ BEGIN
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-ADM-38 visits not cancelled'; END IF;  n := n + 1;
   SELECT status INTO t FROM mymeal.meals WHERE id = m_future;
   IF t <> 'skipped' THEN RAISE EXCEPTION 'FAIL AC-ADM-38 a future meal was left scheduled (%)', t; END IF;  n := n + 1;
+  -- the customer cannot put any of them back (0098): not these, and not one they skipped before the home was deleted
+  IF (SELECT skip_reason FROM mymeal.meals WHERE id = m_future) <> 'home_deleted' THEN RAISE EXCEPTION 'FAIL AC-ADM-38 deleted meals look like the customer''s own skip'; END IF;  n := n + 1;
+  t := pg_temp.as_user(cust, format('select mymeal.unskip_meal(%L)', m_future));
+  IF t <> '23514' THEN RAISE EXCEPTION 'FAIL AC-ADM-38 a meal of a deleted home was put back (%)', t; END IF;  n := n + 1;
+  UPDATE mymeal.meals SET skip_reason = 'skipped' WHERE id = m_future;
+  t := pg_temp.as_user(cust, format('select mymeal.unskip_meal(%L)', m_future));
+  IF t <> '23514' OR (SELECT status FROM mymeal.meals WHERE id = m_future) <> 'skipped' THEN RAISE EXCEPTION 'FAIL AC-ADM-38 an own skip in a deleted home was put back (%)', t; END IF;  n := n + 1;
   SELECT status INTO t FROM mymeal.meals WHERE id = m_past;
   IF t <> 'scheduled' THEN RAISE EXCEPTION 'FAIL AC-ADM-38 a past meal was changed (%)', t; END IF;  n := n + 1;
   SELECT status INTO t FROM mymeal.meals WHERE id = m_done;

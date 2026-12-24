@@ -72,11 +72,17 @@ export interface PlannedMeal {
   date: string;
   meal: string;
   dish: string;
+  /** On hold for a safety check when the cook was due, so the cook's app did not show it. */
+  held?: boolean;
 }
 
 /** The day was read and no confirmed week has a dish for this meal, so the cook had nothing to come for. */
 export const nothingPlanned = (data: AdminData, householdId: string, meal: MealSlot, date: string): boolean =>
   !!data.planned?.days.includes(date) && !data.planned.meals.some((p) => p.householdId === householdId && p.meal === meal && p.date === date);
+
+/** The meal was planned but on hold when the cook was due, so nobody was told to come. */
+export const heldForCheck = (data: AdminData, householdId: string, meal: MealSlot, date: string): boolean =>
+  !!data.planned?.meals.some((p) => p.householdId === householdId && p.meal === meal && p.date === date && p.held);
 
 export const MEAL_ORDER: MealSlot[] = ["breakfast", "lunch", "snack", "dinner"];
 

@@ -64,7 +64,7 @@ This is the largest spec so far, so it is built in three parts, each with its ow
 
 ### B. Today board (FR-ADM-14)
 - AC-ADM-22 The board shows, for today: visits and their status (upcoming, logged, late, no show), cooks on shift, open assignments, cook change requests, visits without a cook, plans waiting for review, and live alerts. Each item links to the screen that acts on it.
-- AC-ADM-23 Late and no show are worked out from times, not typed: a visit is late when it has not started a set number of minutes after its start time, and a no show when it has not started by a later limit (defaults below). A visit whose cook has not accepted yet is neither: it shows as waiting for a reply. Nor is a meal with no dish in a confirmed week: it shows as nothing planned. The board shows the counts and the time of the last refresh.
+- AC-ADM-23 Late and no show are worked out from times, not typed: a visit is late when it has not started a set number of minutes after its start time, and a no show when it has not started by a later limit (defaults below). A visit whose cook has not accepted yet is neither: it shows as waiting for a reply. Nor is a meal with no dish in a confirmed week: it shows as nothing planned. Nor is a meal that was on hold for a safety check when the cook was due: it shows as on hold. What was planned is judged at the visit time, so a week sent back for review later keeps the visits missed before that. The board shows the counts and the time of the last refresh.
 - AC-ADM-24 Allergy and safety alerts are always first, above everything else on the board.
 
 ### B. Customers (FR-ADM-09, 15)
@@ -89,7 +89,7 @@ This is the largest spec so far, so it is built in three parts, each with its ow
 ### C. Home and member screens (FR-ADM-24, 25, 26)
 - AC-ADM-36 The Home page shows flat, consent state, WhatsApp number, food rules, members (age, height, weight, BMI, medical issues, allergies, fasting) and who cooks each meal. Health fields follow AC-ADM-26.
 - AC-ADM-37 Add or edit a home and add or edit a member use 004's audited write functions and rules (AC-ONB-29 to 32). An admin cannot record consent for a customer. Without consent the member shows "Consent needed" and is not planned.
-- AC-ADM-38 Delete home stops the service and cancels future visits. Erase all data removes everything about the home, takes the cook off the schedule and needs the admin to type the home name; the erase is audit-logged without health details. Erase is built only after the privacy spec defines retention (see Out of scope); until then the button is shown as "not available yet".
+- AC-ADM-38 Delete home stops the service and cancels future visits. The customer cannot put those meals back. Erase all data removes everything about the home, takes the cook off the schedule and needs the admin to type the home name; the erase is audit-logged without health details. Erase is built only after the privacy spec defines retention (see Out of scope); until then the button is shown as "not available yet".
 
 ## Out of scope (other specs)
 - Cook earnings, payouts, leave and replacement for leave (FR-ADM-12/13, P2), analytics (FR-ADM-06/07, P2/P3), food-safety scores (FR-ADM-08, P2), AI configuration (FR-ADM-20), service areas and pricing settings (FR-ADM-21): all P2, after P1.

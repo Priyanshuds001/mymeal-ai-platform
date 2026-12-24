@@ -71,6 +71,12 @@ describe("Schedule (AC-ADM-18)", () => {
     expect(mealPanel(d, "k", "lunch", "2026-12-15", TODAY)?.status).toBe("Missed");
   });
 
+  it("a past meal held for a safety check is not missed", () => {
+    const d = data({ planned: { days: ["2026-12-14"], meals: [{ householdId: "k", date: "2026-12-14", meal: "lunch", dish: "Dal", held: true }] } });
+    expect(scheduleView(d, "2026-12-14", TODAY).rows[1].cells[0]).toMatchObject({ state: "held", label: "On hold" });
+    expect(mealPanel(d, "k", "lunch", "2026-12-14", TODAY)?.status).toBe("Was on hold for a safety check");
+  });
+
   it("a one-day change shows that day's cook (AC-ADM-16)", () => {
     const view = scheduleView(data({ overrides: [{ assignmentId: "a1", date: "2026-12-18", cookId: "l" }] }), "2026-12-14", TODAY);
     expect(view.rows[1].cells[4].label).toBe("Lata");

@@ -47,6 +47,8 @@ end;
 $$;
 
 -- ---------- what the cook and the admin are told to avoid (0037) ----------
+-- A written sentence can hold a diagnosis ("PCOS with lactose intolerance"), so only known allergens are named (AC-COOK-02).
+-- Anything else becomes one neutral line. Its meals stay blocked until our team has matched it (AC-SF-03).
 create or replace function mymeal.avoid_list(p_household uuid) returns jsonb
 language sql stable security definer set search_path = mymeal, pg_temp as $$
   select coalesce(jsonb_agg(distinct x.name), '[]') from (
@@ -54,8 +56,9 @@ language sql stable security definer set search_path = mymeal, pg_temp as $$
     from mymeal.allergies al join mymeal.health_profiles hp on hp.id = al.profile_id
     where hp.household_id = p_household
     union all
-    select unnest(mymeal.written_allergies(coalesce(hp.unmapped_conditions, '{}') || coalesce(hp.dislikes, '{}') || coalesce(fp.dislikes, '{}')))
+    select case when exists (select 1 from mymeal.allergen_tags t where t.tag = w) then w else 'another allergy (ask our team)' end
     from mymeal.health_profiles hp left join mymeal.food_preferences fp on fp.profile_id = hp.id
+      cross join lateral unnest(mymeal.written_allergies(coalesce(hp.unmapped_conditions, '{}') || coalesce(hp.dislikes, '{}') || coalesce(fp.dislikes, '{}'))) w
     where hp.household_id = p_household
   ) x
 $$;

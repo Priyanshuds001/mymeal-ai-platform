@@ -153,7 +153,7 @@ export async function addCookAccount(port: AccountPort, input: NewCook): Promise
   return { ok: true, cookId: made.id, pin: input.pin };
 }
 
-/** What is planned on each day: a dish in a confirmed week that was not skipped. */
+/** What is planned on each day: a dish that was not skipped, in a week that was confirmed when the cook was due (0101). */
 export async function loadPlanned(db: ReadDb, days: string[]): Promise<NonNullable<AdminData["planned"]>> {
   const read = await Promise.all(days.map(async (date) => {
     const { data, error } = await db.rpc("admin_day_dishes", { p_date: date });

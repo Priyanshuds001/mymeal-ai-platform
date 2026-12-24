@@ -121,8 +121,8 @@ async function day(s: Session, screen: string) {
     limits: { lateAfter: limits.late, noShowAfter: limits.noShow },
   });
   const { counts } = board;
-  // a meal with no dish planned is not a visit anyone can make
-  const due = board.visits.filter((v) => v.status !== "not_planned");
+  // a meal with no dish planned, or on hold, is not a visit anyone can make
+  const due = board.visits.filter((v) => v.status !== "not_planned" && v.status !== "held");
   const total = due.length;
   const percent = total ? Math.round((counts.logged * 100) / total) : 0;
   const mayReview = allowedPages(s.me.session).includes("/admin/plans");
@@ -157,7 +157,7 @@ async function day(s: Session, screen: string) {
           { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined, details: q.complaints.map((c) => ({ label: `#${c.code} · ${TYPES[c.type]}`, value: when(c.openedAt) })) },
         ]}
         needs={o.held?.length ? [{ count: o.held.length, title: "Meals held for a safety check", sub: o.held.slice(0, 3).map((h) => `#${h.code} ${h.slot} ${h.day === s.today ? "today" : "tomorrow"}`).join(", "), href: "/admin/customers", action: "Open customers", urgent: true }, ...needs] : needs}
-        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }, { label: "Nothing planned", count: counts.notPlanned }]}
+        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }, { label: "Nothing planned", count: counts.notPlanned }, { label: "On hold for a safety check", count: counts.held }]}
       />
     );
   }
@@ -178,7 +178,7 @@ async function day(s: Session, screen: string) {
         cook: cookName(v.cookId),
         cooking: `${mealName(v.meal)} · ${planned.meals.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
         status: visitLabel(v.status, v.start, minutes),
-        tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" || v.status === "awaiting_reply" ? "amber" : "grey",
+        tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" || v.status === "awaiting_reply" || v.status === "held" ? "amber" : "grey",
       }))}
       needs={needs}
       alerts={[

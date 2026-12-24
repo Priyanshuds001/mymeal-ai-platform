@@ -54,6 +54,22 @@ describe("step 1, about you (AC-ONB-01, 02)", () => {
   });
 });
 
+describe("AC-ONB-37 a small child who has turned 2", () => {
+  const saved = child({ birthDate: "2023-10-01", ageYears: undefined, weightKg: 9.5 });
+  const weight = (over: object, before = saved) => errs(validateStep1({ ...saved, ...over }, TODAY, before)).weightKg;
+  it("keeps a saved weight under 10 kg while neither it nor the date of birth changes", () => {
+    expect(weight({})).toBeUndefined();
+    expect(weight({ heightCm: 84 })).toBeUndefined();
+    expect(weight({ weightKg: 9.4 })).toBe("Weight must be between 10 and 300 kg");
+    expect(weight({ birthDate: "2020-10-01" })).toBe("Weight must be between 10 and 300 kg");
+    expect(errs(validateStep1(saved, TODAY)).weightKg).toBe("Weight must be between 10 and 300 kg");
+  });
+  it("never keeps a weight outside every range", () => {
+    expect(weight({ weightKg: 1 }, { ...saved, weightKg: 1 })).toBeDefined();
+    expect(weight({ weightKg: 301 }, { ...saved, weightKg: 301 })).toBeDefined();
+  });
+});
+
 describe("step 2, your day (AC-ONB-03)", () => {
   it("needs activity, a meal and a visit window", () => {
     expect(validateStep2(household([holder()]))).toEqual({ ok: true });

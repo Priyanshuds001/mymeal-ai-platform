@@ -162,6 +162,42 @@ describe("add or edit a person", () => {
     expect(await submit.person("h1", fd({ ...CHILD, birthDate: "2023-10-01", weightKg: "9" }))).toMatchObject({ ok: false, errors: { weightKg: expect.any(String) } });
   });
 
+  describe("a child saved earlier", () => {
+    const put = async (over: object) => {
+      const h = (await port.load("h1"))!;
+      await port.save({ ...h, members: [...h.members, { id: "kid", name: "Aarav", isAccountHolder: false, relation: "child", sex: "male", heightCm: 84, weightKg: 9.5, goal: "healthy_growth", activity: "light",
+        diet: "vegetarian", allergiesDeclared: true, allergies: [], conditionsDeclared: true, conditions: [], ...over }] }, { health: true });
+      await submit.consent("h1", "kid", true);
+    };
+    const kid = async () => (await port.load("h1"))!.members.find((x) => x.id === "kid")!;
+
+    it("AC-ONB-37 can get a new allergy after turning 2 under 10 kg, but not another low weight", async () => {
+      await put({ birthDate: "2023-10-01" });
+      const form = { ...CHILD, birthDate: "2023-10-01", heightCm: "84", weightKg: "9.5", allergyNone: "", allergyPicks: "Peanuts" };
+      expect(await submit.person("h1", fd(form), "kid")).toEqual({ ok: true, memberId: "kid" });
+      expect((await kid()).allergies).toMatchObject([{ allergen: "peanut" }]);
+      expect((await kid()).weightKg).toBe(9.5);
+      expect(await submit.person("h1", fd({ ...form, weightKg: "9" }), "kid")).toMatchObject({ ok: false, errors: { weightKg: expect.any(String) } });
+    });
+
+    it("AC-ONB-38 can have fasting days saved with only an age, and nothing else changes", async () => {
+      await put({ ageYears: 9, weightKg: 26 });
+      const before = await kid();
+      expect(await submit.fasting("h1", fd({ fastMode: "weekly", fastWeekdays: "0", fastType: "upvas_food", name: "Other", weightKg: "3" }), "kid")).toEqual({ ok: true, memberId: "kid" });
+      expect(await kid()).toEqual({ ...before, fasting: [{ kind: "weekday", weekday: 0, type: "upvas_food" }] });
+      expect(await submit.fasting("h1", fd({ fastMode: "none" }), "kid")).toMatchObject({ ok: true });
+      expect((await kid()).fasting).toEqual([]);
+    });
+
+    it("fasting needs consent and a person of this home who is not the account holder", async () => {
+      await put({ ageYears: 9, weightKg: 26 });
+      await submit.consent("h1", "kid", false);
+      expect(await submit.fasting("h1", fd({ fastMode: "weekly", fastWeekdays: "0" }), "kid")).toMatchObject({ ok: false, errors: { consent: expect.any(String) } });
+      expect(await submit.fasting("h1", fd({ fastMode: "none" }), "asha")).toMatchObject({ ok: false });
+      expect(await submit.fasting("h1", fd({ fastMode: "none" }), "nobody")).toMatchObject({ ok: false });
+    });
+  });
+
   describe("AC-ONB-38 date of birth", () => {
     const adult = { ...CHILD, relation: "spouse", goal: "maintain", birthDate: "" };
     const saved = async (id = "p1") => (await port.load("h1"))!.members.find((x) => x.id === id)!;

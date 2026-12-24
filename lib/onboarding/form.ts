@@ -61,7 +61,7 @@ export function parseAbout(f: FormLike): Partial<MemberAnswers> {
   });
 }
 
-function parseFasting(f: FormLike): FastingRule[] {
+export function parseFasting(f: FormLike): FastingRule[] {
   const mode = text(f, "fastMode");
   const type = oneOf(FAST_TYPES, text(f, "fastType")) ?? "upvas_food";
   const salt = checked(f, "rockSalt") ? { rockSalt: true } : {};

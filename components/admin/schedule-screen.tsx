@@ -13,7 +13,7 @@ function Cell({ row, cell, weekStart }: { row: ScheduleRowView; cell: ScheduleCe
   if (cell.state === "unassigned") {
     return <Link href={`/admin/schedule?week=${weekStart}&assign=1&home=${row.householdId}&meal=${row.meal}&day=${cell.date}`} style={empty}>Assign</Link>;
   }
-  const tone = cell.state === "logged" ? "green" : cell.state === "missed" ? "red" : cell.state === "waiting" ? "amber" : "grey";
+  const tone = cell.state === "logged" ? "green" : cell.state === "missed" ? "red" : cell.state === "waiting" || cell.state === "held" ? "amber" : "grey";
   return <Link href={`/admin/schedule?week=${weekStart}&home=${row.householdId}&meal=${row.meal}&day=${cell.date}`} scroll={false} style={cellStyle(tone)}>{cell.label}</Link>;
 }
 

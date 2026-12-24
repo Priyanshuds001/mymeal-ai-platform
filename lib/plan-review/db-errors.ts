@@ -8,6 +8,7 @@ export type DbErrorCode =
   | "already_skipped"
   | "not_skipped"
   | "service_paused"
+  | "service_ended"
   | "needs_check"
   | "breaks_fast"
   | "plan_closed"
@@ -35,6 +36,7 @@ const TABLE: [RegExp, DbErrorCode][] = [
   [/already skipped/, "already_skipped"],
   [/^this meal was not skipped by you/, "not_skipped"],
   [/^service is paused on that day/, "service_paused"],
+  [/^service has ended for this home/, "service_ended"],
   [/^this meal needs a new safety check/, "needs_check"],
   [/^this dish does not fit a fast/, "breaks_fast"],
   [/plan is closed/, "plan_closed"],

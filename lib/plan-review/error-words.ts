@@ -7,6 +7,7 @@ const WORDS: Record<string, string> = {
   already_skipped: "This meal is already skipped.",
   not_skipped: "This meal is not one you skipped, so there is nothing to undo.",
   service_paused: "Service is paused on that day, so this meal stays off.",
+  service_ended: "Your service has ended, so this meal stays off. Please contact support to start again.",
   needs_check: "This meal needs a new safety check first, so it stays skipped. Please contact support.",
   breaks_fast: "Someone is fasting that day and this dish does not fit the fast, so it stays skipped.",
   plan_closed: "This plan was closed by our team.",

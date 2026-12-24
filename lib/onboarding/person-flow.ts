@@ -11,7 +11,7 @@ import { personValues, type Values } from "./values";
  * saved, and Save hands the rules a form and always saves.
  */
 export type PersonContext = Pick<OnboardingContext, "householdId" | "today" | "finish"> & {
-  submit: Pick<OnboardingContext["submit"], "answers" | "person">;
+  submit: Pick<OnboardingContext["submit"], "answers" | "person" | "fasting">;
 };
 
 export interface LoadedPerson {
@@ -36,6 +36,14 @@ export type PersonResult = { ok: true; memberId: string } | { ok: false; errors:
 export async function runPerson(ctx: PersonContext, memberId: string | undefined, values: Values): Promise<PersonResult> {
   const r = await ctx.submit.person(ctx.householdId, formLikeFrom(values), memberId);
   // saved either way: a ticked consent box is a decision even when another field is refused
+  const saved = await ctx.finish();
+  if (!saved.ok) return { ok: false, errors: { form: saveRefusal(saved) } };
+  return r.ok ? { ok: true, memberId: r.memberId } : { ok: false, errors: r.errors };
+}
+
+/** Saves only the fasting days, for the Fasting screen. */
+export async function runFasting(ctx: PersonContext, memberId: string, values: Values): Promise<PersonResult> {
+  const r = await ctx.submit.fasting(ctx.householdId, formLikeFrom(values), memberId);
   const saved = await ctx.finish();
   if (!saved.ok) return { ok: false, errors: { form: saveRefusal(saved) } };
   return r.ok ? { ok: true, memberId: r.memberId } : { ok: false, errors: r.errors };

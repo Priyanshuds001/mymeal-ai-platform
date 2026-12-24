@@ -1,4 +1,4 @@
-import { parseAbout, parseDay, parseFood, parsePerson, parseTastes, type FormLike } from "./form";
+import { parseAbout, parseDay, parseFasting, parseFood, parsePerson, parseTastes, type FormLike } from "./form";
 import type { OnboardingPort } from "./ports";
 import { ADULT_AGE, ageOf } from "./member";
 import { createOnboardingService, indiaToday } from "./service";
@@ -162,7 +162,7 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
         relation: p.relation ?? "other",
         consentGiven: p.consent,
       };
-      const errors: Errors = { ...errorsOf(validateStep1(candidate, today())), ...errorsOf(validateStep3(candidate)) };
+      const errors: Errors = { ...errorsOf(validateStep1(candidate, today(), existing)), ...errorsOf(validateStep3(candidate)) };
       // AC-ONB-38: a typed age never goes up, and a child's rules change with age, so anyone under 18 needs a date of birth
       const age = ageOf(candidate, today());
       if (candidate.birthDate !== undefined) {
@@ -194,6 +194,14 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
         return fail(failed);
       }
       return { ok: true, memberId: id };
+    },
+
+    /** Only the fasting days of a person already in the home. Nothing else on their form is read, so nothing else can refuse it. */
+    async fasting(householdId: string, form: FormLike, memberId: string): Promise<PersonOutcome> {
+      const existing = (await port.load(householdId))?.members.find((m) => m.id === memberId);
+      if (!existing || existing.isAccountHolder) return fail({ form: "We could not find this person" });
+      const failed = await save(householdId, existing, { fasting: parseFasting(form) });
+      return failed ? fail(failed) : { ok: true, memberId };
     },
 
     remove: (householdId: string, memberId: string) => service.removeMember(householdId, memberId),

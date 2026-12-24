@@ -100,7 +100,7 @@ export function createOnboardingService({ port, now = () => new Date(), today = 
 
       if (hasHealth) {
         const errors: Record<string, string> = {};
-        const step1 = validateStep1(merged, today());
+        const step1 = validateStep1(merged, today(), existing);
         if (!step1.ok) {
           for (const [key, message] of Object.entries(step1.errors)) {
             if ((TOUCHED_BY[key] ?? [key]).some((f) => providedKeys.has(f))) errors[key] = message;

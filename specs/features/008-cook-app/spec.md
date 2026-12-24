@@ -42,7 +42,7 @@ Built in three parts, rules and database first, screens after your keys exist (t
 
 ### All parts: what a cook may see and do
 - AC-COOK-01 A cook can read only their own jobs, their own accepted homes' visits and their own logs (row-level security test, repeating 002's for the new tables). A cook never reads `health_profiles`, `nutrition_targets` or `allergies` directly.
-- AC-COOK-02 The visit screen gets its data from one database function, `cook_visit(meal)`, which returns names, fasting days, prep notes and the allergy **avoid list** (for example "no peanut", "no dairy"). It returns no condition, weight, height, severity score or note about a diagnosis, for any caller (test checks the returned keys and values with a medical household).
+- AC-COOK-02 The visit screen gets its data from one database function, `cook_visit(meal)`, which returns names, fasting days, prep notes and the allergy **avoid list** (for example "no peanut", "no dairy"). It returns no condition, weight, height, severity score or note about a diagnosis, for any caller. An allergy written in the customer's own words is named only when it is a known allergen; otherwise the list says "another allergy (ask our team)" (test checks the returned keys and values with a medical household).
 - AC-COOK-03 A switched-off or suspended cook (003 `is_active()`, 007) can read and write nothing, offline queue included: an upload from a switched-off cook is refused, and the cook sees a plain message.
 - AC-COOK-04 Every log write checks that the meal belongs to a home the cook holds in `accepted` or `active` status today.
 

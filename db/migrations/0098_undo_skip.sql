@@ -3,6 +3,54 @@
 -- when the customer skipped it, to know whether a dietitian's check since then left the meal out
 alter table mymeal.meals add column skipped_at timestamptz;
 
+-- ---------- AC-ADM-38: meals stopped by deleting a home are not the customer's own skips ----------
+alter table mymeal.meals drop constraint meals_skip_reason_check;
+alter table mymeal.meals add constraint meals_skip_reason_check check (skip_reason in ('skipped', 'paused', 'deletion', 'home_deleted'));
+
+-- staff deleted this home and no service has started since
+create function mymeal.home_is_deleted(p_household uuid) returns boolean
+language sql stable security definer set search_path = mymeal, pg_temp as $$
+  select exists (select 1 from mymeal.audit_log where action = 'delete_home' and subject_household_id = p_household)
+     and not exists (select 1 from mymeal.subscriptions where household_id = p_household and status in ('active', 'paused'))
+$$;
+revoke all on function mymeal.home_is_deleted(uuid) from public, anon, authenticated;
+
+-- 0018, with its own reason for the meals it stops
+create or replace function mymeal.delete_home(p_household uuid, p_reason text) returns void
+language plpgsql security definer set search_path = mymeal, pg_temp as $$
+declare
+  v_reason text := btrim(coalesce(p_reason, ''));
+  v_role text;
+begin
+  if not mymeal.can('view_customers') then
+    raise exception 'not allowed to delete a home' using errcode = 'insufficient_privilege';
+  end if;
+  if v_reason = '' then raise exception 'give a reason' using errcode = 'invalid_parameter_value'; end if;
+  if not exists (select 1 from mymeal.households where id = p_household) then
+    raise exception 'no such home' using errcode = 'no_data_found';
+  end if;
+
+  update mymeal.subscriptions set status = 'cancelled'
+    where household_id = p_household and status in ('pending_payment', 'active', 'paused');
+  update mymeal.assignments set status = 'cancelled'
+    where household_id = p_household and status in ('needs_assignment', 'requested', 'accepted', 'active', 'paused');
+  update mymeal.meals m set status = 'skipped', skip_reason = 'home_deleted'
+    from mymeal.meal_plans p
+    where m.plan_id = p.id and p.household_id = p_household
+      and m.slot_date >= mymeal.india_today() and m.status in ('scheduled', 'cook_accepted');
+
+  select coalesce(admin_role, role) into v_role from mymeal.users where id = auth.uid();
+  insert into mymeal.audit_log (actor_id, actor_role, actor_kind, subject_household_id, action, reason)
+  values (auth.uid(), v_role, 'admin', p_household, 'delete_home', v_reason);
+end;
+$$;
+
+-- homes deleted before this update
+update mymeal.meals m set skip_reason = 'home_deleted'
+  from mymeal.meal_plans p
+  where p.id = m.plan_id and m.status = 'skipped' and m.skip_reason = 'skipped' and m.slot_date >= mymeal.india_today()
+    and mymeal.home_is_deleted(p.household_id);
+
 create or replace function mymeal.skip_meal(p_meal uuid) returns void
 language plpgsql security definer set search_path = mymeal, pg_temp as $$
 declare
@@ -31,6 +79,8 @@ begin
   if not found then raise exception 'meal not found' using errcode = 'no_data_found'; end if;
   v := mymeal.plan_for_owner(m.plan_id);
   if v.status in ('rejected', 'completed') then raise exception 'this plan is closed' using errcode = 'check_violation'; end if;
+  -- also for a meal the customer skipped before the home was deleted: no cook is booked any more
+  if mymeal.home_is_deleted(v.household_id) then raise exception 'service has ended for this home' using errcode = 'check_violation'; end if;
   -- a meal skipped by a pause or a deletion comes back with those, not here
   if m.status <> 'skipped' or m.skip_reason is distinct from 'skipped' then
     raise exception 'this meal was not skipped by you' using errcode = 'check_violation';
