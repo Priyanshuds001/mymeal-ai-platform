@@ -1,6 +1,7 @@
 import { listedMedicines } from "../domain/medicines";
 import { calculateTargets } from "../domain/targets";
 import type { FastingType } from "../domain/types";
+import { writtenAllergies } from "./allergens";
 import { ADULT_AGE, ageOf, paceToKg, toDomainGoal } from "./member";
 import { validateStep1, validateStep3 } from "./steps";
 import type { FastingRule, HouseholdAnswers, MemberAnswers } from "./types";
@@ -76,6 +77,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
 
   // Without consent the screen shows who the person is and nothing about their health (AC-ONB-10).
   const shown = consented;
+  const written = writtenAllergies(m, m.isAccountHolder ? h.dislikes : []);
   const meals = h.mealsWanted.flatMap((s) => (s === "lunch" && m.packedLunch ? [] : [MEAL[s] ?? words(s)])).concat(m.packedLunch && h.mealsWanted.includes("lunch") ? ["Packed lunch"] : []);
   return {
     id: m.id,
@@ -88,7 +90,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
     targets,
     ...(targetsNote ? { targetsNote } : {}),
     diet: shown && m.diet ? own(DIET, m.diet) : "",
-    allergies: shown ? [...(m.allergies ?? []).map((a) => own(ALLERGEN, a.allergen)), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? []).map((t) => `${t} (we will check this with you)`)] : [],
+    allergies: shown ? [...(m.allergies ?? []).map((a) => own(ALLERGEN, a.allergen)), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? []).map((t) => `${t} (we will check this with you)`), ...written.allergens.map((a) => own(ALLERGEN, a)), ...written.unknown] : [],
     conditions: shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? []), ...(m.pregnant ? ["Pregnancy"] : []), ...(m.breastfeeding ? ["Breastfeeding"] : [])] : [],
     fasting: shown ? (m.fasting ?? []).map(fastingLine) : [],
     meals,

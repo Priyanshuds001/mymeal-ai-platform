@@ -39,7 +39,7 @@ export default function Recipe() {
           </View>
         </View>
       </Dark>
-      {visit.avoid.length ? <Warning tone="red" bold={`No ${visit.avoid.join(", ")}.`} text="Separate utensils, no shared oil." /> : null}
+      {visit.avoid.length ? <Warning tone="red" bold={`Allergy: ${visit.avoid.join(", ")}.`} text="Separate utensils, no shared oil." /> : null}
       {recipe.prep ? <Warning tone="amber" bold="Prepare ahead." text={recipe.prep} /> : null}
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

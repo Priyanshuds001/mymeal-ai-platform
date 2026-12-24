@@ -1,5 +1,5 @@
 import { listCooks } from "../directory";
-import { isLiveOn, windowsOverlap } from "../overlap";
+import { awaitingReply, bookingOn, isLiveOn, windowsOverlap } from "../overlap";
 import { LIVE, type MealSlot } from "../types";
 import type { CookStatus } from "../verification";
 import { CHECKS, MEAL_ORDER, VISIT_WINDOWS, type AdminAssignment, type AdminCook, type AdminData, type AdminHome, type CheckState } from "./data";
@@ -18,12 +18,12 @@ function mealsOf(data: AdminData, home: AdminHome, today: string): MealSlot[] {
 }
 
 const assignmentOn = (data: AdminData, householdId: string, meal: MealSlot, date: string) =>
-  data.assignments.find((a) => a.householdId === householdId && a.meals.includes(meal) && isLiveOn(a, date));
+  bookingOn(data.assignments, householdId, meal, date);
 
 const cookOn = (data: AdminData, a: AdminAssignment, date: string) => data.overrides.find((o) => o.assignmentId === a.id && o.date === date)?.cookId ?? a.cookId;
 
 // ---------- Schedule ----------
-export type CellState = "logged" | "missed" | "upcoming" | "unassigned";
+export type CellState = "logged" | "missed" | "upcoming" | "unassigned" | "waiting";
 export interface ScheduleCell {
   date: string;
   state: CellState;
@@ -54,6 +54,7 @@ export function scheduleView(data: AdminData, weekStart: string, today: string) 
           if (date >= today) emptyCount++;
           return { date, state: "unassigned", label: "Assign", cookId: null, assignmentId };
         }
+        if (a && awaitingReply(a)) return { date, state: "waiting", label: `${date < today ? "No reply" : "Asked"} · ${nameOf(data, cookId)}`, cookId, assignmentId };
         if (date < today) return { date, state: "missed", label: `Missed · ${nameOf(data, cookId)}`, cookId, assignmentId };
         return { date, state: "upcoming", label: nameOf(data, cookId), cookId, assignmentId };
       });
@@ -87,7 +88,7 @@ export function mealPanel(data: AdminData, householdId: string, meal: MealSlot, 
     assignmentId: a?.id ?? null,
     date,
     cook: cookId ? nameOf(data, cookId) : "No cook",
-    status: log ? `Logged at ${indiaTime(log.at)}` : date < today ? "Missed" : "Upcoming",
+    status: log ? `Logged at ${indiaTime(log.at)}` : a && awaitingReply(a) ? "Waiting for the cook to accept" : date < today ? "Missed" : "Upcoming",
     made: log && log.dishes.length ? log.dishes.join(", ") : "Nothing logged",
     others,
   };
@@ -100,6 +101,8 @@ export interface AssignmentListRow {
   meal: string;
   slot: MealSlot;
   cook: string | null;
+  /** A cook was asked for this meal and has not accepted. */
+  waiting: boolean;
   from: string;
   until: string;
   assignmentId: string | null;
@@ -115,14 +118,15 @@ export function assignmentsView(data: AdminData, today: string, filter: { tab: "
         .sort((a, b) => a.startDate.localeCompare(b.startDate));
       const base = { householdId: home.id, home: homeTitle(home), meal: capital(meal), slot: meal };
       if (!list.length) {
-        rows.push({ ...base, cook: null, from: "-", until: "-", assignmentId: null, ending: false });
+        rows.push({ ...base, cook: null, waiting: false, from: "-", until: "-", assignmentId: null, ending: false });
         continue;
       }
-      const names = [...new Set(list.map((a) => nameOf(data, a.cookId) + (a.status === "requested" ? " (asked)" : "")))];
+      const names = [...new Set(list.map((a) => nameOf(data, a.cookId) + (awaitingReply(a) ? " (asked)" : "")))];
       const end = list.some((a) => a.endDate === null) ? null : list.map((a) => a.endDate!).sort().at(-1)!;
       rows.push({
         ...base,
         cook: names.join(", "),
+        waiting: list.some(awaitingReply),
         from: dayMonth(list[0].startDate),
         until: end ? dayMonth(end) : "No end date",
         assignmentId: list.at(-1)!.id,
@@ -283,7 +287,7 @@ export function assignView(data: AdminData, householdId: string, today: string, 
       visits: windows.map((w) => visitTime(w.start)).join(", ").replace(/, ([^,]*)$/, " and $1"),
       freeLabel,
     },
-    needs: [...home.avoid.map((a) => `${capital(a)} allergy`), ...home.diets.map((d) => capital(d.replace(/_/g, " ")))],
+    needs: [...home.avoid.map((a) => (/allerg/i.test(a) ? capital(a) : `${capital(a)} allergy`)), ...home.diets.map((d) => capital(d.replace(/_/g, " ")))],
     cooks,
   };
 }

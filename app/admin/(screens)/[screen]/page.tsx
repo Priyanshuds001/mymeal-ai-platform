@@ -24,7 +24,7 @@ import { cookFigures, flagFor, needsAttention, totals, type CookStats } from "@/
 import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
-import { allowedPages, complaintRows, todayVisits, visitLabel } from "@/lib/admin/screens/day";
+import { allowedPages, complaintRows, todayVisits, visitLabel, visitNeeds } from "@/lib/admin/screens/day";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
 import { loadAdminData } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
@@ -126,6 +126,7 @@ async function day(s: Session, screen: string) {
   const mayReview = allowedPages(s.me.session).includes("/admin/plans");
   const needs: Need[] = [
     { count: allergies.length, title: "Allergy reports", sub: allergies[0] ? `#${allergies[0].code}, reported ${when(allergies[0].openedAt)}` : "", href: "/admin/complaints?tab=safety", action: "Open report", urgent: true },
+    ...visitNeeds(data, board, s.today, homeName),
     { count: board.openAssignments.length, title: "Homes waiting for a cook", sub: "No cook booked yet", href: "/admin/assignments?tab=empty", action: "Assign cook", urgent: true },
     { count: new Set(q.needNewCook.map((r) => r.householdId)).size, title: "Homes needing a new cook", sub: q.needNewCook[0] ? `#${q.needNewCook[0].code}, their cook needs replacing` : "", href: q.needNewCook[0] ? `/admin/assign?home=${q.needNewCook[0].householdId}&replace=${q.needNewCook[0].assignmentId}` : "/admin/assign", action: "Replace cook", urgent: true },
     { count: board.visitsWithoutCook.length, title: "Visits without a cook", sub: "Today", href: "/admin/schedule", action: "Replace cooks" },
@@ -154,7 +155,7 @@ async function day(s: Session, screen: string) {
           { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined, details: q.complaints.map((c) => ({ label: `#${c.code} · ${TYPES[c.type]}`, value: when(c.openedAt) })) },
         ]}
         needs={o.held?.length ? [{ count: o.held.length, title: "Meals held for a safety check", sub: o.held.slice(0, 3).map((h) => `#${h.code} ${h.slot} ${h.day === s.today ? "today" : "tomorrow"}`).join(", "), href: "/admin/customers", action: "Open customers", urgent: true }, ...needs] : needs}
-        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }]}
+        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }]}
       />
     );
   }
@@ -175,7 +176,7 @@ async function day(s: Session, screen: string) {
         cook: cookName(v.cookId),
         cooking: `${mealName(v.meal)} · ${dishes.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
         status: visitLabel(v.status, v.start, minutes),
-        tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" ? "amber" : "grey",
+        tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" || v.status === "awaiting_reply" ? "amber" : "grey",
       }))}
       needs={needs}
       alerts={[

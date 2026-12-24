@@ -1,3 +1,4 @@
+import { writtenAllergies } from "../onboarding/allergens";
 import { ageOf } from "../onboarding/member";
 import type { HouseholdAnswers } from "../onboarding/types";
 
@@ -33,8 +34,9 @@ export function buildProfile(h: HouseholdAnswers, today: string): ProfileView {
   const m = h.members.find((x) => x.isAccountHolder);
   const age = m ? ageOf(m, today) : null;
   const shown = m?.consentGiven === true;
+  const written = writtenAllergies(m ?? {}, h.dislikes);
   const allergies = shown
-    ? [...(m?.allergies ?? []).map((a) => (a.severity === "severe" ? `${own({}, a.allergen)} (severe)` : own({}, a.allergen))), ...(m?.blocked ?? []).map((b) => b.words), ...(m?.typedAllergies ?? [])]
+    ? [...(m?.allergies ?? []).map((a) => (a.severity === "severe" ? `${own({}, a.allergen)} (severe)` : own({}, a.allergen))), ...(m?.blocked ?? []).map((b) => b.words), ...(m?.typedAllergies ?? []), ...written.allergens.map((a) => own({}, a)), ...written.unknown]
     : [];
   const conditions = shown ? [...(m?.conditions ?? []).map((c) => own(CONDITION, c)), ...(m?.typedConditions ?? [])] : [];
 

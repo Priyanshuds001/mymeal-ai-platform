@@ -104,7 +104,7 @@ The security advisor adds only the expected "signed-in users can call a security
 ### Spec 007 (admin operations), part B: oversight (rules and database)
 | AC | Test or check |
 |---|---|
-| AC-ADM-22, 23 (today's board, late and no show, visits without a cook) | `lib/admin/board.test.ts` (10) |
+| AC-ADM-22, 23 (today's board, late and no show, visits without a cook) | `lib/admin/board.test.ts` (11) |
 | AC-ADM-24, 25 (customer search, profile without health, pause or cancel service) | `lib/admin/customers.test.ts`; `db/tests/admin_oversight.test.sql` (`set_service`) |
 | AC-ADM-26 (reveal health with a reason, audited, no values in the log) | `customers.test.ts`; `admin_oversight.test.sql` (`reveal_health`) |
 | AC-ADM-28, 29 (complaints queue, clock from type, actions) | `lib/admin/complaints.test.ts` (12); `admin_oversight.test.sql` |
@@ -396,7 +396,7 @@ Limits:
 | Criteria | Where it is checked |
 |---|---|
 | AC-ADS-10 menu and access by role | `lib/admin/screens/day.test.ts`, `db/tests/admin_running_day.test.sql` |
-| AC-ADM-22 today's visits and late labels | `lib/admin/screens/day.test.ts`, `lib/admin/board.test.ts` |
+| AC-ADM-22 today's visits and late labels, missed visits and unanswered requests under Needs your attention | `lib/admin/screens/day.test.ts`, `lib/admin/board.test.ts` |
 | AC-ADM-28 complaints order | `lib/admin/screens/day.test.ts`, `lib/admin/complaints.test.ts` |
 | AC-ADS-02, 03 cook reports and plan review | `db/tests/admin_running_day.test.sql` (PASSED 18, 2026-12-22) |
 
@@ -675,7 +675,7 @@ Not tried on a real phone, including closing and reopening with no signal.
 | Criteria | Code | Test |
 | --- | --- | --- |
 | AC-SF-01, 02 | `db/migrations/0078_pin_same_answer.sql`, `apps/cook/src/cook-data.ts` | `db/tests/auth.test.sql` |
-| AC-SF-03 | `lib/onboarding/allergens.ts` (`allergiesInText`), `to-household-draft.ts`, `lib/plan-review/from-rows.ts`, `lib/cook/dish-eaters.ts` | `lib/onboarding/to-household-draft.test.ts`, `db/tests/home_dislikes.test.sql` (migration 0096) |
+| AC-SF-03 | `lib/onboarding/allergens.ts` (`allergiesInText`), `to-household-draft.ts`, `lib/plan-review/from-rows.ts`, `lib/cook/dish-eaters.ts` | `lib/onboarding/to-household-draft.test.ts`, `db/tests/home_dislikes.test.sql` (migration 0096), `lib/onboarding/allergens.test.ts` and `db/tests/written_allergies.test.sql` (migration 0097: the cook's and admin's avoid list) |
 | AC-SF-04 | `lib/domain/safety.ts` | `lib/domain/safety.test.ts` |
 | AC-SF-05 | `lib/ai/generate-plan.ts` | `lib/ai/generate-plan.test.ts` |
 | AC-SF-06 | `db/migrations/0079_hold_on_health_change.sql`, `0081_admin_edit_keeps_check.sql` | `db/tests/health_hold.test.sql` (10) |

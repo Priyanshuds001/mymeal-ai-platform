@@ -1,8 +1,8 @@
 /**
  * The Operations today board (FR-ADM-14, AC-ADM-22 to 24). Everything is worked out from what it is given:
- * a visit is late or a no show from the clock, not from a typed status. Allergy and safety alerts always come first.
+ * a visit is late or a no show from the clock, not from a typed status. A cook who has not accepted yet cannot be either. Allergy and safety alerts always come first.
  */
-export type VisitStatus = "upcoming" | "logged" | "late" | "no_show";
+export type VisitStatus = "upcoming" | "logged" | "late" | "no_show" | "awaiting_reply";
 
 export interface Limits {
   /** Minutes after the start when a visit that has not been logged counts as late. Default 15. */
@@ -16,8 +16,9 @@ const minutes = (hhmm: string) => {
   return h * 60 + m;
 };
 
-export function visitStatus(v: { start: string; logged: boolean }, nowMinutes: number, limits: Limits = {}): VisitStatus {
+export function visitStatus(v: { start: string; logged: boolean; awaitingReply?: boolean }, nowMinutes: number, limits: Limits = {}): VisitStatus {
   if (v.logged) return "logged";
+  if (v.awaitingReply) return "awaiting_reply";
   const late = limits.lateAfter ?? 15;
   const noShow = limits.noShowAfter ?? 60;
   const since = nowMinutes - minutes(v.start);
@@ -32,6 +33,8 @@ export interface BoardVisit {
   /** "HH:MM" */
   start: string;
   logged: boolean;
+  /** The cook was asked and has not accepted, so the visit is not theirs yet. */
+  awaitingReply?: boolean;
 }
 
 export interface Alert {
@@ -56,7 +59,7 @@ export interface BoardInput {
 export interface Board {
   today: string;
   refreshedAt: string;
-  counts: { upcoming: number; logged: number; late: number; noShow: number };
+  counts: { upcoming: number; logged: number; late: number; noShow: number; awaitingReply: number };
   alerts: Alert[];
   visits: (BoardVisit & { status: VisitStatus })[];
   cooksOnShift: string[];
@@ -70,9 +73,10 @@ export function buildBoard(input: BoardInput): Board {
   const visits = input.visits
     .map((v) => ({ ...v, status: visitStatus(v, input.nowMinutes, input.limits) }))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  const counts = { upcoming: 0, logged: 0, late: 0, noShow: 0 };
+  const counts = { upcoming: 0, logged: 0, late: 0, noShow: 0, awaitingReply: 0 };
   for (const v of visits) {
     if (v.status === "no_show") counts.noShow++;
+    else if (v.status === "awaiting_reply") counts.awaitingReply++;
     else counts[v.status]++;
   }
   const urgent = input.alerts.filter((a) => a.kind !== "other");
@@ -83,7 +87,7 @@ export function buildBoard(input: BoardInput): Board {
     counts,
     alerts: [...urgent, ...rest],
     visits,
-    cooksOnShift: [...new Set(visits.flatMap((v) => (v.cookId ? [v.cookId] : [])))],
+    cooksOnShift: [...new Set(visits.flatMap((v) => (v.cookId && v.status !== "awaiting_reply" ? [v.cookId] : [])))],
     visitsWithoutCook: visits.filter((v) => v.cookId === null).map((v) => ({ ...v, href: `/admin/assign/${v.householdId}` })),
     openAssignments: input.openAssignments.map((a) => ({ householdId: a.householdId, href: `/admin/assign/${a.householdId}` })),
     changeRequests: input.changeRequests.map((r) => ({ id: r.id, householdId: r.householdId, href: `/admin/change-requests/${r.id}` })),

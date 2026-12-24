@@ -1,3 +1,4 @@
+import { writtenAllergies } from "../onboarding/allergens";
 import { buildHouseholdView } from "../onboarding/household-view";
 import { ageOf } from "../onboarding/member";
 import type { HouseholdAnswers } from "../onboarding/types";
@@ -40,7 +41,8 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
   const shown = m.consentGiven === true;
   const row = buildHouseholdView(h, today).rows.find((r) => r.id === memberId);
 
-  const allergies = shown ? [...(m.allergies ?? []).map((a) => (a.severity === "severe" ? `${words(a.allergen)} (severe)` : words(a.allergen))), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? [])] : [];
+  const written = writtenAllergies(m, m.isAccountHolder ? h.dislikes : []);
+  const allergies = shown ? [...(m.allergies ?? []).map((a) => (a.severity === "severe" ? `${words(a.allergen)} (severe)` : words(a.allergen))), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? []), ...written.allergens.map(words), ...written.unknown] : [];
   const conditions = shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? [])] : [];
   const target = row?.targets ? `${row.targets.kcal.toLocaleString("en-IN")} kcal · ${row.targets.proteinG} g protein` : row?.targetsNote ?? NOT_SET;
 

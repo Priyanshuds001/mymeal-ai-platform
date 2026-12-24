@@ -52,6 +52,11 @@ describe("buildHouseholdView (AC-ONB-19)", () => {
     expect(row.allergies).toContain("kiwi (we will check this with you)");
   });
 
+  it("lists an allergy written as a condition or a dislike (AC-SF-03)", () => {
+    const [row] = view([holder({ allergies: [], typedConditions: ["milk allergy"], dislikes: ["skin allergy from brinjal", "okra"] })]).rows;
+    expect(row.allergies).toEqual(["Dairy", "skin allergy from brinjal"]);
+  });
+
   it("a complete person with a typed allergy is on hold until an admin maps it (AC-ONB-13)", () => {
     const [row] = view([holder({ typedAllergies: ["kiwi"] })]).rows;
     expect(row.status).toBe("on_hold");

@@ -26,6 +26,13 @@ describe("buildProfile", () => {
     expect(taste).toMatchObject({ Cuisines: "North Indian, Maharashtrian", Dislikes: "bitter gourd, mushroom", "Spice and oil": "Medium spice · low oil", Kitchen: "gas stove, pressure cooker" });
   });
 
+  it("lists an allergy written as a dislike or a condition, once (AC-SF-03)", () => {
+    const h = { ...home([{ ...me, allergies: [{ allergen: "peanut", severity: "severe" }], typedConditions: ["milk allergy"] }]), dislikes: ["peanut allergy", "kiwi allergy", "okra"] };
+    expect(buildProfile(h, "2026-12-22").food.find((r) => r.label === "Allergies")?.value).toBe("Peanut (severe), Milk, kiwi allergy");
+    const hidden = buildProfile({ ...h, members: [{ ...h.members[0], consentGiven: false }] }, "2026-12-22");
+    expect(hidden.food.find((r) => r.label === "Allergies")?.value).toBe("None declared");
+  });
+
   // AC-ACC-18: nothing is guessed; a missing answer says so
   it("AC-ACC-18 says 'Not set' instead of inventing an answer", () => {
     const p = buildProfile(home([{ id: "m1", name: "A", isAccountHolder: true, relation: "self" }]), "2026-12-22");

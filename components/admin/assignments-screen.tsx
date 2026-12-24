@@ -28,7 +28,7 @@ export function AssignmentsScreen({ data, tab }: { data: ReturnType<typeof assig
               <tr key={`${r.householdId}-${r.slot}`}>
                 <td>{r.home}</td>
                 <td>{r.meal}</td>
-                <td>{r.cook ?? <Tag>Empty</Tag>}</td>
+                <td>{r.cook ?? <Tag>Empty</Tag>}{r.waiting ? <> <Tag tone="amber">Waiting for reply</Tag></> : null}</td>
                 <td>{r.from}</td>
                 <td>{r.until}</td>
                 <td>

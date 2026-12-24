@@ -19,13 +19,18 @@ const TAGS: Record<string, string> = {
 export const KNOWN_ALLERGENS: ReadonlySet<string> = new Set(Object.values(TAGS));
 
 const SPEAKS_OF_ALLERGY = /allerg|intoleran|c?oeliac|celiac|anaphyla|gluten[ -]sensitiv/i;
+// These word lists are copied into mymeal.written_allergies (migration 0097) for the cook; allergens.test.ts fails if they differ.
 // things people are allergic to that are not food
-const NOT_FOOD = /\b(dust|pollen|mites?|pets?|cats?|dogs?|animals?|insects?|bees?|latex|nickel|penicillin|sulfa|drugs?|medicines?|seasonal|skin)\b/i;
+const NOT_FOOD = new Set("dust pollen mite mites pet pets cat cats dog dogs animal animals insect insects bee bees latex nickel penicillin sulfa drug drugs medicine medicines seasonal skin".split(" "));
+// words that go with those and name no food; any other word beside them may be a food ("skin allergy from brinjal")
+const AROUND_NOT_FOOD = new Set("hair fur dander sting stings bite bites hay fever rhinitis asthma eczema dermatitis rash rashes hives itching itchy winter summer spring monsoon season seasons weather cream creams soap soaps detergent perfume smoke medication medications antibiotic antibiotics tablet tablets injection injections house in on during only when due gets get causes cause".split(" "));
 const EXTRA: Record<string, string> = { coeliac: "gluten", celiac: "gluten", lactose: "milk" };
 const FILLER = new Set("and or to of a an the my i is am has have also with from severe severely mild allergy allergies allergic intolerance intolerant disease free food foods sensitivity sensitive anaphylaxis".split(" "));
 // a sentence that starts like this may be a denial ("no known allergies") or not ("no peanuts, severe allergy")
 const STARTS_WITH_NO = /^\s*(no|nil|none)\b/i;
 const DENIAL = new Set("no nil none not known any other except but than apart please anything at all history that know so far intolerances".split(" "));
+
+export const ALLERGY_WORD_LISTS = { foods: { ...TAGS, ...EXTRA }, filler: FILLER, denial: DENIAL, notFood: NOT_FOOD, aroundNotFood: AROUND_NOT_FOOD };
 
 /**
  * An allergy written somewhere else, as a condition or a dislike (AC-SF-03). `unknown` holds a text that speaks of an allergy
@@ -38,6 +43,7 @@ export function allergiesInText(texts: string[]): { allergens: string[]; unknown
     if (!SPEAKS_OF_ALLERGY.test(text)) continue;
     const negated = STARTS_WITH_NO.test(text);
     let rest = ` ${text.toLowerCase().replace(/[^a-z]+/g, " ")} `;
+    const notFood = rest.split(" ").some((w) => NOT_FOOD.has(w));
     let named = false;
     // longest first, so "tree nuts" is read before anything inside it
     for (const [word, tag] of Object.entries({ ...TAGS, ...EXTRA }).sort((a, b) => b[0].length - a[0].length)) {
@@ -46,10 +52,9 @@ export function allergiesInText(texts: string[]): { allergens: string[]; unknown
       named = true;
       rest = rest.split(` ${word} `).join(" ");
     }
-    const left = rest.split(" ").filter((w) => w && !FILLER.has(w) && !(negated && DENIAL.has(w)));
-    if (NOT_FOOD.test(text) && !named) continue;
-    // only a sentence that names nothing is a denial: any food left in it still counts
-    if (negated && !named && !left.length) continue;
+    const left = rest.split(" ").filter((w) => w && !FILLER.has(w) && !(negated && DENIAL.has(w)) && !(notFood && (NOT_FOOD.has(w) || AROUND_NOT_FOOD.has(w))));
+    // only a sentence that names nothing else is a denial or a dust allergy: any food left in it still counts
+    if ((negated || notFood) && !named && !left.length) continue;
     if (!named || left.length) unknown.push(text);
   }
   return { allergens: [...allergens], unknown };
@@ -68,4 +73,14 @@ export function classifyAllergy(input: string): AllergyClass | null {
   const key = text.toLowerCase().replace(/\s+/g, " ");
   // own keys only: "constructor" or "__proto__" must stay typed text, never reach an inherited member
   return Object.hasOwn(TAGS, key) ? { typed: false, allergen: TAGS[key] } : { typed: true, text };
+}
+
+/**
+ * Allergies a person wrote as a condition or a dislike and did not also pick, for the screens that list allergies.
+ * `homeDislikes` is the household's list, which belongs to the account holder.
+ */
+export function writtenAllergies(m: { allergies?: { allergen: string }[]; typedConditions?: string[]; dislikes?: string[] }, homeDislikes: string[] = []): { allergens: string[]; unknown: string[] } {
+  const { allergens, unknown } = allergiesInText([...new Set([...(m.typedConditions ?? []), ...(m.dislikes ?? []), ...homeDislikes])]);
+  const picked = new Set((m.allergies ?? []).map((a) => a.allergen));
+  return { allergens: allergens.filter((a) => !picked.has(a)), unknown };
 }

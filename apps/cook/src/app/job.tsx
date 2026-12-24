@@ -33,7 +33,7 @@ export default function Job() {
     if (!r.ok) return setNote(r.message);
     router.replace("/jobs");
   };
-  const needs = [...job.avoid.map((a) => `No ${a}`), ...job.diets.map((d) => d.replace("_", "-")), `Cook for ${job.people}`, ...(job.fasting ? ["Cook upvas food on fasting days"] : [])];
+  const needs = [...job.avoid.map((a) => `Allergy: ${a}`), ...job.diets.map((d) => d.replace("_", "-")), `Cook for ${job.people}`, ...(job.fasting ? ["Cook upvas food on fasting days"] : [])];
   return (
     <Page footer={
       <View style={{ flexDirection: "row", gap: 8 }}>
