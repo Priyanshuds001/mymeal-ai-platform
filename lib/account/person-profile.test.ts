@@ -23,6 +23,12 @@ describe("buildPersonProfile", () => {
     expect(of(2)).toMatchObject({ noPlan: false, checkNote: "Plan has extra checks" });
   });
 
+  it("AC-ONB-39 says when a child has only a typed age", () => {
+    const of = (over: Partial<MemberAnswers>) => buildPersonProfile(home([{ ...rohan, relation: "child", goal: "healthy_growth", ...over }]), "m2", "2026-12-22")!.needsBirthDate;
+    expect(of({ ageYears: 8 })).toBe(true);
+    expect(of({ ageYears: undefined, birthDate: "2018-05-10" })).toBe(false);
+  });
+
   // AC-NAT-07 and the Person profile board: one person's answers in the design's sections, in plain words
   it("shows body, food, tastes, meals at home and fasting in plain words", () => {
     const p = buildPersonProfile(home([rohan]), "m2", "2026-12-22")!;

@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { buildPersonProfile } from "@core/account/person-profile";
 import { REVIEW_NOTE } from "@core/account/profile";
+import { BIRTH_DATE_ASK, BIRTH_DATE_WHY } from "@core/onboarding/household-view";
 import { Button, Loading, Notice, Screen } from "../../../components";
 import { supabase } from "../../../supabase";
 import { useLoad } from "../../../useLoad";
@@ -106,6 +107,13 @@ function Member() {
               ) : null}
             </View>
           </View>
+
+          {p.needsBirthDate ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${BIRTH_DATE_ASK} for ${p.name}. ${BIRTH_DATE_WHY}`} onPress={edit} style={{ minHeight: 48, backgroundColor: "#FFF1D6", borderRadius: 20, padding: 14, marginTop: 10 }}>
+              <Text style={{ fontSize: 14, fontWeight: "800", color: "#A35E00" }}>{BIRTH_DATE_ASK}</Text>
+              <Text style={{ fontSize: 12, color: colors.text, marginTop: 2 }}>{BIRTH_DATE_WHY}</Text>
+            </Pressable>
+          ) : null}
 
           <Section title="Body and goal" onEdit={edit}><Rows rows={p.body} /></Section>
           <Section title="Food and health" onEdit={edit}>

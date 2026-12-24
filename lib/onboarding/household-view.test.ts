@@ -27,6 +27,18 @@ describe("buildHouseholdView (AC-ONB-19)", () => {
     expect(view([holder(), child({ birthDate: TODAY, consentGiven: false })]).rows[1].status).toBe("consent_needed");
   });
 
+  it("AC-ONB-39 asks for a date of birth only for an under-18 with a typed age, and planning goes on", () => {
+    const row = (over: object) => view([holder(), child(over)]).rows[1];
+    const typed = (ageYears: number, over = {}) => row({ birthDate: undefined, ageYears, ...over });
+    expect(typed(8)).toMatchObject({ needsBirthDate: true, status: "ready" });
+    expect(typed(1)).toMatchObject({ needsBirthDate: true, status: "no_plan" });
+    expect(typed(17).needsBirthDate).toBe(true);
+    expect(typed(18, { goal: "maintain" }).needsBirthDate).toBe(false);
+    expect(row({}).needsBirthDate).toBe(false);
+    expect(typed(8, { consentGiven: false }).needsBirthDate).toBe(false);
+    expect(view([holder({ birthDate: undefined, ageYears: 34 })]).rows[0].needsBirthDate).toBe(false);
+  });
+
   it("says 'None' by answer, not by silence: an answered empty list is an empty list", () => {
     const [row] = view([holder({ allergies: [], conditions: [] })]).rows;
     expect(row.allergies).toEqual([]);

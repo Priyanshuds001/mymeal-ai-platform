@@ -25,6 +25,8 @@ export interface MemberRow {
   fasting: string[];
   meals: string[];
   dietitianCheck: boolean;
+  /** Under 18 with only a typed age, which never goes up: the screens ask for the date (AC-ONB-39). A reminder only; planning goes on. */
+  needsBirthDate: boolean;
   canRemove: boolean;
 }
 
@@ -32,6 +34,10 @@ export interface HouseholdView {
   rows: MemberRow[];
   canCreatePlan: boolean;
 }
+
+/** What the Household screens say next to a child who has only a typed age. */
+export const BIRTH_DATE_ASK = "Add date of birth";
+export const BIRTH_DATE_WHY = "We only have an age, which does not go up on its own. Their meals depend on it.";
 
 const RELATION: Record<string, string> = { self: "You", spouse: "Partner", child: "Child", parent: "Parent", other: "Other" };
 const DIET: Record<string, string> = { vegetarian: "Vegetarian", vegan: "Vegan", jain: "Jain", eggetarian: "Eggetarian", non_vegetarian: "Non-vegetarian" };
@@ -96,6 +102,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
     fasting: shown ? (m.fasting ?? []).map(fastingLine) : [],
     meals,
     dietitianCheck: shown && status !== "no_plan" && (isChild || (m.conditions?.length ?? 0) > 0 || (m.typedConditions?.length ?? 0) > 0 || listedMedicines(m.medicines).length > 0 || m.pregnant === true || m.breastfeeding === true || m.pace === "faster"),
+    needsBirthDate: shown && isChild && m.birthDate === undefined && !m.isAccountHolder,
     canRemove: !m.isAccountHolder,
   };
 }

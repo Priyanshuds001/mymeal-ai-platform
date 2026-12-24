@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { HouseholdView, MemberRow } from "@/lib/onboarding/household-view";
+import { BIRTH_DATE_ASK, BIRTH_DATE_WHY, type HouseholdView, type MemberRow } from "@/lib/onboarding/household-view";
 import { buttonClass, linkButtonClass } from "./fields";
 
 type RowAction = (form: FormData) => void | Promise<void>;
@@ -41,6 +41,11 @@ function Person({ row, removeAction, consentAction }: { row: MemberRow; removeAc
       ) : (
         <p className="mt-3 text-sm text-neutral-700">We cannot plan meals for this person until you give consent.</p>
       )}
+      {row.needsBirthDate ? (
+        <p className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">
+          <a href={`/household/${row.id}`} aria-label={`${BIRTH_DATE_ASK} for ${row.name}`} className="font-semibold underline">{BIRTH_DATE_ASK}</a>. {BIRTH_DATE_WHY}
+        </p>
+      ) : null}
       {row.dietitianCheck ? <p className="mt-2 text-sm text-neutral-700">A dietitian will check this plan.</p> : null}
 
       <div className="mt-4 flex flex-wrap gap-2">

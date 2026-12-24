@@ -139,6 +139,13 @@ describe("Household screen (AC-ONB-19, 07, 10)", () => {
     expect(out).toContain("Consent needed");
     expect(out).toContain("Ready to plan");
   });
+  it("AC-ONB-39 links to the form for a child with only a typed age, and for nobody else", () => {
+    expect(out).not.toContain("Add date of birth");
+    const v = buildHouseholdView(household([holder(), child({ birthDate: undefined, ageYears: 8 })]), TODAY);
+    const o = html(<HouseholdScreen view={v} removeAction={act} consentAction={act} />);
+    expect(o).toContain(`href="/household/${v.rows[1].id}" aria-label="Add date of birth for Aarav"`);
+    expect(o.match(/>Add date of birth</g)).toHaveLength(1);
+  });
   it("shows targets for a complete adult and nothing health-related without consent", () => {
     expect(out).toMatch(/\d{4} kcal/);
     const rohan = out.slice(out.indexOf("Rohan"));

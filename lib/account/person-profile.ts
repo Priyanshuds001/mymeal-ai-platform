@@ -14,6 +14,8 @@ export interface PersonProfile {
   /** "Plan has extra checks" when a dietitian will look at this person's plan; null otherwise. */
   checkNote: string | null;
   canRemove: boolean;
+  /** AC-ONB-39: a child with only a typed age; the screen asks for the date. */
+  needsBirthDate: boolean;
   body: { label: string; value: string }[];
   food: { label: string; value: string }[];
   /** True when a health answer is shown (the screen then adds "The AI checks this plan again before it is confirmed."). */
@@ -73,6 +75,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
     subtitle: [Object.hasOwn(RELATION, m.relation) ? RELATION[m.relation] : words(m.relation), age === null ? null : String(age), "lives in this household"].filter(Boolean).join(" · "),
     checkNote: row?.dietitianCheck ? "Plan has extra checks" : null,
     canRemove: row?.canRemove ?? false,
+    needsBirthDate: row?.needsBirthDate ?? false,
     body: [
       { label: "Sex", value: sexLabel(m.sex) },
       { label: "Height", value: m.heightCm ? `${m.heightCm} cm` : NOT_SET },
