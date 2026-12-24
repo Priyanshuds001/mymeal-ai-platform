@@ -34,6 +34,8 @@ and invents nothing. Rules and database first, then screens, tests before code. 
 **D. Dishes, voice and applying**
 - AC-CKR-11 Up to three suggestions come from our verified recipes using the rule-based engine (no paid AI service). Every library dish,
   suggested or chosen, is checked on the server for each person before it is saved. A typed dish stays "not checked".
+  A home that needs a dietitian (001 AC-GATE-02: a child, a condition, a listed medicine, pregnancy, breastfeeding) gets no suggestions, and no dish
+  is cleared for it. An age that is not known counts as a child's.
 - AC-CKR-12 "Tap and speak" opens the note box so the cook can use the phone keyboard's microphone. No audio is recorded or stored.
 - AC-CKR-13 The application (about you, documents, availability) and its status screen work for someone signed in with a phone code. The
   person never gets the cook role from their own request (AC-COOK-06).

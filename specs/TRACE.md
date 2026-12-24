@@ -752,3 +752,5 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | Customer: red dot on the bell while a cook or admin notice is unread, refreshed every 30 seconds | `apps/customer/src/bell.tsx` | type check, customer preview |
 | Start preparing is locked until the allergy note is accepted and the hygiene checklist is complete (AC-COOK-22) | `lib/cook/visit.ts`, `apps/cook/src/app/visit/[id].tsx` | `lib/cook/visit.test.ts` |
 | A customer can undo a skip until the cut-off (AC-PLN-15) | `lib/plan-review/skip-pause.ts`, `db/migrations/0098_undo_skip.sql` | `lib/plan-review/skip-pause.test.ts`, `db/tests/undo_skip.test.sql` |
+| Children have their own calorie minimum by age and sex (AC-TGT-06) | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
+| No dish ideas and no cleared dish for a home with a child (AC-CKR-11, AC-GATE-02) | `lib/cook/dish-eaters.ts`, `app/api/cook/dishes/route.ts` | `lib/cook/dish-eaters.test.ts` |

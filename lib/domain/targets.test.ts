@@ -92,6 +92,37 @@ describe("an underweight adult asking to lose weight", () => {
   });
 });
 
+describe("AC-TGT-06 the calorie minimum for a child", () => {
+  afterEach(() => setPlanLimits(undefined));
+  const child = (ageYears: number, sex: Person["sex"], heightCm: number, weightKg: number) =>
+    calculateTargets({ ...basePerson, ageYears, sex, heightCm, weightKg, goal: "maintain", paceKgPerWeek: 0, activity: "light" });
+
+  it("is the child's own, not the adult 1200 or 1500", () => {
+    expect(child(3, "female", 95, 14)).toMatchObject({ kcal: 1000, flooredAtMinimum: true, medicalFlag: true });
+    expect(child(3, "male", 95, 14).kcal).toBe(1200);
+    expect(child(8, "female", 127, 25).kcal).toBe(1400);
+    expect(child(17, "male", 170, 58).kcal).toBe(2400);
+  });
+  it("covers every age under 18 and never falls as a child grows", () => {
+    for (const sex of ["female", "male", "other", "undisclosed"] as const) {
+      const byAge = Array.from({ length: 18 }, (_, age) => child(age, sex, 50, 3).kcal);
+      expect(byAge.every((k) => k >= 1000)).toBe(true);
+      expect(byAge).toEqual([...byAge].sort((a, b) => a - b));
+    }
+  });
+  it("takes the higher figure when the sex is not known", () => expect(child(3, "undisclosed", 95, 14).kcal).toBe(1200));
+  it("leaves a child who needs more than the minimum alone", () => {
+    const t = child(12, "female", 155, 60);
+    expect(t.kcal).toBeGreaterThan(1600);
+    expect(t.flooredAtMinimum).toBe(false);
+  });
+  it("stops at 18, and the admin's adult limits do not reach a child", () => {
+    setPlanLimits({ minKcalFemale: 2000, minKcalMale: 2500 });
+    expect(child(3, "female", 95, 14).kcal).toBe(1000);
+    expect(child(18, "female", 150, 40).kcal).toBe(2000);
+  });
+});
+
 describe("a child or teenager asking to lose weight", () => {
   const teen = { ...basePerson, ageYears: 14, heightCm: 160, weightKg: 70, goal: "lose" as const, paceKgPerWeek: 0.5 };
 
