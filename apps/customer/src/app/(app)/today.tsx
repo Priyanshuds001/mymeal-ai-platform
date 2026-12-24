@@ -125,14 +125,6 @@ function Today() {
       return { kind: "notice", text: withCookTold("Meal skipped.", await hasCook(data.base.ctx.householdId)) };
     });
 
-  const undoSkip = (key: string) =>
-    run(async () => {
-      if (!data?.base.ctx.planId) return { kind: "error", text: NO_PLAN };
-      const r = await data.base.ctx.actions.unskip(data.base.ctx.planId, key);
-      if (!r.ok) return { kind: "error", text: planWords(r.error) };
-      return { kind: "notice", text: withCookTold("Your meal is back on.", await hasCook(data.base.ctx.householdId)) };
-    });
-
   const answer = (m: MealState) => (e: EaterState, outcome: "full" | "partial" | "skipped", share?: PartialShare) =>
     run(async () => {
       if (!m.mealId) return { kind: "error", text: "Your cook has not served this meal yet" };
@@ -199,7 +191,6 @@ function Today() {
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
                     <Chip label="Change" disabled={busy || !m.card.canChange} accessibilityLabel={`Change ${m.card.name}`} onPress={() => router.push({ pathname: "/meal/[key]", params: { key: m.card.key, plan: data.base.ctx.planId ?? "" } })} />
                     {!m.card.skipped ? <Chip label="Skip this meal" disabled={busy || !m.card.canSkip} accessibilityLabel={`Skip ${slot}`} onPress={() => void skip(m.card.key)} /> : null}
-                    {m.card.canUndoSkip ? <Chip label="Undo skip" disabled={busy} accessibilityLabel={`Undo skipping ${slot}`} onPress={() => void undoSkip(m.card.key)} /> : null}
                   </View>
                 </View>
               ) : null}

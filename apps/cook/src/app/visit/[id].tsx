@@ -69,8 +69,8 @@ export default function Visit() {
       <Header title="Visit details" />
       <Message text={note ?? error ?? (savedAt ? savedLine(savedAt) : data.changed ? "The family changed this meal after confirming it. Check the recipe again." : null)} />
       <Dark>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ fontSize: 12, color: "#B9BDD0" }}>{dayLabel(data.day)} · {clock(data.visitStart)} to {clock(data.visitEnd)}</Text>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+          <Text style={{ flex: 1, fontSize: 12, color: "#B9BDD0" }}>{dayLabel(data.day)} · {clock(data.visitStart)} to {clock(data.visitEnd)}</Text>
           <Pill text={upvas ? "Upvas day" : "Accepted"} tone={upvas ? "amber" : "green"} />
         </View>
         <Text style={{ fontSize: 24, fontWeight: "800", color: "#fff", marginTop: 8 }}>{title(data.slot)} for {data.eaters.length}</Text>
@@ -114,10 +114,10 @@ export default function Visit() {
       {data.avoid.length ? <Warning tone="red" bold={`Allergy: ${data.avoid.join(", ")}.`} text="Separate utensils, no shared oil." /> : null}
       {data.avoid.length && (data.status === "scheduled" || data.status === "cook_accepted") ? <AcceptAllergy on={ticked.includes(allergyTick(data.avoid))} onPress={() => tick("checks", allergyTick(data.avoid))} /> : null}
           {data.note ? <Warning tone="amber" bold="Note from the home:" text={data.note} /> : null}
-      <LinkCard title="Ingredients" note="Confirm what is ready" pill={`${ready.done} of ${ready.total}`} onPress={() => router.push("/ingredients")} />
+      <LinkCard title="Ingredients" note="Confirm what is ready" pill={`${ready.done} of ${ready.total}`} tone={ready.left ? "amber" : "green"} onPress={() => router.push("/ingredients")} />
       <LinkCard title="Stock list" note={bought ? "Refilled and newly bought items" : "Nothing new sent by this home"} pill={bought ? `${bought} item${bought === 1 ? "" : "s"}` : "Open"} tone="green" onPress={() => router.push("/ready-items")} />
       <LinkCard title="Check stock" note="Tell the family what is low" pill="Open" tone="green" onPress={() => router.push("/stock-check")} />
-      <LinkCard title="Hygiene checklist" note="Before you start cooking" pill={`${checks.done} of ${checks.total}`} onPress={() => router.push("/hygiene")} />
+      <LinkCard title="Hygiene checklist" note="Before you start cooking" pill={`${checks.done} of ${checks.total}`} tone={checks.left ? "amber" : "green"} onPress={() => router.push("/hygiene")} />
       {data.recipe ? <LinkCard title="Recipe and quantities" note={`Serves ${data.eaters.length}${data.recipe.minutes ? ` · ${data.recipe.minutes} min` : ""}`} pill="Open" tone="green" onPress={() => router.push("/recipe")} /> : null}
     </Page>
   );
