@@ -175,7 +175,9 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
         if (!shell.ok) return fail(shell.reason === "invalid" ? shell.errors : { form: NOT_FOUND });
       }
       await settleConsent(householdId, id, true);
-      const failed = await save(householdId, candidate, { ...p.member, targetWeightKg: p.member.targetWeightKg ?? p.member.weightKg, name: p.name });
+      // a baby under 10 kg (AC-ONB-37) has no target weight to fill in: targets start at 10 kg
+      const target = p.member.targetWeightKg ?? ((p.member.weightKg ?? 0) >= 10 ? p.member.weightKg : undefined);
+      const failed = await save(householdId, candidate, { ...p.member, targetWeightKg: target, name: p.name });
       if (failed) {
         // do not leave a half-made person behind
         if (!existing) await service.removeMember(householdId, id);

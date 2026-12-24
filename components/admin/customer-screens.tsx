@@ -319,7 +319,7 @@ function MemberForm({ member, health: h, reason, save }: { member: { id: string 
         <CardHead title="Body and goal" />
         <div style={fields}>
           <Field label="Height (cm)"><input name="heightCm" type="number" min={50} max={250} step="0.1" defaultValue={h.heightCm ?? ""} style={input} /></Field>
-          <Field label="Weight (kg)"><input name="weightKg" type="number" min={10} max={300} step="0.1" defaultValue={h.weightKg ?? ""} style={input} /></Field>
+          <Field label="Weight (kg)"><input name="weightKg" type="number" min={2} max={300} step="0.1" defaultValue={h.weightKg ?? ""} style={input} /></Field>
           <Field label="Activity"><select name="activity" defaultValue={h.activity ?? ""} style={input}>{options([["sedentary", "Sitting most of the day"], ["light", "Lightly active"], ["moderate", "Moderately active"], ["active", "Active"], ["very_active", "Very active"]])}</select></Field>
           <Field label="Body goal"><select name="goal" defaultValue={h.goal ?? ""} style={input}>{options([["lose", "Lose weight"], ["maintain", "Stay as is"], ["gain", "Gain weight"], ["healthy_growth", "Healthy growth"]])}</select></Field>
         </div>

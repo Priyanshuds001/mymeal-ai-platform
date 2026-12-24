@@ -18,7 +18,7 @@ const list = (form: FormData, k: string) => text(form, k).split(",").map((v) => 
 /** What the database says in our own words; anything else stays general. */
 const OURS = ["give ", "add at least", "no such", "no customer account", "that number", "the whatsapp number", "the account holder", "not allowed",
   "no consent", "a reason is required", "unknown allergen", "nothing to change", "people under", "healthy growth", "service cannot", "this household",
-  "there is no family link", "the last", "not an email", "unknown admin role", "you cannot"];
+  "there is no family link", "the last", "not an email", "unknown admin role", "you cannot", "a weight under"];
 
 const said = (error: { message?: string; code?: string }) =>
   OURS.some((m) => error.message?.startsWith(m)) ? error.message![0].toUpperCase() + error.message!.slice(1) : plainError(error);

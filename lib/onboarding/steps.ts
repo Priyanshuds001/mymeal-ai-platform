@@ -1,3 +1,4 @@
+import { CONFIG } from "../domain/targets";
 import { ageOf, ADULT_AGE, allowedGoals } from "./member";
 import type { HouseholdAnswers, MemberAnswers, StepResult } from "./types";
 
@@ -16,7 +17,9 @@ export function validateStep1(m: MemberAnswers, today: string): StepResult {
   if (age === null) e.age = "Enter a valid date of birth or age";
   else if (m.isAccountHolder && age < ADULT_AGE) e.age = "The account holder must be 18 or older";
   if (!inRange(m.heightCm, 50, 250)) e.heightCm = "Height must be between 50 and 250 cm";
-  if (!inRange(m.weightKg, 10, 300)) e.weightKg = "Weight must be between 10 and 300 kg";
+  // AC-ONB-37: many babies weigh less than 10 kg; the database repeats this rule (0099)
+  const minKg = age !== null && age < CONFIG.minPlanAge ? 2 : 10;
+  if (!inRange(m.weightKg, minKg, 300)) e.weightKg = `Weight must be between ${minKg} and 300 kg`;
   if (m.targetWeightKg !== undefined && !inRange(m.targetWeightKg, 10, 300)) e.targetWeightKg = "Target weight must be between 10 and 300 kg";
   if (m.goal === undefined || !GOALS.includes(m.goal)) e.goal = "Choose a goal";
   else if (age !== null && !allowedGoals(age).includes(m.goal)) {

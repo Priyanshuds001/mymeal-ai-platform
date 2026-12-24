@@ -51,6 +51,7 @@ screens and Supabase calls come in a second part, because they need your keys (s
 ### Household members (FR-CUS-03, 17, 18)
 - AC-ONB-16 A customer can add, edit and remove members. A member needs the same details as the account holder, plus a relation (spouse, child, parent, other). The account holder cannot be removed.
 - AC-ONB-17 A member under 18 can only have the goal "healthy growth" (stored as such; the planner treats it as maintain). Weight loss and gain goals are refused for them. Every plan that includes a child is flagged for dietitian review (001 does this already).
+- AC-ONB-37 Weight is 10 to 300 kg. A child under 2 may weigh from 2 kg, since many babies weigh less than 10. A person whose age is not known keeps the 10 kg minimum. The form and the database both check it.
 - AC-ONB-18 Each member has meals eaten at home per slot and a packed-lunch flag (`member_meals`). Default: eats all wanted meals at home.
 - AC-ONB-19 The Household screen lists every member with calorie and protein target, plan status, diet, allergies, conditions, fasting days and who eats which meal. A member with missing required details shows "Needs details" and is not planned (AC-ONB-07).
 - AC-ONB-20 Targets are calculated with 001 (`calculateTargets`) when a person becomes complete and again whenever a field that affects them changes. Each target row records the engine version, so old plans keep the numbers they were made with.

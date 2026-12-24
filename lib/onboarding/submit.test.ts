@@ -153,6 +153,15 @@ describe("add or edit a person", () => {
     expect(port.consents.at(-1)).toMatchObject({ memberId: "p1", action: "given" });
   });
 
+  it("AC-ONB-37 adds a 9 kg baby, with no target weight filled in; an older child of 9 kg is refused", async () => {
+    const r = await submit.person("h1", fd({ ...CHILD, ageYears: "1", weightKg: "9" }));
+    expect(r).toEqual({ ok: true, memberId: "p1" });
+    const m = (await port.load("h1"))!.members.find((x) => x.id === "p1")!;
+    expect(m.weightKg).toBe(9);
+    expect(m.targetWeightKg).toBeUndefined();
+    expect(await submit.person("h1", fd({ ...CHILD, ageYears: "3", weightKg: "9" }))).toMatchObject({ ok: false, errors: { weightKg: expect.any(String) } });
+  });
+
   it("needs a name and a relation", async () => {
     const r = await submit.person("h1", fd({ ...CHILD, name: " ", relation: "self" }));
     expect(r).toMatchObject({ ok: false, errors: { name: expect.any(String), relation: expect.any(String) } });
