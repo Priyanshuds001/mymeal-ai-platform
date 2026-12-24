@@ -147,3 +147,12 @@ describe("replacing a cook (AC-ADM-15)", () => {
     expect(replaceCook(ops, assignment({ status: "needs_assignment" }), newCook, "2027-02-10", { ...ctx(), newId: () => "a2" })).toMatchObject({ ok: false });
   });
 });
+
+describe("a home with no area (AC-ADM-14)", () => {
+  it("can be assigned without an area warning, although the database sends null", () => {
+    const home = { id: "h1", area: null as unknown as undefined };
+    const cook = { id: "c1", name: "Meena", status: "approved" as const, active: true, suspended: false, area: "Baner", travelAreas: [], leaveDates: [], availability: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: "06:00", end: "22:00" })) };
+    const r = assign(ops, { id: "a1", householdId: "h1", cookId: null, status: "needs_assignment", meals: ["lunch"], window: { start: "12:00", end: "13:00" }, startDate: "2026-12-28", endDate: null }, cook as never, { assignments: [], household: home });
+    expect(r).toMatchObject({ ok: true, warnings: [] });
+  });
+});

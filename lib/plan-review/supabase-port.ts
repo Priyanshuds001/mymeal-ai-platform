@@ -89,10 +89,11 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
       const recipeIds = [...new Set(meals.map((m) => m.recipe_id as string | null).filter((x): x is string => !!x))];
       const eaters = await rows("meal_eaters", { meal_id: meals.map((m) => m.id as string) });
       const profileIds = [...new Set(eaters.map((e) => e.profile_id as string))];
-      const [recipes, recipeLines, profiles, allergies, reviews, consent] = await Promise.all([
+      const [recipes, recipeLines, profiles, preferences, allergies, reviews, consent] = await Promise.all([
         rows("recipes", { id: recipeIds }),
         rows("recipe_ingredients", { recipe_id: recipeIds }),
         rows("health_profiles", { id: profileIds }),
+        rows("food_preferences", { profile_id: profileIds }),
         rows("allergies", { profile_id: profileIds }),
         rows("dietitian_reviews", { plan_id: planId }, { column: "created_at", ascending: true }),
         rows("consent_records", { profile_id: profileIds }),
@@ -110,6 +111,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
         recipeLines: recipeLines as unknown as PlanRows["recipeLines"],
         eaters: eaters as unknown as PlanRows["eaters"],
         profiles: profiles as unknown as PlanRows["profiles"],
+        preferences: preferences as unknown as PlanRows["preferences"],
         allergies: allergies as unknown as PlanRows["allergies"],
         reviews: reviews as unknown as PlanRows["reviews"],
         consentGiven: [...latest].filter(([, v]) => v.action === "given").map(([id]) => id),

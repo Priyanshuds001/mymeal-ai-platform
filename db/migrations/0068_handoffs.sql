@@ -162,3 +162,6 @@ select pg_temp.patch('mymeal.admin_queue()', 'from mymeal.meal_plans p where p.s
                         and (p.last_change_at is null or d.created_at >= p.last_change_at)))');
 select pg_temp.patch('mymeal.cook_meals(uuid, date)', 'and a.start_date <= p_day', 'and mymeal.meals_paid(a.household_id, p_day)
     and a.start_date <= p_day');
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

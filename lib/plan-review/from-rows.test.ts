@@ -179,3 +179,10 @@ describe("audit fixes: pace (AC-PLN-06)", () => {
     expect(PACE_FROM_ROW({ pace: null, pace_kg_per_week: 0.25 })).toBe(0.25);
   });
 });
+
+describe("AC-SF-03 an allergy in the household's dislikes", () => {
+  it("is part of that person when a saved plan is read back", () => {
+    const { plan } = load(rows({ preferences: [{ profile_id: ASHA, dislikes: ["sesame allergy"] }] }));
+    expect(plan.people.find((x) => x.id === ASHA)?.allergies).toContainEqual({ allergen: "sesame", severity: "severe" });
+  });
+});

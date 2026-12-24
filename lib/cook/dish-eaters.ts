@@ -8,13 +8,16 @@ import type { Eater } from "./dish-check";
 export type ProfileRow = { id: string; name: string; diet: Diet | null; conditions: string[] | null; unmapped_conditions: string[] | null; medicines?: string[] | null; dislikes?: string[] | null; pregnant: boolean; breastfeeding: boolean };
 export type AllergyRow = { profile_id: string; allergen: string; confirmed: boolean };
 export type FastRow = { profile_id: string; kind: string; on_date: string | null; weekday: number | null; fasting_type: FastingType; status: string; ends_at_night?: boolean };
+export type PreferenceRow = { profile_id: string; dislikes: string[] | null };
 export type ConsentRow = { profile_id: string; action: string; seq: number | string };
 
-export function eatersFrom(day: string, profiles: ProfileRow[], allergies: AllergyRow[], fasts: FastRow[], consent: ConsentRow[], slot = ""): Eater[] {
+export function eatersFrom(day: string, profiles: ProfileRow[], allergies: AllergyRow[], fasts: FastRow[], consent: ConsentRow[], slot = "", preferences: PreferenceRow[] = []): Eater[] {
   const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday is 0, as in the database
   return profiles.map((p) => {
     const mine = allergies.filter((a) => a.profile_id === p.id);
-    const written = allergiesInText([...(p.unmapped_conditions ?? []), ...(p.dislikes ?? [])]);
+    // the household's dislikes are saved under the account holder (AC-SF-03)
+    const homeDislikes = preferences.filter((x) => x.profile_id === p.id).flatMap((x) => x.dislikes ?? []);
+    const written = allergiesInText([...new Set([...(p.unmapped_conditions ?? []), ...(p.dislikes ?? []), ...homeDislikes])]);
     const latest = consent.filter((c) => c.profile_id === p.id).sort((a, b) => Number(b.seq) - Number(a.seq))[0];
     const fast = fasts.find((f) => f.profile_id === p.id && f.status === "active" && fastCovers({ atNight: f.ends_at_night }, slot) && (f.on_date === day || (f.kind === "weekday" && f.weekday === weekday)));
     return {

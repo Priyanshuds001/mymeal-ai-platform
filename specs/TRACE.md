@@ -675,7 +675,7 @@ Not tried on a real phone, including closing and reopening with no signal.
 | Criteria | Code | Test |
 | --- | --- | --- |
 | AC-SF-01, 02 | `db/migrations/0078_pin_same_answer.sql`, `apps/cook/src/cook-data.ts` | `db/tests/auth.test.sql` |
-| AC-SF-03 | `lib/onboarding/allergens.ts` (`allergiesInText`), `to-household-draft.ts`, `lib/plan-review/from-rows.ts`, `lib/cook/dish-eaters.ts` | `lib/onboarding/to-household-draft.test.ts` |
+| AC-SF-03 | `lib/onboarding/allergens.ts` (`allergiesInText`), `to-household-draft.ts`, `lib/plan-review/from-rows.ts`, `lib/cook/dish-eaters.ts` | `lib/onboarding/to-household-draft.test.ts`, `db/tests/home_dislikes.test.sql` (migration 0096) |
 | AC-SF-04 | `lib/domain/safety.ts` | `lib/domain/safety.test.ts` |
 | AC-SF-05 | `lib/ai/generate-plan.ts` | `lib/ai/generate-plan.test.ts` |
 | AC-SF-06 | `db/migrations/0079_hold_on_health_change.sql`, `0081_admin_edit_keeps_check.sql` | `db/tests/health_hold.test.sql` (10) |

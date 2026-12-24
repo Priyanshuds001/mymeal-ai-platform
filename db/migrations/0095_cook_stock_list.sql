@@ -19,3 +19,6 @@ select pg_temp.patch('mymeal.cook_ready_items()',
   $n$jsonb_build_object('id', g.id, 'name', g.name, 'grams', i.grams,
                     'refill', exists (select 1 from mymeal.stock_levels s where s.household_id = h.id and s.ingredient_id = i.ingredient_id and s.checked_at < l.sent_to_cook_at),
                     'level', (select s.level from mymeal.stock_levels s where s.household_id = h.id and s.ingredient_id = i.ingredient_id and s.checked_at >= l.sent_to_cook_at order by s.checked_at desc limit 1))$n$);
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

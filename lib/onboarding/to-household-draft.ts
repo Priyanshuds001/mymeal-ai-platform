@@ -4,7 +4,8 @@ import { daysBetween, parseIsoDate, weekdayIndex } from "./dates";
 import { ageOf, paceToKg, toDomainGoal } from "./member";
 import type { HouseholdAnswers, MemberAnswers } from "./types";
 
-function toMemberDraft(m: MemberAnswers, today: string): MemberDraft {
+/** `homeDislikes` is the household's list, which is saved as the account holder's own. */
+function toMemberDraft(m: MemberAnswers, today: string, homeDislikes: string[] = []): MemberDraft {
   const draft: MemberDraft = { id: m.id, name: m.name, isAccountHolder: m.isAccountHolder };
   // No consent, no health data: the planner gets identity only and treats the person as incomplete (AC-ONB-10).
   // An answer without an explicit consent flag counts as no consent.
@@ -26,7 +27,7 @@ function toMemberDraft(m: MemberAnswers, today: string): MemberDraft {
   draft.allergiesDeclared = m.allergiesDeclared === true;
   draft.allergies = [...(m.allergies ?? []), ...(m.blocked ?? []).map(({ allergen, severity }) => ({ allergen, severity }))];
   // an allergy written as a condition or a dislike counts too (AC-SF-03)
-  const written = allergiesInText([...(m.typedConditions ?? []), ...(m.dislikes ?? [])]);
+  const written = allergiesInText([...new Set([...(m.typedConditions ?? []), ...(m.dislikes ?? []), ...homeDislikes])]);
   for (const allergen of written.allergens) {
     if (!draft.allergies.some((a) => a.allergen === allergen)) draft.allergies.push({ allergen, severity: "severe" });
   }
@@ -65,7 +66,7 @@ function fastingDays(members: MemberAnswers[], planStart: string): FastingDay[] 
 export function toHouseholdDraft(h: HouseholdAnswers, today: string, planStart: string): HouseholdDraft {
   const draft: HouseholdDraft = {
     id: h.id,
-    members: h.members.map((m) => toMemberDraft(m, today)),
+    members: h.members.map((m) => toMemberDraft(m, today, m.isAccountHolder ? h.dislikes : [])),
     mealsWanted: h.mealsWanted,
     cuisines: h.cuisines,
     fasting: fastingDays(h.members, planStart),

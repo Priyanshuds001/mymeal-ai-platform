@@ -28,3 +28,6 @@ from unnest(array[
 select pg_temp.patch('mymeal.send_list_to_cook(uuid)',
   'select id into v_plan from mymeal.meal_plans where household_id = p_household and status in (''confirmed'', ''in_progress'') order by start_date desc limit 1;',
   'v_plan := mymeal.plan_in_use(p_household);');
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

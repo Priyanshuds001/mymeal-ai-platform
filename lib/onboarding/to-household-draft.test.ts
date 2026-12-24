@@ -102,3 +102,17 @@ describe("no consent, no health data reaches the planner (review)", () => {
     expect(toHouseholdDraft(household([m]), TODAY, PLAN_START).members[0]).not.toHaveProperty("heightCm");
   });
 });
+
+describe("the account holder's dislikes are saved for the household (AC-SF-03)", () => {
+  it("an allergy written there blocks the food for the account holder", () => {
+    const draft = toHouseholdDraft(household([holder(), child()], { dislikes: ["sesame allergy"] }), TODAY, PLAN_START);
+    expect(draft.members[0].allergies).toContainEqual({ allergen: "sesame", severity: "severe" });
+    expect((draft.members[1].allergies ?? []).map((a) => a.allergen)).not.toContain("sesame");
+  });
+
+  it("one it cannot name blocks every dish, and a plain dislike is no allergy", () => {
+    const draft = toHouseholdDraft(household([holder()], { dislikes: ["allergic to brinjal", "okra"] }), TODAY, PLAN_START);
+    expect(draft.members[0].unmappedAllergies).toEqual(["allergic to brinjal"]);
+    expect((draft.members[0].allergies ?? []).map((a) => a.allergen)).not.toContain("okra");
+  });
+});

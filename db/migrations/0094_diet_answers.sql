@@ -72,3 +72,6 @@ select pg_temp.patch('mymeal.take_model_call(uuid)', 'if v_limit < 1 then return
 select pg_temp.patch('mymeal.choose_swap(uuid)', 'set recipe_id = o.recipe_id, checked_at = o.created_at,',
   'set recipe_id = o.recipe_id, engine_version = (select engine_version from mymeal.recipes where id = o.recipe_id),
     prompt_version = (select prompt_version from mymeal.recipes where id = o.recipe_id), checked_at = o.created_at,');
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

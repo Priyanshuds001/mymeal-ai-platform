@@ -65,7 +65,8 @@ function clashes(a: Assignment, cook: Cook, ctx: AssignContext): Warning[] {
   if (outside) out.push({ kind: "outside_availability", message: `The visit is outside ${cook.name}'s availability` });
 
   const area = ctx.household.area;
-  if (area !== undefined && !((cook.area !== undefined && same(cook.area, area)) || cook.travelAreas.some((t) => same(t, area)))) {
+  // the database sends null for a home or cook with no area
+  if (area && !((cook.area && same(cook.area, area)) || cook.travelAreas.some((t) => same(t, area)))) {
     out.push({ kind: "outside_area", message: `${cook.name} does not cook in ${area}` });
   }
   return out;

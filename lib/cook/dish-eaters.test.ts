@@ -23,3 +23,10 @@ describe("AC-CKR-11 the people a dish is checked for", () => {
     expect(eatersFrom(day, [p()], [], [], [{ profile_id: "p1", action: "given", seq: 1 }, { profile_id: "p1", action: "withdrawn", seq: 2 }])[0].needsReview).toBe(true);
   });
 });
+
+describe("AC-SF-03 an allergy in the household's dislikes", () => {
+  it("is checked for the person it is saved under", () => {
+    const [e] = eatersFrom(day, [p()], [], [], [], "lunch", [{ profile_id: "p1", dislikes: ["peanut allergy"] }]);
+    expect(e.allergies).toEqual(["peanut"]);
+  });
+});

@@ -95,3 +95,6 @@ select pg_temp.patch('mymeal.raise_complaint(uuid, text, text, text)', 'and stat
 select pg_temp.patch('mymeal.family_choose(text, uuid, text)', 'or cardinality(v_eaters) = 0', 'or cardinality(v_eaters) = 0 or mymeal.new_fast(p_meal, p.created_at)');
 select pg_temp.patch('mymeal.admin_choice_meals(uuid)', 'where m.status = ''scheduled'' and', 'where m.status = ''scheduled'' and not mymeal.new_fast(m.id, p.created_at) and');
 select pg_temp.patch('mymeal.admin_send_dish_choices(uuid, uuid[])', 'or p.medical_flag or', 'or p.medical_flag or mymeal.new_fast(p_meal, p.created_at) or');
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

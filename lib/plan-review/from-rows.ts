@@ -70,6 +70,8 @@ export interface PlanRows {
     breastfeeding: boolean;
     health_changed_at: string | null;
   }[];
+  /** food_preferences: the household's dislikes, saved under the account holder. */
+  preferences?: { profile_id: string; dislikes: string[] | null }[];
   allergies: { profile_id: string; allergen: string; severity: Severity; typed: boolean; confirmed: boolean }[];
   reviews: { reviewer_id: string; decision: ReviewDecision; notes: string | null; created_at: string; reviewed_change_at: string | null }[];
   /** Profile ids whose latest consent record is "given". */
@@ -85,7 +87,7 @@ export interface LoadedPlan {
 
 const STATUSES: ReviewStatus[] = ["validated", "pending_dietitian_review", "confirmed", "in_progress", "completed", "rejected"];
 
-function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"], startDate: string): Person {
+function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"], startDate: string, preferences: NonNullable<PlanRows["preferences"]>): Person {
   if (!p.sex || (!p.birth_date && p.age_years == null) || p.height_cm === null || p.weight_kg === null || !p.goal || !p.activity || !p.diet) {
     throw new Error(`${p.name}'s profile is incomplete, so this plan cannot be read`);
   }
@@ -93,7 +95,8 @@ function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"
   const age = p.birth_date ? ageFromBirthDate(p.birth_date, startDate) : (p.age_years ?? null);
   if (age === null) throw new Error(`${p.name}'s profile is incomplete, so this plan cannot be read`);
   const mine = allergies.filter((a) => a.profile_id === p.id);
-  const written = allergiesInText([...(p.unmapped_conditions ?? []), ...(p.dislikes ?? [])]);
+  const homeDislikes = preferences.filter((x) => x.profile_id === p.id).flatMap((x) => x.dislikes ?? []);
+  const written = allergiesInText([...new Set([...(p.unmapped_conditions ?? []), ...(p.dislikes ?? []), ...homeDislikes])]);
   return {
     id: p.id,
     name: p.name,
@@ -166,7 +169,7 @@ export function fromRows(rows: PlanRows, ingredients: Record<string, Ingredient>
   const people = [...eating].map((id) => {
     const p = profiles.get(id);
     if (!p) throw new Error("A meal names someone who is not in this household");
-    return person(p, rows.allergies, row.start_date);
+    return person(p, rows.allergies, row.start_date, rows.preferences ?? []);
   });
 
   const healthChangedAt: Record<string, string> = {};
