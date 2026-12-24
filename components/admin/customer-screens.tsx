@@ -300,8 +300,11 @@ export function MemberScreen({ householdId, member, act }: {
   );
 }
 
-function MemberForm({ member, health: h, reason, save }: { member: { id: string }; health: MemberHealth; reason: string; save: Action }) {
+export function MemberForm({ member, health: h, reason, save }: { member: { id: string }; health: MemberHealth; reason: string; save: Action }) {
+  const [goal, setGoal] = useState(h.goal ?? "");
   const [dates, setDates] = useState(() => h.fasting.filter((f) => f.kind === "date" && f.date).map((f) => f.date as string));
+  // AC-ONB-40: the database refuses a child without a date; a saved date can be changed here but not emptied
+  const needsDate = h.birthDate !== null || (h.ageYears !== null ? h.ageYears < 18 : goal === "healthy_growth");
   const bmi = h.heightCm && h.weightKg ? Math.round((h.weightKg / (h.heightCm / 100) ** 2) * 10) / 10 : null;
   const known = <T extends string>(list: readonly (readonly [T, string])[], v: string) => list.some(([k]) => k === v);
   const typedPending = h.allergies.filter((a) => a.typed && !a.allergen.startsWith("ingredient:"));
@@ -311,9 +314,10 @@ function MemberForm({ member, health: h, reason, save }: { member: { id: string 
         <CardHead title={h.name} action={<Tag tone="green">Editing</Tag>} />
         <div style={fields}>
           <Field label="Name"><input name="name" required defaultValue={h.name} maxLength={60} style={input} /></Field>
-          <Field label="Date of birth"><input name="birthDate" type="date" defaultValue={h.birthDate ?? ""} style={input} /></Field>
+          <Field label="Date of birth"><input name="birthDate" type="date" required={needsDate} defaultValue={h.birthDate ?? ""} style={input} /></Field>
           <Field label="Sex"><select name="sex" defaultValue={h.sex ?? ""} style={input}>{options([["female", "Female"], ["male", "Male"], ["other", "Other"], ["undisclosed", "Rather not say"]])}</select></Field>
         </div>
+        {h.birthDate === null ? <div style={note}>{h.ageYears !== null ? `Only an age (${h.ageYears}) is on record. ` : ""}Anyone under 18 needs a date of birth.</div> : null}
       </div>
       <div style={card}>
         <CardHead title="Body and goal" />
@@ -321,7 +325,7 @@ function MemberForm({ member, health: h, reason, save }: { member: { id: string 
           <Field label="Height (cm)"><input name="heightCm" type="number" min={50} max={250} step="0.1" defaultValue={h.heightCm ?? ""} style={input} /></Field>
           <Field label="Weight (kg)"><input name="weightKg" type="number" min={2} max={300} step="0.1" defaultValue={h.weightKg ?? ""} style={input} /></Field>
           <Field label="Activity"><select name="activity" defaultValue={h.activity ?? ""} style={input}>{options([["sedentary", "Sitting most of the day"], ["light", "Lightly active"], ["moderate", "Moderately active"], ["active", "Active"], ["very_active", "Very active"]])}</select></Field>
-          <Field label="Body goal"><select name="goal" defaultValue={h.goal ?? ""} style={input}>{options([["lose", "Lose weight"], ["maintain", "Stay as is"], ["gain", "Gain weight"], ["healthy_growth", "Healthy growth"]])}</select></Field>
+          <Field label="Body goal"><select name="goal" value={goal} onChange={(e) => setGoal(e.target.value)} style={input}>{options([["lose", "Lose weight"], ["maintain", "Stay as is"], ["gain", "Gain weight"], ["healthy_growth", "Healthy growth"]])}</select></Field>
         </div>
         {bmi ? <div style={note}>BMI {bmi} is worked out for you.</div> : null}
       </div>

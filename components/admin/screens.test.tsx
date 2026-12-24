@@ -4,6 +4,7 @@ import { SAMPLE, SAMPLE_TODAY } from "@/lib/admin/screens/sample";
 import { assignView, assignmentsView, directoryView, mealPanel, profileView, scheduleView, verificationView } from "@/lib/admin/screens/views";
 import { AssignPage } from "./assign-screen";
 import { AssignmentsScreen } from "./assignments-screen";
+import { MemberForm } from "./customer-screens";
 import { AddCookScreen, DirectoryScreen, ProfileScreen } from "./cooks-screens";
 import { ScheduleScreen } from "./schedule-screen";
 import { Shell } from "./shell";
@@ -23,6 +24,21 @@ describe("spec 025 visit notes", () => {
 
   it("AC-VN-06 says when there is nothing", () => {
     has(html(<VisitNotesScreen days={30} rows={[]} />), "No unchecked dishes or leftovers in the last 30 days.");
+  });
+});
+
+describe("spec 004 editing a member", () => {
+  const form = (over: object) => html(<MemberForm member={{ id: "m1" }} reason="call" save={noop} health={{ name: "Leo", birthDate: null, ageYears: null, sex: null, heightCm: null, weightKg: null, activity: null, goal: null, diet: null, conditions: [], typedConditions: [], allergies: [], fasting: [], ...over }} />);
+  const required = (over: object) => /<input(?=[^>]*name="birthDate")[^>]*required/.test(form(over));
+
+  it("AC-ONB-40 a child must have a date of birth, and staff see the age on record", () => {
+    expect(required({ ageYears: 8 })).toBe(true);
+    expect(required({ goal: "healthy_growth" })).toBe(true);
+    expect(required({ birthDate: "2018-05-10" })).toBe(true);
+    expect(required({ ageYears: 34 })).toBe(false);
+    expect(required({})).toBe(false);
+    has(form({ ageYears: 8 }), "Only an age (8) is on record. Anyone under 18 needs a date of birth.");
+    expect(form({ birthDate: "2018-05-10" })).not.toContain("needs a date of birth");
   });
 });
 
