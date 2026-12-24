@@ -1,3 +1,4 @@
+import { CONFIG } from "../domain/targets";
 import type { Defaults, FastingType, HouseholdDraft, InputCheck, MemberDraft, Person } from "./types";
 
 /** Turns a complete draft into a domain Person. Call only after `checkInputs` passed this member. */
@@ -67,6 +68,7 @@ function missingForMember(m: MemberDraft): string[] {
  * FR-AI-13: no plan is generated while a required input is missing.
  * Gaps in the household or the account holder block everything (`missing`).
  * Gaps in any other member only leave that member out (`skipped`), FR-CUS-18.
+ * A child under 2 is left out whatever else is known (AC-AI-30): these are family dishes, not food for a baby.
  */
 export function checkInputs(h: HouseholdDraft): InputCheck {
   const missing: string[] = [];
@@ -77,7 +79,8 @@ export function checkInputs(h: HouseholdDraft): InputCheck {
   const skipped: InputCheck["skipped"] = [];
   const planned: MemberDraft[] = [];
   for (const m of h.members) {
-    const gaps = missingForMember(m);
+    const tooYoung = present(m.ageYears) && m.ageYears! < CONFIG.minPlanAge;
+    const gaps = tooYoung ? [`${m.id}.under2`] : missingForMember(m);
     if (gaps.length === 0) planned.push(m);
     else if (m.isAccountHolder) missing.push(...gaps);
     else skipped.push({ memberId: m.id, name: m.name, missing: gaps });

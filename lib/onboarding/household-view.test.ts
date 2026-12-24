@@ -17,6 +17,16 @@ describe("buildHouseholdView (AC-ONB-19)", () => {
     expect(row.dietitianCheck).toBe(true);
   });
 
+  it("AC-AI-30 a child under 2 shows 'Ask your dietitian' and no meals, and the family can still plan", () => {
+    const born = (birthDate: string) => view([holder(), child({ birthDate })]);
+    const twoToday = `${Number(TODAY.slice(0, 4)) - 2}${TODAY.slice(4)}`;
+    const baby = born(`${Number(TODAY.slice(0, 4)) - 1}${TODAY.slice(4)}`);
+    expect(baby.rows[1]).toMatchObject({ status: "no_plan", statusLabel: "Ask your dietitian", targets: null, targetsNote: "No meal plan under age 2", meals: [], dietitianCheck: false });
+    expect(baby.canCreatePlan).toBe(true);
+    expect(born(twoToday).rows[1].status).toBe("ready");
+    expect(view([holder(), child({ birthDate: TODAY, consentGiven: false })]).rows[1].status).toBe("consent_needed");
+  });
+
   it("says 'None' by answer, not by silence: an answered empty list is an empty list", () => {
     const [row] = view([holder({ allergies: [], conditions: [] })]).rows;
     expect(row.allergies).toEqual([]);

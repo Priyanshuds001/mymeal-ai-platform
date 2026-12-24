@@ -754,3 +754,4 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | A customer can undo a skip until the cut-off (AC-PLN-15) | `lib/plan-review/skip-pause.ts`, `db/migrations/0098_undo_skip.sql` | `lib/plan-review/skip-pause.test.ts`, `db/tests/undo_skip.test.sql` |
 | Children have their own calorie minimum by age and sex (AC-TGT-06) | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
 | No dish ideas and no cleared dish for a home with a child (AC-CKR-11, AC-GATE-02) | `lib/cook/dish-eaters.ts`, `app/api/cook/dishes/route.ts` | `lib/cook/dish-eaters.test.ts` |
+| AC-AI-30 no automatic plan under age 2 | `lib/ai/inputs.ts`, `lib/onboarding/household-view.ts` | `lib/ai/inputs.test.ts`, `lib/ai/generate-plan.test.ts`, `lib/onboarding/household-view.test.ts` |

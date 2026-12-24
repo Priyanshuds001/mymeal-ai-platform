@@ -110,7 +110,7 @@ function Member() {
           <Section title="Body and goal" onEdit={edit}><Rows rows={p.body} /></Section>
           <Section title="Food and health" onEdit={edit}>
             <Rows rows={p.food} />
-            {p.showsHealth ? <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>The AI checks this plan again before it is confirmed.</Text> : <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>{REVIEW_NOTE}</Text>}
+            {p.noPlan ? null : p.showsHealth ? <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>The AI checks this plan again before it is confirmed.</Text> : <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>{REVIEW_NOTE}</Text>}
           </Section>
           <Section title="Tastes" onEdit={edit}><Rows rows={p.tastes} /></Section>
           <Section title="Meals at home" onEdit={edit}><Rows rows={p.meals} /></Section>

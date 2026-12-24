@@ -18,6 +18,8 @@ export interface PersonProfile {
   food: { label: string; value: string }[];
   /** True when a health answer is shown (the screen then adds "The AI checks this plan again before it is confirmed."). */
   showsHealth: boolean;
+  /** True for a child under 2 (AC-AI-30): there is no plan, so the screen must not say one will be checked. */
+  noPlan: boolean;
   tastes: { label: string; value: string }[];
   meals: { label: string; value: string }[];
   /** Null when the person has no fasting rule. */
@@ -81,6 +83,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
       { label: "Daily target", value: target },
     ],
     food,
+    noPlan: row?.status === "no_plan",
     showsHealth: shown && (conditions.length > 0 || (m.medicines?.length ?? 0) > 0),
     tastes: [
       { label: "Cuisines", value: list((m.cuisines ?? h.cuisines).map(title)) },
@@ -89,7 +92,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
     ],
     meals: SLOTS.map((s) => ({
       label: words(s),
-      value: !(m.mealsAtHome ?? h.mealsWanted).includes(s) ? "No" : s === "lunch" && m.packedLunch ? "Packed tiffin on weekdays" : "Yes",
+      value: row?.status === "no_plan" || !(m.mealsAtHome ?? h.mealsWanted).includes(s) ? "No" : s === "lunch" && m.packedLunch ? "Packed tiffin on weekdays" : "Yes",
     })),
     fasting,
   };

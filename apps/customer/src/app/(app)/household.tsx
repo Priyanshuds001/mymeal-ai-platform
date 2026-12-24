@@ -96,7 +96,7 @@ function Household() {
           <View style={{ backgroundColor: colors.ink, borderRadius: 28, padding: 16, marginTop: 14 }}>
             <Text style={{ fontSize: 11, color: "#C9CCDB" }}>{data.cookName ? `Assigned cook ${data.cookName}` : "Your cook is assigned by our team"}</Text>
             <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "800", color: "#fff", marginTop: 2 }}>{`${data.rows.length} ${data.rows.length === 1 ? "person" : "people"} · ${data.mealCount} meals a day`}</Text>
-            <Text style={{ fontSize: 12, color: "#C9CCDB", marginTop: 4 }}>Shared meals are checked against all allergies.</Text>
+            <Text style={{ fontSize: 12, color: "#C9CCDB", marginTop: 4 }}>Shared meals are checked against the allergies of everyone who eats them.</Text>
           </View>
 
           {data.rows.map((r, i) => <Person key={r.id} row={r} i={i} goal={data.goals.get(r.id) ?? ""} planned={data.planned.has(r.id)} onEdit={(id) => router.push({ pathname: "/member/[id]", params: { id } })} />)}

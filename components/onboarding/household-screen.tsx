@@ -7,6 +7,7 @@ type RowAction = (form: FormData) => void | Promise<void>;
 const BADGE: Record<MemberRow["status"], string> = {
   ready: "bg-emerald-100 text-emerald-900",
   on_hold: "bg-amber-100 text-amber-900",
+  no_plan: "bg-amber-100 text-amber-900",
   needs_details: "bg-amber-100 text-amber-900",
   consent_needed: "bg-red-100 text-red-900",
 };
@@ -35,7 +36,7 @@ function Person({ row, removeAction, consentAction }: { row: MemberRow; removeAc
           <dt className="text-neutral-600">Allergies</dt><dd className="text-neutral-900">{list(row.allergies, "None")}</dd>
           <dt className="text-neutral-600">Conditions</dt><dd className="text-neutral-900">{list(row.conditions, "None")}</dd>
           <dt className="text-neutral-600">Fasting</dt><dd className="text-neutral-900">{list(row.fasting, "Not regularly")}</dd>
-          <dt className="text-neutral-600">Eats at home</dt><dd className="text-neutral-900">{list(row.meals, "No meals chosen")}</dd>
+          {row.status === "no_plan" ? null : (<><dt className="text-neutral-600">Eats at home</dt><dd className="text-neutral-900">{list(row.meals, "No meals chosen")}</dd></>)}
         </dl>
       ) : (
         <p className="mt-3 text-sm text-neutral-700">We cannot plan meals for this person until you give consent.</p>
@@ -77,7 +78,7 @@ function Person({ row, removeAction, consentAction }: { row: MemberRow; removeAc
 
 /** The Household screen (design screens 32 and 33): everyone in the home, their status, and who may be planned (AC-ONB-19, 07, 10). */
 export function HouseholdScreen({ view, removeAction, consentAction }: { view: HouseholdView; removeAction: RowAction; consentAction: RowAction }) {
-  const waiting = view.rows.filter((r) => !r.isAccountHolder && r.status !== "ready").length;
+  const waiting = view.rows.filter((r) => !r.isAccountHolder && r.status !== "ready" && r.status !== "no_plan").length;
   return (
     <main className="mx-auto w-full max-w-md px-4 py-6">
       <h1 className="text-2xl font-bold text-neutral-900">Your household</h1>

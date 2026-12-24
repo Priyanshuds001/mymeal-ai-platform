@@ -57,4 +57,15 @@ describe("household members (FR-CUS-18)", () => {
     expect(r.skipped).toEqual([{ memberId: "rohan", name: "Rohan", missing: ["rohan.sex"] }]);
     expect(r.planned.map((m) => m.id)).toEqual(["asha"]);
   });
+
+  it("AC-AI-30 a child under 2 is left out even with every detail; from 2 the child is planned", () => {
+    const leo = (ageYears: number) => member({ id: "leo", name: "Leo", isAccountHolder: false, ageYears, goal: "maintain" });
+    for (const age of [0, 1]) {
+      const r = checkInputs(household({ members: [member(), leo(age)] }));
+      expect(r.missing).toEqual([]);
+      expect(r.skipped).toEqual([{ memberId: "leo", name: "Leo", missing: ["leo.under2"] }]);
+      expect(r.planned.map((m) => m.id)).toEqual(["asha"]);
+    }
+    expect(checkInputs(household({ members: [member(), leo(2)] })).planned.map((m) => m.id)).toEqual(["asha", "leo"]);
+  });
 });

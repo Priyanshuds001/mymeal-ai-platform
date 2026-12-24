@@ -5,6 +5,8 @@ export const CONFIG = {
   minKcal: { female: 1200, male: 1500 },
   maxPaceWithoutDietitian: 0.5,
   adultAge: 18,
+  /** AC-AI-30: nobody younger is planned automatically; a dietitian advises instead. */
+  minPlanAge: 2,
   kcalPerKg: 7700,
   underweightBmi: 18.5,
 } as const;

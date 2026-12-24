@@ -1,5 +1,5 @@
 import { listedMedicines } from "../domain/medicines";
-import { calculateTargets } from "../domain/targets";
+import { calculateTargets, CONFIG } from "../domain/targets";
 import type { FastingType } from "../domain/types";
 import { writtenAllergies } from "./allergens";
 import { ADULT_AGE, ageOf, paceToKg, toDomainGoal } from "./member";
@@ -13,8 +13,8 @@ export interface MemberRow {
   relationLabel: string;
   isAccountHolder: boolean;
   ageLabel: string;
-  /** `on_hold`: complete, but a typed allergy waits for an admin to map it, and the planner refuses such a plan (AC-ONB-13). */
-  status: "ready" | "on_hold" | "needs_details" | "consent_needed";
+  /** `on_hold`: complete, but a typed allergy waits for an admin to map it, and the planner refuses such a plan (AC-ONB-13). `no_plan`: under 2, never planned automatically (AC-AI-30). */
+  status: "no_plan" | "ready" | "on_hold" | "needs_details" | "consent_needed";
   statusLabel: string;
   /** Null until the person is complete, and always null for under 18s (a dietitian sets those). */
   targets: { kcal: number; proteinG: number } | null;
@@ -54,13 +54,14 @@ function fastingLine(r: FastingRule): string {
 function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
   const age = ageOf(m, today);
   const isChild = age !== null && age < ADULT_AGE;
+  const tooYoung = age !== null && age < CONFIG.minPlanAge;
   const consented = m.consentGiven === true;
   const complete = consented && validateStep1(m, today).ok && validateStep3(m).ok && m.activity !== undefined;
   const held = complete && (m.typedAllergies?.length ?? 0) > 0;
-  const status: MemberRow["status"] = !consented ? "consent_needed" : !complete ? "needs_details" : held ? "on_hold" : "ready";
+  const status: MemberRow["status"] = !consented ? "consent_needed" : tooYoung ? "no_plan" : !complete ? "needs_details" : held ? "on_hold" : "ready";
 
   let targets: MemberRow["targets"] = null;
-  let targetsNote: string | undefined;
+  let targetsNote: string | undefined = status === "no_plan" ? "No meal plan under age 2" : undefined;
   if ((status === "ready" || status === "on_hold") && m.sex && age !== null && m.heightCm && m.weightKg && m.goal && m.activity && m.diet) {
     if (isChild) {
       targetsNote = "A dietitian will set this";
@@ -78,7 +79,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
   // Without consent the screen shows who the person is and nothing about their health (AC-ONB-10).
   const shown = consented;
   const written = writtenAllergies(m, m.isAccountHolder ? h.dislikes : []);
-  const meals = h.mealsWanted.flatMap((s) => (s === "lunch" && m.packedLunch ? [] : [MEAL[s] ?? words(s)])).concat(m.packedLunch && h.mealsWanted.includes("lunch") ? ["Packed lunch"] : []);
+  const meals = status === "no_plan" ? [] : h.mealsWanted.flatMap((s) => (s === "lunch" && m.packedLunch ? [] : [MEAL[s] ?? words(s)])).concat(m.packedLunch && h.mealsWanted.includes("lunch") ? ["Packed lunch"] : []);
   return {
     id: m.id,
     name: m.name,
@@ -86,7 +87,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
     isAccountHolder: m.isAccountHolder,
     ageLabel: age === null ? "" : `Age ${age}`,
     status,
-    statusLabel: { ready: "Ready to plan", on_hold: "Allergy check pending", consent_needed: "Consent needed", needs_details: "Needs details" }[status],
+    statusLabel: { no_plan: "Ask your dietitian", ready: "Ready to plan", on_hold: "Allergy check pending", consent_needed: "Consent needed", needs_details: "Needs details" }[status],
     targets,
     ...(targetsNote ? { targetsNote } : {}),
     diet: shown && m.diet ? own(DIET, m.diet) : "",
@@ -94,7 +95,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
     conditions: shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? []), ...(m.pregnant ? ["Pregnancy"] : []), ...(m.breastfeeding ? ["Breastfeeding"] : [])] : [],
     fasting: shown ? (m.fasting ?? []).map(fastingLine) : [],
     meals,
-    dietitianCheck: shown && (isChild || (m.conditions?.length ?? 0) > 0 || (m.typedConditions?.length ?? 0) > 0 || listedMedicines(m.medicines).length > 0 || m.pregnant === true || m.breastfeeding === true || m.pace === "faster"),
+    dietitianCheck: shown && status !== "no_plan" && (isChild || (m.conditions?.length ?? 0) > 0 || (m.typedConditions?.length ?? 0) > 0 || listedMedicines(m.medicines).length > 0 || m.pregnant === true || m.breastfeeding === true || m.pace === "faster"),
     canRemove: !m.isAccountHolder,
   };
 }

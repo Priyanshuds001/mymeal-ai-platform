@@ -121,7 +121,7 @@ Fixed: prototype-key lookups; health data reaching the planner without consent; 
 Deferred, each needing a decision or later work:
 - Medicines are collected but not used by the planner; they should send the plan to a dietitian.
 - DPDP consent for other adults and for minors (guardian) needs legal review; the consent text `v0-placeholder` must not ship.
-- No minimum age yet; children's targets use adult formulas and should stay hidden until a dietitian confirms.
+- Under 2 is not planned (005 AC-AI-30). From 2, children's targets have their own minimum (001 AC-TGT-06) and stay hidden until a dietitian confirms.
 - "Lose" or "Faster" while pregnant or breastfeeding is not refused; fast weight gain is not flagged.
 - Festival fasts are dropped until the planner reads `fasting_calendar`.
 - Lost updates and the consent race need the part-2 adapter (one transaction, version column, change log in the same transaction).
