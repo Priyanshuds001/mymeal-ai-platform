@@ -1,7 +1,7 @@
 import { validatePin } from "../../auth/pin";
 import type { AssignmentStatus, MealSlot } from "../types";
 import type { CookStatus } from "../verification";
-import { CHECKS, type AdminData, type AdminHome, type CheckState, type MealLog } from "./data";
+import { CHECKS, type AdminData, type AdminHome, type CheckState, type MealLog, type PlannedMeal } from "./data";
 
 type Row = Record<string, unknown>;
 type Reply<T> = PromiseLike<{ data: T | null; error: { message: string } | null }>;
@@ -151,4 +151,14 @@ export async function addCookAccount(port: AccountPort, input: NewCook): Promise
     return { ok: false, error: "That did not save. Try again." };
   }
   return { ok: true, cookId: made.id, pin: input.pin };
+}
+
+/** What is planned on each day: a dish in a confirmed week that was not skipped. */
+export async function loadPlanned(db: ReadDb, days: string[]): Promise<NonNullable<AdminData["planned"]>> {
+  const read = await Promise.all(days.map(async (date) => {
+    const { data, error } = await db.rpc("admin_day_dishes", { p_date: date });
+    if (error) throw new Error("Could not read planned dishes");
+    return ((data ?? []) as Omit<PlannedMeal, "date">[]).map((d) => ({ ...d, date }));
+  }));
+  return { days, meals: read.flat() };
 }

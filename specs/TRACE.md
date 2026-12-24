@@ -104,7 +104,7 @@ The security advisor adds only the expected "signed-in users can call a security
 ### Spec 007 (admin operations), part B: oversight (rules and database)
 | AC | Test or check |
 |---|---|
-| AC-ADM-22, 23 (today's board, late and no show, visits without a cook) | `lib/admin/board.test.ts` (11) |
+| AC-ADM-22, 23 (today's board, late and no show, visits without a cook) | `lib/admin/board.test.ts` (12) |
 | AC-ADM-24, 25 (customer search, profile without health, pause or cancel service) | `lib/admin/customers.test.ts`; `db/tests/admin_oversight.test.sql` (`set_service`) |
 | AC-ADM-26 (reveal health with a reason, audited, no values in the log) | `customers.test.ts`; `admin_oversight.test.sql` (`reveal_health`) |
 | AC-ADM-28, 29 (complaints queue, clock from type, actions) | `lib/admin/complaints.test.ts` (12); `admin_oversight.test.sql` |

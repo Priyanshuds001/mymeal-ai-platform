@@ -63,7 +63,20 @@ export interface AdminData {
   assignments: AdminAssignment[];
   overrides: DayOverride[];
   logs: MealLog[];
+  /** Meals with a dish to cook, for the days in `days`. A day that was not read counts as planned, so a missed visit is never hidden. */
+  planned?: { days: string[]; meals: PlannedMeal[] };
 }
+
+export interface PlannedMeal {
+  householdId: string;
+  date: string;
+  meal: string;
+  dish: string;
+}
+
+/** The day was read and no confirmed week has a dish for this meal, so the cook had nothing to come for. */
+export const nothingPlanned = (data: AdminData, householdId: string, meal: MealSlot, date: string): boolean =>
+  !!data.planned?.days.includes(date) && !data.planned.meals.some((p) => p.householdId === householdId && p.meal === meal && p.date === date);
 
 export const MEAL_ORDER: MealSlot[] = ["breakfast", "lunch", "snack", "dinner"];
 

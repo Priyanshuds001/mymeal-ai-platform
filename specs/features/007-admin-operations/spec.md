@@ -64,7 +64,7 @@ This is the largest spec so far, so it is built in three parts, each with its ow
 
 ### B. Today board (FR-ADM-14)
 - AC-ADM-22 The board shows, for today: visits and their status (upcoming, logged, late, no show), cooks on shift, open assignments, cook change requests, visits without a cook, plans waiting for review, and live alerts. Each item links to the screen that acts on it.
-- AC-ADM-23 Late and no show are worked out from times, not typed: a visit is late when it has not started a set number of minutes after its start time, and a no show when it has not started by a later limit (defaults below). A visit whose cook has not accepted yet is neither: it shows as waiting for a reply. The board shows the counts and the time of the last refresh.
+- AC-ADM-23 Late and no show are worked out from times, not typed: a visit is late when it has not started a set number of minutes after its start time, and a no show when it has not started by a later limit (defaults below). A visit whose cook has not accepted yet is neither: it shows as waiting for a reply. Nor is a meal with no dish in a confirmed week: it shows as nothing planned. The board shows the counts and the time of the last refresh.
 - AC-ADM-24 Allergy and safety alerts are always first, above everything else on the board.
 
 ### B. Customers (FR-ADM-09, 15)

@@ -88,6 +88,16 @@ describe("AC-ADM-22 what needs a person today", () => {
     expect(at({ ...data, assignments: [{ ...asked, startDate: "2026-12-28" }] }, 23 * 60)).toMatchObject([{ count: 1, urgent: false }]);
     expect(at({ ...data, assignments: [{ ...asked, endDate: "2026-12-20" }] }, 23 * 60)).toEqual([]);
   });
+  it("does not call a meal missed when nothing was planned for it", () => {
+    const planned = (meals: { householdId: string; date: string; meal: string; dish: string }[], days = ["2026-12-22"]) => ({ ...data, planned: { days, meals } });
+    expect(at(planned([]), 23 * 60)).toEqual([]);
+    expect(at(planned([]), 11 * 60 + 20)).toEqual([]);
+    expect(at(planned([{ householdId: "h1", date: "2026-12-22", meal: "dinner", dish: "Dal" }]), 23 * 60)).toEqual([]);
+    // a planned meal is still missed, and so is one on a day whose plan was not read
+    expect(at(planned([{ householdId: "h1", date: "2026-12-22", meal: "lunch", dish: "Dal" }]), 23 * 60)).toMatchObject([{ title: "Visits missed today", count: 1 }]);
+    expect(at(planned([], ["2026-12-21"]), 23 * 60)).toMatchObject([{ title: "Visits missed today", count: 1 }]);
+    expect(visitLabel("not_planned", "11:00", 13 * 60)).toBe("Nothing planned");
+  });
   it("shortens a long list of homes", () => {
     const asked = ["h1", "h2", "h3", "h4", "h5"].map((householdId) => ({ ...data.assignments[0], id: householdId, householdId, status: "requested" as const }));
     expect(at({ ...data, assignments: asked }, 9 * 60)[0].sub).toBe("#h1, #h2, #h3 and 2 more");

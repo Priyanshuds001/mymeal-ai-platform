@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AssignDialog } from "@/components/admin/assign-dialog";
 import { ScheduleScreen } from "@/components/admin/schedule-screen";
+import { loadPlanned } from "@/lib/admin/screens/port";
 import { MEAL_ORDER } from "@/lib/admin/screens/data";
 import { addDays, indiaDate, weekStartOf } from "@/lib/admin/screens/format";
 import { mealPanel, scheduleView } from "@/lib/admin/screens/views";
@@ -26,8 +27,11 @@ async function Screen({ searchParams }: { searchParams: Query }) {
   const q = await searchParams;
   const asked = one(q.week);
   const weekStart = weekStartOf(isDate(asked) ? asked : indiaDate(new Date().toISOString()));
-  const { data, today } = await adminData({ from: weekStart, to: addDays(weekStart, 6) });
-  if (!data) return <NoAccess active={ACTIVE} />;
+  const { data: loaded, today, read } = await adminData({ from: weekStart, to: addDays(weekStart, 6) });
+  if (!loaded) return <NoAccess active={ACTIVE} />;
+  // only a past day can be shown as missed
+  const past = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).filter((d) => d < today);
+  const data = { ...loaded, planned: await loadPlanned(read, past) };
 
   const meal = MEAL_ORDER.find((m) => m === one(q.meal)) as MealSlot | undefined;
   const day = isDate(one(q.day)) ? one(q.day) : "";

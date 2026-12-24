@@ -26,7 +26,7 @@ import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
 import { allowedPages, complaintRows, todayVisits, visitLabel, visitNeeds } from "@/lib/admin/screens/day";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
-import { loadAdminData } from "@/lib/admin/screens/port";
+import { loadAdminData, loadPlanned } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
 import { sendCookNote } from "../day-actions";
 import { saveAiConfig, saveArea, savePrices, saveSettings } from "../settings-actions";
@@ -98,8 +98,8 @@ const when = (iso: string) => `${dayMonth(indiaDate(iso))}, ${indiaTime(iso)}`;
 async function day(s: Session, screen: string) {
   const now = new Date();
   const minutes = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
-  const [data, q, limits] = await Promise.all([loadAdminData(s.read, s.today, s.today), read<AdminQueue>(s, "admin_queue"), read<{ late: number; noShow: number }>(s, "visit_limits")]);
-  const dishes = screen === "today" ? await read<{ householdId: string; meal: string; dish: string }[]>(s, "admin_day_dishes", { p_date: s.today }) : [];
+  const [loaded, q, limits, planned] = await Promise.all([loadAdminData(s.read, s.today, s.today), read<AdminQueue>(s, "admin_queue"), read<{ late: number; noShow: number }>(s, "visit_limits"), loadPlanned(s.read, [s.today])]);
+  const data = { ...loaded, planned };
   const mealName = (meal: string) => meal.charAt(0).toUpperCase() + meal.slice(1);
   const homeName = (id: string) => {
     const h = data.homes.find((x) => x.id === id);
@@ -120,8 +120,10 @@ async function day(s: Session, screen: string) {
     alerts: [],
     limits: { lateAfter: limits.late, noShowAfter: limits.noShow },
   });
-  const total = board.visits.length;
   const { counts } = board;
+  // a meal with no dish planned is not a visit anyone can make
+  const due = board.visits.filter((v) => v.status !== "not_planned");
+  const total = due.length;
   const percent = total ? Math.round((counts.logged * 100) / total) : 0;
   const mayReview = allowedPages(s.me.session).includes("/admin/plans");
   const needs: Need[] = [
@@ -148,14 +150,14 @@ async function day(s: Session, screen: string) {
       <OverviewScreen
         dateLine={`${columnDay(s.today).split(" ")[0]} ${dayMonth(s.today)}`}
         stats={[
-          { label: "Active households", value: o.activeHomes, sub: "with an active plan", details: data.homes.filter((h) => paying.has(h.id)).map((h) => ({ label: homeName(h.id), value: `${h.people} ${h.people === 1 ? "person" : "people"} · ${board.visits.filter((v) => v.householdId === h.id).length} meals today` })) },
-          { label: "Cooks on shift", value: onShift, sub: `of ${approved} approved`, details: board.cooksOnShift.map((id) => ({ label: cookName(id), value: `${board.visits.filter((v) => v.cookId === id).length} meals today` })) },
+          { label: "Active households", value: o.activeHomes, sub: "with an active plan", details: data.homes.filter((h) => paying.has(h.id)).map((h) => ({ label: homeName(h.id), value: `${h.people} ${h.people === 1 ? "person" : "people"} · ${due.filter((v) => v.householdId === h.id).length} meals today` })) },
+          { label: "Cooks on shift", value: onShift, sub: `of ${approved} approved`, details: board.cooksOnShift.map((id) => ({ label: cookName(id), value: `${due.filter((v) => v.cookId === id).length} meals today` })) },
           { label: "Meals served today", value: `${counts.logged} of ${total}`, sub: total ? `${percent}% logged` : "no visits today", details: board.visits.map((v) => ({ label: `${mealName(v.meal)} · ${homeName(v.householdId)}`, value: `${cookName(v.cookId)} · ${visitLabel(v.status, v.start, minutes)}` })) },
           { label: "Average cook rating", value: o.rating ?? "–", sub: `${o.ratings} ratings`, details: cooks.filter((c) => c.ratings > 0).map((c) => ({ label: c.name, value: `${(c.tasteSum / c.ratings).toFixed(1)} from ${c.ratings} ratings` })) },
           { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined, details: q.complaints.map((c) => ({ label: `#${c.code} · ${TYPES[c.type]}`, value: when(c.openedAt) })) },
         ]}
         needs={o.held?.length ? [{ count: o.held.length, title: "Meals held for a safety check", sub: o.held.slice(0, 3).map((h) => `#${h.code} ${h.slot} ${h.day === s.today ? "today" : "tomorrow"}`).join(", "), href: "/admin/customers", action: "Open customers", urgent: true }, ...needs] : needs}
-        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }]}
+        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }, { label: "Nothing planned", count: counts.notPlanned }]}
       />
     );
   }
@@ -174,7 +176,7 @@ async function day(s: Session, screen: string) {
         time: visitTime(v.start),
         home: homeName(v.householdId),
         cook: cookName(v.cookId),
-        cooking: `${mealName(v.meal)} · ${dishes.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
+        cooking: `${mealName(v.meal)} · ${planned.meals.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
         status: visitLabel(v.status, v.start, minutes),
         tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" || v.status === "awaiting_reply" ? "amber" : "grey",
       }))}
