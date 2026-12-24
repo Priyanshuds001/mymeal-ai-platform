@@ -136,9 +136,16 @@ describe("rows to ReviewPlan (AC-PLN-39)", () => {
     expect(() => load(rows({ plan: { ...rows().plan, status: "draft" } }))).toThrow(/draft/);
   });
 
+  it("knows a week paused for the dietitian from one never confirmed", () => {
+    const paused = rows({});
+    paused.plan = { ...paused.plan, held_from: "in_progress" };
+    expect(load(paused).plan.heldFrom).toBe("in_progress");
+    expect(load(rows({})).plan.heldFrom).toBeNull();
+  });
+
   it("maps reviews with the server's times", () => {
-    const { plan } = load(rows({ reviews: [{ reviewer_id: "d1", decision: "approved", notes: null, created_at: "2026-12-19T11:00:00.000Z", reviewed_change_at: null }] }));
-    expect(plan.reviews).toEqual([{ reviewerId: "d1", decision: "approved", notes: undefined, at: "2026-12-19T11:00:00.000Z", reviewedChangeAt: null }]);
+    const { plan } = load(rows({ reviews: [{ decision: "approved", created_at: "2026-12-19T11:00:00.000Z", reviewed_change_at: null }] }));
+    expect(plan.reviews).toEqual([{ decision: "approved", at: "2026-12-19T11:00:00.000Z", reviewedChangeAt: null }]);
   });
 
   it("returns who has consent and the meal id behind each key", () => {

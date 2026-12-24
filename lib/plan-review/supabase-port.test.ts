@@ -61,6 +61,20 @@ function fake(opts: { rpcError?: string; insertError?: string; throws?: boolean;
 const store = (db: PlanDb) => createSupabasePlanStore({ db, ingredients: sampleIngredients, actorId: "actor-1" });
 const rpcs = (calls: Call[]) => calls.filter((c) => c.kind === "rpc");
 
+describe("the result of our team's check (AC-PLN-22)", () => {
+  const checked = { decision: "approved", created_at: "2026-12-20T10:00:00+00:00", reviewed_change_at: null };
+  it("comes from the function a customer may call, not from the table only staff may read", async () => {
+    const { db, calls } = fake({ rpcData: [checked] });
+    const loaded = await store(db).load(PLAN);
+    expect(loaded?.plan.reviews).toEqual([{ decision: "approved", at: checked.created_at, reviewedChangeAt: null }]);
+    expect(rpcs(calls)).toEqual([{ kind: "rpc", name: "plan_check_result", args: { p_plan: PLAN } }]);
+    expect(calls.some((c) => c.name === "dietitian_reviews")).toBe(false);
+  });
+  it("is an outage, not a missing check, when it cannot be read", async () => {
+    await expect(store(fake({ rpcError: "boom" }).db).load(PLAN)).rejects.toThrow("plan_unavailable");
+  });
+});
+
 describe("one database call per action (AC-PLN-36)", () => {
   const cases: [string, (s: ReturnType<typeof store>) => Promise<unknown>, string, unknown][] = [
     ["confirm", (s) => s.confirm("p1"), "confirm_plan", { p_plan: "p1" }],

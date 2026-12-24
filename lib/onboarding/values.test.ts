@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseAbout, parseDay, parseFood, parseTastes, parsePerson } from "./form";
-import { aboutValues, dayValues, personValues, foodValues, formValues, tastesValues, first, has } from "./values";
+import { aboutValues, dayValues, personValues, foodValues, tastesValues, first } from "./values";
 import { holder, household, TODAY } from "./fixtures";
 
 function toForm(v: Record<string, string[]>): FormData {
@@ -44,21 +44,6 @@ describe("saved answers come back into the form (AC-ONB-06)", () => {
     const h = household([holder()], { cuisines: ["North Indian"], dislikes: ["Mushroom"], spice: "hot", oil: "regular", weeklyBudgetInr: 2500, equipment: ["Mixer"] });
     expect(first(tastesValues(h), "oil")).toBe("normal");
     expect(parseTastes(toForm(tastesValues(h)))).toEqual({ cuisines: ["North Indian"], dislikes: ["Mushroom"], spice: "hot", oil: "regular", weeklyBudgetInr: 2500, equipment: ["Mixer"] });
-  });
-});
-
-describe("formValues", () => {
-  it("echoes what was submitted so a refused form keeps its answers", () => {
-    const f = toForm({ heightCm: ["20"], mealsWanted: ["lunch", "dinner"] });
-    const v = formValues(f);
-    expect(first(v, "heightCm")).toBe("20");
-    expect(has(v, "mealsWanted", "dinner")).toBe(true);
-    expect(has(v, "mealsWanted", "snack")).toBe(false);
-  });
-  it("never echoes anything but text", () => {
-    const f = new FormData();
-    f.append("photo", new Blob(["x"]), "x.txt");
-    expect(formValues(f)).toEqual({});
   });
 });
 

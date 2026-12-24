@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { EARLY, LATE, couple, engine, ingredients, makePlan } from "./fixtures";
 import { mealKey } from "./plan";
 import { createPlanActions, type ActionStore } from "./plan-actions";
+import { planWords } from "./error-words";
 import type { LoadedPlan } from "./from-rows";
 import type { ReviewPlan } from "./types";
 
-function setup(plan: ReviewPlan, opts: { over?: Partial<ActionStore>; offer?: ActionStore["offerSwaps"]; now?: Date } = {}) {
+function setup(plan: ReviewPlan, opts: { over?: Partial<ActionStore>; offer?: ActionStore["offerSwaps"]; now?: Date; consent?: boolean } = {}) {
   const calls: { fn: string; args: unknown[] }[] = [];
   const mealIds: Record<string, string> = Object.fromEntries(plan.meals.map((m) => [mealKey(m), `row-${mealKey(m)}`]));
-  const loaded: LoadedPlan = { plan, hasConsent: () => true, mealIds };
+  const loaded: LoadedPlan = { plan, hasConsent: () => opts.consent ?? true, mealIds };
   const rec = <T,>(fn: string, result: T) => async (...args: unknown[]) => (calls.push({ fn, args }), result);
   const ok = { ok: true as const };
   const store: ActionStore = {
@@ -31,6 +32,38 @@ function setup(plan: ReviewPlan, opts: { over?: Partial<ActionStore>; offer?: Ac
 }
 
 const ready = async () => makePlan(couple(), { medicalFlag: false });
+
+describe("changing a meal while the team's check matters (AC-PLN-22, 23)", () => {
+  const at = "2026-12-19T09:00:00.000Z";
+  const refusal = async (over: Partial<ReviewPlan>, consent = true) => {
+    const { actions, calls, plan } = setup(await makePlan(couple(), { medicalFlag: true, status: "pending_dietitian_review", ...over }), { consent });
+    const key = mealKey(plan.meals[0]);
+    const swap = await actions.swapOptions(plan.id, key);
+    const portion = await actions.setPortion(plan.id, key, plan.meals[0].personIds[0], "larger");
+    expect(calls).toEqual([]);
+    if (swap.ok || portion.ok) throw new Error("the change was allowed");
+    expect(portion.error).toBe(swap.error);
+    return planWords(swap.error);
+  };
+  it("says the team is still checking only while that is true", async () => {
+    expect(await refusal({})).toMatch(/still checking/);
+    expect(await refusal({ reviews: [{ decision: "approved", at }], lastChangeAt: "2026-12-19T10:00:00.000Z" })).toMatch(/still checking/);
+  });
+  it("after approval, says to confirm the week first", async () => {
+    const words = await refusal({ reviews: [{ decision: "approved", at }], lastChangeAt: "2026-12-19T08:00:00.000Z" });
+    expect(words).toMatch(/Confirm your week first/);
+    expect(words).not.toMatch(/still checking/);
+  });
+  it("never says to confirm a week that cannot be confirmed, and gives the real reason", async () => {
+    const approved = { reviews: [{ decision: "approved" as const, at }], lastChangeAt: "2026-12-19T08:00:00.000Z" };
+    const ids = (await makePlan(couple())).people.map((p) => p.id);
+    const healthChangedAt = Object.fromEntries(ids.map((id) => [id, "2099-01-01T00:00:00.000Z"]));
+    expect(await refusal({ ...approved, healthChangedAt })).toMatch(/health details changed.*make a new plan/i);
+    expect(await refusal({ healthChangedAt })).toMatch(/health details changed.*make a new plan/i);   // a check would not help either
+    expect(await refusal(approved, false)).toMatch(/Consent/);
+    expect(await refusal({ ...approved, unsafeFlags: ["x"] as unknown as ReviewPlan["unsafeFlags"] })).toBe("This plan cannot be confirmed yet.");
+  });
+});
 
 describe("confirm (AC-PLN-20, 22)", () => {
   it("a plan that is ready is confirmed with one call", async () => {

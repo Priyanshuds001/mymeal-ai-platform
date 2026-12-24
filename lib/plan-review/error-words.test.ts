@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlanWords, planWords } from "./error-words";
+import { makePlanWords, planWords, sameWords } from "./error-words";
 
 describe("plain words for a refused plan change (AC-NAT-09)", () => {
   it("explains the 6 pm cut-off and the consent rule", () => {
@@ -21,5 +21,25 @@ describe("plain words for a refused plan change (AC-NAT-09)", () => {
     for (const s of ["needs_input", "already_running", "engine_unavailable", "save_failed"]) expect(makePlanWords(s)).toMatch(/\w/);
     expect(makePlanWords("needs_input")).toMatch(/household/);
     expect(makePlanWords("nonsense")).toBe(makePlanWords("save_failed"));
+  });
+});
+
+describe("the meal page says a refusal once (AC-NAT-07)", () => {
+  const first = planWords("confirm_first");
+
+  it("a tap refused for the reason already on the page is a repeat", () => {
+    expect(sameWords(first, { text: first })).toBe(true);
+    expect(sameWords(planWords("waiting_for_review"), { text: planWords("waiting_for_review") })).toBe(true);
+  });
+
+  it("two different messages are both shown", () => {
+    expect(sameWords(first, { text: planWords("save_failed") })).toBe(false);
+    expect(sameWords(planWords("waiting_for_review"), { text: "Portion changed." })).toBe(false);
+  });
+
+  it("with nothing tapped, or nothing refused, there is no repeat", () => {
+    expect(sameWords(first, null)).toBe(false);
+    expect(sameWords(null, { text: "Portion changed." })).toBe(false);
+    expect(sameWords(null, null)).toBe(false);
   });
 });

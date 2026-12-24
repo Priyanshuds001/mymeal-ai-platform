@@ -1,5 +1,5 @@
 import type { MealSlot } from "../ai/types";
-import { canConfirm, customerStatus } from "./confirm";
+import { canConfirm, customerStatus, isOutdated } from "./confirm";
 import { fastCovers } from "../domain/safety";
 import { cutoffInstant, indiaToday, isBeforeCutoff, mealDate } from "./cutoff";
 import { mealKey } from "./plan";
@@ -47,6 +47,8 @@ export interface DayView {
 export interface WeekView {
   planId: string;
   status: string;
+  /** AC-PLN-43: it can never be confirmed; the customer should make a new plan. */
+  outdated: boolean;
   confirmed: boolean;
   confirm: { enabled: boolean; reasons: string[] };
   /** AC-DIE-13: some or all of these dishes come from the fixed list, not the AI dietitian, and the screen says so. */
@@ -102,10 +104,11 @@ export function buildWeekView(plan: ReviewPlan, ctx: ViewContext): WeekView {
   const byDay = new Map<number, PlanMeal[]>();
   for (const m of plan.meals) byDay.set(m.day, [...(byDay.get(m.day) ?? []), m]);
   const confirmed = plan.status === "confirmed" || plan.status === "in_progress" || plan.status === "completed";
-  const c = canConfirm(plan, ctx.hasConsent);
+  const c = canConfirm(plan, ctx.hasConsent, ctx.now);
   return {
     planId: plan.id,
-    status: customerStatus(plan),
+    status: customerStatus(plan, ctx.now),
+    outdated: isOutdated(plan, ctx.now),
     confirmed,
     standard: plan.meals.some((m) => m.engineVersion?.startsWith("rule-based")),
     confirm: { enabled: c.ok, reasons: c.ok ? [] : c.reasons },

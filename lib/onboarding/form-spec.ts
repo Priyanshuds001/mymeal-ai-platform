@@ -5,7 +5,6 @@ import { CONDITION_PICKS } from "./conditions";
 /**
  * What each onboarding step asks, as data (spec 012): the native screens draw these fields. The names are the names `form.ts` reads
  * (`sex`, `ageYears`, `allergyPicks` and so on), and `form-spec.test.ts` proves every option offered is one the parsers accept.
- * The web screens (`components/onboarding`) ask the same questions in JSX; if a question or option changes, change both.
  */
 export interface Option {
   value: string;

@@ -7,13 +7,6 @@ export type Values = Record<string, string[]>;
 export const first = (v: Values | undefined, k: string): string => v?.[k]?.[0] ?? "";
 export const has = (v: Values | undefined, k: string, x: string): boolean => v?.[k]?.includes(x) ?? false;
 
-/** Echo of a submitted form, text only, so a refused form keeps what the customer typed. */
-export function formValues(f: FormData): Values {
-  const out: Values = {};
-  for (const [k, v] of f.entries()) if (typeof v === "string" && !k.startsWith("$")) (out[k] ??= []).push(v);
-  return out;
-}
-
 const ALLERGEN_PICK: Record<string, string> = { peanut: "Peanuts", milk: "Dairy", gluten: "Gluten", soy: "Soy", tree_nut: "Tree nuts", sesame: "Sesame", shellfish: "Shellfish" };
 const CONDITION_PICK: Record<string, string> = { diabetes: "Diabetes", thyroid: "Thyroid", kidney: "Kidney condition", hypertension: "High blood pressure" };
 const num = (n: number | undefined): string[] => (n === undefined || Number.isNaN(n) ? [] : [String(n)]);

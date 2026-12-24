@@ -46,7 +46,7 @@ on Supabase project mymeal-ai-platform after 0006 and 0007; the security advisor
 | AC-ONB-01..07, 11..24, 26, 28 | lib/onboarding/member.test.ts, lists.test.ts, steps.test.ts, fasting.test.ts, changes.test.ts, to-household-draft.test.ts, service.test.ts | Built |
 | AC-ONB-08..10, 13, 17, 25, 27, 29..32 | db/tests/onboarding.test.sql (needs migrations 0001..0009) | Built |
 | AC-ONB-06, 07, 16, 19 (as screens: form parsing, saving a step, add/edit/remove a person, Household view, resume at the first incomplete step) | lib/onboarding/form.test.ts, submit.test.ts, values.test.ts, household-view.test.ts | Built, on the in-memory port |
-| AC-ONB-33, 34 (screens) | components/onboarding/screens.test.tsx (markup: labels, errors with role=alert, progress, Back, prefill, no clickable divs) | Built and styled (checked in the browser); not yet checked on a phone or with a screen reader |
+| AC-ONB-33, 34 (screens) | on screen, in the Customer app | The web screens and their test were removed (spec 012) |
 | Supabase adapter, sign-in guard, plan re-validation | part 2b | Open |
 
 Last run: `npx vitest run` 21 files, 325 tests pass; `tsc` clean. Onboarding SQL test passed in parts (20 + 62 + 6 assertions) against 0009; rls subset (20) still passes; the security advisor lists only the three intentionally policy-less tables. Full schema, append_only, seed and auth files were not re-run after 0009.
@@ -739,7 +739,7 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-DIE-01..03, 10 | `lib/ai/model/tools.ts` | `tools.test.ts` |
 | AC-DIE-04, 05, 08, 11, 12 | `lib/ai/model/engine.ts`, `groq.ts`, `db/migrations/0094_diet_answers.sql` | `model.test.ts`, `groq.test.ts`, `diet_answers.test.sql` |
 | AC-DIE-06, 07, 09 | `lib/ai/questions.ts`, `lib/plan-review/planner.ts`, `generation.ts`, `apps/customer/src/app/(app)/diet-questions.tsx` | `questions.test.ts`, `planner.test.ts`, `diet_answers.test.sql` |
-| AC-DIE-13 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/plan.tsx`, `components/plan/week-screen.tsx` | on screen |
+| AC-DIE-13 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/plan.tsx` | on screen |
 
 ## Cook stock list and sending the grocery list (2026-12-23)
 
@@ -756,11 +756,15 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | No dish ideas and no cleared dish for a home with a child (AC-CKR-11, AC-GATE-02) | `lib/cook/dish-eaters.ts`, `app/api/cook/dishes/route.ts` | `lib/cook/dish-eaters.test.ts` |
 | AC-AI-30 no automatic plan under age 2 | `lib/ai/inputs.ts`, `lib/onboarding/household-view.ts` | `lib/ai/inputs.test.ts`, `lib/ai/generate-plan.test.ts`, `lib/onboarding/household-view.test.ts` |
 | AC-ONB-37 a child under 2 may weigh less than 10 kg | `lib/onboarding/steps.ts`, `components/admin/customer-screens.tsx`, `db/migrations/0099_baby_weights.sql` | `lib/onboarding/steps.test.ts`, `db/tests/baby_weight.test.sql` |
-| AC-ONB-38 a child needs a date of birth | `lib/onboarding/submit.ts`, `lib/onboarding/service.ts`, `lib/onboarding/form.ts`, `lib/onboarding/form-spec.ts`, `components/onboarding/groups.tsx` | `lib/onboarding/submit.test.ts`, `lib/onboarding/form.test.ts`, `lib/onboarding/person-flow.test.ts`, `components/onboarding/screens.test.tsx` |
-| AC-ONB-39 a child with only an age is marked | `lib/onboarding/household-view.ts`, `lib/account/person-profile.ts`, `components/onboarding/household-screen.tsx`, `apps/customer/src/app/(app)/household.tsx`, `apps/customer/src/app/(app)/member/[id].tsx` | `lib/onboarding/household-view.test.ts`, `lib/account/person-profile.test.ts`, `components/onboarding/screens.test.tsx` |
+| AC-ONB-38 a child needs a date of birth | `lib/onboarding/submit.ts`, `lib/onboarding/service.ts`, `lib/onboarding/form.ts`, `lib/onboarding/form-spec.ts` | `lib/onboarding/submit.test.ts`, `lib/onboarding/form.test.ts`, `lib/onboarding/person-flow.test.ts`, `components/onboarding/screens.test.tsx` |
+| AC-ONB-39 a child with only an age is marked | `lib/onboarding/household-view.ts`, `lib/account/person-profile.ts`, `apps/customer/src/app/(app)/household.tsx`, `apps/customer/src/app/(app)/member/[id].tsx` | `lib/onboarding/household-view.test.ts`, `lib/account/person-profile.test.ts`, `components/onboarding/screens.test.tsx` |
 | AC-ONB-40 staff need a child's date of birth | `components/admin/customer-screens.tsx`, `db/migrations/0100_admin_child_birth_date.sql` | `components/admin/screens.test.tsx`, `db/tests/admin_birth_date.test.sql` |
 | AC-ADM-23 held meals and weeks under review on the schedule | `db/migrations/0101_schedule_past_and_held.sql`, `lib/admin/board.ts`, `lib/admin/screens/day.ts`, `views.ts` | `db/tests/admin_schedule_truth.test.sql`, `lib/admin/board.test.ts`, `lib/admin/screens/day.test.ts`, `views.test.ts` |
 | AC-ADM-38 meals of a deleted home cannot be put back | `db/migrations/0098_undo_skip.sql` | `db/tests/admin_homes.test.sql` |
 | AC-ADM-38 a deleted home does not wait for a cook, cannot be given one and is marked "Deleted" | `db/migrations/0102_deleted_homes.sql`, `lib/admin/customer-status.ts`, `lib/admin/screens/port.ts` | `db/tests/deleted_homes.test.sql`, `lib/admin/customer-status.test.ts` |
 | AC-COOK-02 a written allergy never shows a condition to the cook | `db/migrations/0097_written_allergies_for_the_cook.sql` | `db/tests/written_allergies.test.sql` |
 | AC-ONB-37, 38 a saved child under 10 kg, or with only an age, can still be changed | `lib/onboarding/steps.ts`, `submit.ts` (`fasting`), `person-flow.ts`, `apps/customer/src/app/(app)/fasting.tsx` | `lib/onboarding/steps.test.ts`, `submit.test.ts`, `person-flow.test.ts` |
+| Spec 012 the website is for staff only; the customer web pages were removed | `lib/auth/current-user.ts` (`requireStaff`) | `lib/auth/current-user.test.ts` |
+| AC-NAT-08 swaps are offered for a meal three or more people share (the old key limit refused them) | `app/api/plan/swaps/route.ts` | `lib/plan-review/swaps-route.test.ts` |
+| AC-PLN-20, 22 an approved plan can be confirmed in the app; the note stays private | `db/migrations/0103_plan_check_result.sql`, `lib/plan-review/supabase-port.ts`, `confirm.ts` | `db/tests/plan_check_result.test.sql`, `lib/plan-review/supabase-port.test.ts`, `screen-view.test.ts` |
+| AC-PLN-43 a plan that can no longer be confirmed is replaced by a new one | `db/migrations/0104_replace_outdated_plan.sql`, `lib/plan-review/open-plan.ts`, `confirm.ts` (`isOutdated`), `swap.ts`, `apps/customer/src/app/(app)/plan.tsx` | `db/tests/replace_outdated_plan.test.sql`, `lib/plan-review/open-plan.test.ts`, `plan-actions.test.ts`, `screen-view.test.ts` |

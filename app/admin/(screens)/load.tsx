@@ -6,7 +6,7 @@ import type { AdminData } from "@/lib/admin/screens/data";
 import { allowedPages } from "@/lib/admin/screens/day";
 import { dayMonth, indiaDate } from "@/lib/admin/screens/format";
 import { loadAdminData, type ReadDb } from "@/lib/admin/screens/port";
-import { requireArea } from "@/lib/auth/current-user";
+import { requireStaff } from "@/lib/auth/current-user";
 import { can } from "@/lib/auth/permissions";
 import { userClient } from "@/lib/supabase/server";
 import { signOutStaff } from "../sign-in/actions";
@@ -17,7 +17,7 @@ export const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.is
 
 /** Who is asking, and the database as them, so row-level security applies. */
 export async function signedIn() {
-  const me = await requireArea("admin");
+  const me = await requireStaff();
   const db = await userClient();
   const read: ReadDb = {
     select: (table, columns, where) => db.from(table).select(columns).match(where ?? {}) as unknown as ReturnType<ReadDb["select"]>,
@@ -28,7 +28,7 @@ export async function signedIn() {
 }
 
 export async function Frame({ active, children }: { active: string; children: ReactNode }) {
-  const me = await requireArea("admin");
+  const me = await requireStaff();
   return <Shell active={active} pages={allowedPages(me.session)} signOut={signOutStaff}>{children}</Shell>;
 }
 

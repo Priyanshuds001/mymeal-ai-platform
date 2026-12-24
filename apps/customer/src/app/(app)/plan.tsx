@@ -126,8 +126,8 @@ function Plan() {
         <>
           <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
           <Text style={[ui.body, { textAlign: "center", marginTop: 6 }]}>{!view.confirm.enabled ? `Not ready: ${view.confirm.reasons.join("; ")}.` : "Our team assigns your cook. A cook only sees the plan after you confirm it."}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Change start date" onPress={() => router.push("/start-date")} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>Change start date</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={view.outdated ? "Make a new plan" : "Change start date"} onPress={() => router.push("/start-date")} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{view.outdated ? "Make a new plan" : "Change start date"}</Text>
           </Pressable>
         </>
       ) : undefined}>

@@ -56,7 +56,7 @@ describe("confirm week (AC-PLN-20..25)", () => {
     expect(canConfirm({ ...checked, healthChangedAt: { asha: "2026-12-19T08:00:00.000Z" } }, yes).ok).toBe(true);
     const stale = canConfirm({ ...checked, healthChangedAt: { asha: "2026-12-19T09:30:00.000Z" } }, yes);
     expect(stale.ok).toBe(false);
-    expect(stale.reasons).toContain("health information changed after a meal was checked");
+    expect(stale.reasons).toContain("someone's health details changed after this plan was made, so please make a new one");
     expect(canConfirm({ ...plan, healthChangedAt: { asha: "2026-12-19T08:00:00.000Z" } }, yes).ok).toBe(false); // cannot tell when it was checked
   });
   it("refuses a plan with an open unsafe flag, a rejected plan and an empty plan", async () => {
@@ -85,15 +85,16 @@ describe("dietitian gate (AC-PLN-22, 23, 28, 29)", () => {
     const stale = { ...approved.plan, lastChangeAt: "2026-12-19T09:30:00Z" };
     expect(canConfirm(stale, yes).ok).toBe(false);
   });
-  it("changes requested and rejected keep Confirm closed and show the note in plain words", async () => {
+  it("changes requested and rejected keep Confirm closed and say so, without the private note", async () => {
     const plan = await makePlan(child());
     const cr = recordReview(plan, { reviewerId: "d", decision: "changes_requested", notes: "Too little protein at dinner", at: "2026-12-19T09:00:00Z" }, "x");
     if (!cr.ok) throw new Error("setup");
     expect(canConfirm(cr.plan, yes).ok).toBe(false);
-    expect(customerStatus(cr.plan)).toContain("Too little protein at dinner");
+    expect(customerStatus(cr.plan)).toBe("Our team asked for changes to this plan. Please contact us");
     const rj = recordReview(plan, { reviewerId: "d", decision: "rejected", notes: "Not suitable", at: "2026-12-19T09:00:00Z" }, "x");
     if (!rj.ok) throw new Error("setup");
     expect(rj.plan.status).toBe("rejected");
+    expect(customerStatus(rj.plan)).toBe("Our team could not approve this plan. Make a new plan or contact us");
     expect(canConfirm(rj.plan, yes).ok).toBe(false);
   });
   it("the latest review wins, so a later rejection beats an earlier approval", async () => {

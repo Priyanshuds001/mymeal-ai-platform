@@ -104,6 +104,8 @@ screens and Supabase calls come in a second part, because they need your keys (s
 
 
 ## Part 2a notes (screens)
+These web screens were removed on 25 December 2026: customers use the Customer app (spec 012). The notes are kept for the reasons behind the rules.
+
 Built in `components/onboarding/` and `app/(customer)/`, on `lib/onboarding/dev-context.ts` (in-memory, refuses to run in production, to be replaced by the Supabase adapter and the signed-in household in 2b). The rules for what a form means live in `lib/onboarding/form.ts` and `submit.ts`, not in the screens.
 
 Where the screens differ from the design, and why:

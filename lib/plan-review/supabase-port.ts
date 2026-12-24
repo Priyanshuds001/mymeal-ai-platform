@@ -77,6 +77,13 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
     return data ?? [];
   };
 
+  /** AC-PLN-22: the latest check's result, without the note or who made it. Only staff may read the checks themselves. */
+  const checkResult = async (planId: string): Promise<Row[]> => {
+    const { data, error } = await db.rpc("plan_check_result", { p_plan: planId });
+    if (error) throw new Error("plan_unavailable");
+    return Array.isArray(data) ? data : [];
+  };
+
   return {
     /**
      * null: no such plan, not yours (row-level security shows nothing), or a plan that cannot be read safely (an incomplete profile).
@@ -95,7 +102,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
         rows("health_profiles", { id: profileIds }),
         rows("food_preferences", { profile_id: profileIds }),
         rows("allergies", { profile_id: profileIds }),
-        rows("dietitian_reviews", { plan_id: planId }, { column: "created_at", ascending: true }),
+        checkResult(planId),
         rows("consent_records", { profile_id: profileIds }),
       ]);
       const latest = new Map<string, { seq: number; action: string }>();

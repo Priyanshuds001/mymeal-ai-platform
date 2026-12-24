@@ -2,12 +2,12 @@ import { redirect } from "next/navigation";
 import { userClient } from "../supabase/server";
 import { decideAccess } from "./app-access";
 import { toSessionUser } from "./session-user";
-import type { Area, SessionUser } from "./types";
+import type { SessionUser } from "./types";
 
 /**
  * Who is signed in, asked of the database every time (spec 003, part 2b). `auth.getUser()` checks the token with Supabase; the cookie alone
  * is never trusted. This is routing help: the data itself is protected by row-level security. Because a layout does not run again on every
- * client-side move, every page and every server action calls `requireArea` itself, not only the layout.
+ * client-side move, every page and every server action calls `requireStaff` itself, not only the layout.
  */
 export async function currentUser(): Promise<{ id: string; session: SessionUser } | null> {
   const db = await userClient();
@@ -27,13 +27,13 @@ async function requireStaffSession(): Promise<void> {
   if (live !== true) redirect("/admin/sign-in");
 }
 
-/** Sends a signed-out, switched-off or wrong-area person away; otherwise returns who they are. */
-export async function requireArea(area: Area): Promise<{ id: string; session: SessionUser }> {
+/**
+ * The website is for staff only (spec 012); customers and cooks use their apps. Anyone else goes to the staff sign-in page, which tells them
+ * so and lets them sign out.
+ */
+export async function requireStaff(): Promise<{ id: string; session: SessionUser }> {
   const me = await currentUser();
-  const access = decideAccess(me?.session ?? null, area);
-  if (!access.allow || !me) redirect(access.allow ? "/sign-in" : access.redirectTo);
-  if (area === "admin") await requireStaffSession();
+  if (!me || !decideAccess(me.session, "admin").allow) redirect("/admin/sign-in");
+  await requireStaffSession();
   return me;
 }
-
-export const requireCustomer = () => requireArea("customer");

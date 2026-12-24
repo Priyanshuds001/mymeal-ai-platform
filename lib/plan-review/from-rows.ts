@@ -24,6 +24,7 @@ export interface PlanRows {
     last_change_at: string | null;
     confirmed_at: string | null;
     confirmed_by: string | null;
+    held_from?: "confirmed" | "in_progress" | null;
     /** A count: the server sets it when a safety check failed and nobody has cleared it. */
     open_unsafe_flags: number;
     engine_version: string;
@@ -73,7 +74,8 @@ export interface PlanRows {
   /** food_preferences: the household's dislikes, saved under the account holder. */
   preferences?: { profile_id: string; dislikes: string[] | null }[];
   allergies: { profile_id: string; allergen: string; severity: Severity; typed: boolean; confirmed: boolean }[];
-  reviews: { reviewer_id: string; decision: ReviewDecision; notes: string | null; created_at: string; reviewed_change_at: string | null }[];
+  /** From `plan_check_result`: never the reviewer's note or name. */
+  reviews: { decision: ReviewDecision; created_at: string; reviewed_change_at: string | null }[];
   /** Profile ids whose latest consent record is "given". */
   consentGiven: string[];
 }
@@ -179,9 +181,7 @@ export function fromRows(rows: PlanRows, ingredients: Record<string, Ingredient>
   }
 
   const reviews: Review[] = rows.reviews.map((r) => ({
-    reviewerId: r.reviewer_id,
     decision: r.decision,
-    notes: r.notes ?? undefined,
     at: r.created_at,
     reviewedChangeAt: r.reviewed_change_at,
   }));
@@ -204,6 +204,7 @@ export function fromRows(rows: PlanRows, ingredients: Record<string, Ingredient>
       lastChangeAt: row.last_change_at,
       confirmedAt: row.confirmed_at,
       confirmedBy: row.confirmed_by,
+      heldFrom: row.held_from ?? null,
       unsafeFlags: Array.from({ length: row.open_unsafe_flags }, () => "open safety flag"),
       healthChangedAt,
       engineVersion: row.engine_version,
