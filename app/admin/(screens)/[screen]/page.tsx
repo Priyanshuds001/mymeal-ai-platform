@@ -15,6 +15,7 @@ import { AiScreen, type AiConfig } from "@/components/admin/ai-screen";
 import { AnalyticsScreen } from "@/components/admin/analytics-screen";
 import { PerformanceScreen } from "@/components/admin/performance-screen";
 import { CustomersScreen } from "@/components/admin/customer-screens";
+import { customerStatus } from "@/lib/admin/customer-status";
 import { TeamScreen, UnavailableScreen } from "@/components/admin/team-screens";
 import { buildBoard } from "@/lib/admin/board";
 import { monthName, rangeOf, share, short, weekName } from "@/lib/admin/analytics";
@@ -360,7 +361,7 @@ async function changes(s: Session) {
 
 interface CustomerData {
   householdId: string; code: string; name: string; area: string | null; phone: string | null; status: string | null; plan: string | null; trialEnds: string | null;
-  people: number; cooks: string[]; openIssues: number;
+  people: number; cooks: string[]; openIssues: number; deleted?: boolean;
 }
 
 async function customers(s: Session) {
@@ -372,13 +373,8 @@ async function customers(s: Session) {
       requests={<DataRequests requests={(asked.data ?? []) as DataRequest[]} canDelete={s.me.session.adminRole === "super_admin"} erase={eraseHome} removeFiles={removeErasedPhotos} day={dayMonth} />}
       canAdd={["super_admin", "operations"].includes(s.me.session.adminRole ?? "")}
       rows={list.map((r) => {
-        const trial = !!r.trialEnds && r.trialEnds >= s.today && r.status !== "cancelled";
-        const status = r.status === "paused" ? { key: "paused", label: "Paused", tone: "amber" as const }
-          : r.status === "cancelled" || r.status === "expired" ? { key: "ended", label: capital(r.status), tone: "grey" as const }
-          : trial ? { key: "trial", label: "Trial", tone: "blue" as const }
-          : r.status === "active" && r.cooks.length === 0 ? { key: "nocook", label: "Needs a cook", tone: "red" as const }
-          : r.status === "active" ? { key: "active", label: "Active", tone: "green" as const }
-          : { key: "none", label: r.status ? "Payment pending" : "No plan", tone: "grey" as const };
+        const trial = !!r.trialEnds && r.trialEnds >= s.today && r.status !== "cancelled" && !r.deleted;
+        const status = customerStatus(r, s.today);
         return {
           id: r.householdId, code: r.code, name: r.name, area: r.area ?? "", phone: r.phone ?? "", people: r.people,
           plan: r.plan ? capital(r.plan) : "—", cook: r.cooks.join(", ") || "None", status,

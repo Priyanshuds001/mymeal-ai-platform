@@ -4,7 +4,7 @@ import { SAMPLE, SAMPLE_TODAY } from "@/lib/admin/screens/sample";
 import { assignView, assignmentsView, directoryView, mealPanel, profileView, scheduleView, verificationView } from "@/lib/admin/screens/views";
 import { AssignPage } from "./assign-screen";
 import { AssignmentsScreen } from "./assignments-screen";
-import { MemberForm } from "./customer-screens";
+import { HomeScreen, MemberForm } from "./customer-screens";
 import { AddCookScreen, DirectoryScreen, ProfileScreen } from "./cooks-screens";
 import { ScheduleScreen } from "./schedule-screen";
 import { Shell } from "./shell";
@@ -24,6 +24,20 @@ describe("spec 025 visit notes", () => {
 
   it("AC-VN-06 says when there is nothing", () => {
     has(html(<VisitNotesScreen days={30} rows={[]} />), "No unchecked dishes or leftovers in the last 30 days.");
+  });
+});
+
+describe("AC-ADM-38 a deleted home", () => {
+  it("does not offer a cook or a second delete", () => {
+    const page = (deleted: boolean) => html(<HomeScreen canEdit act={{ addMember: noop, service: noop }} home={{
+      id: "h", code: "H-1", name: "Rao", flat: "", area: "Baner", whatsapp: "", plan: "No plan", status: deleted ? "Deleted" : "No subscription", consent: "", link: "Off",
+      served: 0, openIssues: 0, rules: [], favourites: [], avoid: [], notes: "", menuApproval: true, members: [], cooks: [], canPause: false, canCancel: false, deleted,
+    }} />);
+    has(page(false), "Assign a cook", ">Delete home<");
+    const gone = page(true);
+    has(gone, "This home was deleted");
+    expect(gone).not.toContain("Assign a cook");
+    expect(gone).not.toContain(">Delete home<");
   });
 });
 

@@ -71,6 +71,7 @@ function Person({ row, i, goal, planned, onEdit }: { row: MemberRow; i: number; 
         {row.targets ? <Tag label={`${row.targets.kcal.toLocaleString("en-IN")} kcal`} bg={colors.limeTint} fg={colors.limeDark} /> : null}
         {row.targets ? <Tag label={`${row.targets.proteinG} g protein`} bg={colors.limeTint} fg={colors.limeDark} /> : null}
         {row.needsBirthDate ? <Tag label={BIRTH_DATE_ASK} bg="#FFF1D6" fg="#A35E00" /> : null}
+        {row.missing ? <Tag label={row.missing} bg="#FFF1D6" fg="#A35E00" /> : null}
         {row.targetsNote ? <Tag label={row.targetsNote} bg="#FFF1D6" fg="#A35E00" /> : null}
         {row.diet ? <Tag label={row.diet} bg="#ECEEF3" fg={colors.text} /> : null}
         {row.allergies.length ? <Tag label={row.allergies.join(", ")} bg="#FDECEA" fg="#B42318" /> : null}

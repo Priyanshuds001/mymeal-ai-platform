@@ -19,6 +19,8 @@ export interface MemberRow {
   /** Null until the person is complete, and always null for under 18s (a dietitian sets those). */
   targets: { kcal: number; proteinG: number } | null;
   targetsNote?: string;
+  /** The first thing that keeps the person at "Needs details", in the words their form uses (AC-ONB-19). */
+  missing?: string;
   diet: string;
   allergies: string[];
   conditions: string[];
@@ -62,7 +64,9 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
   const isChild = age !== null && age < ADULT_AGE;
   const tooYoung = age !== null && age < CONFIG.minPlanAge;
   const consented = m.consentGiven === true;
-  const complete = consented && validateStep1(m, today).ok && validateStep3(m).ok && m.activity !== undefined;
+  const problems = [validateStep1(m, today), validateStep3(m)].flatMap((r) => (r.ok ? [] : Object.values(r.errors)));
+  const missing = problems[0] ?? (m.activity === undefined ? "Choose how active they are" : undefined);
+  const complete = consented && missing === undefined;
   const held = complete && (m.typedAllergies?.length ?? 0) > 0;
   const status: MemberRow["status"] = !consented ? "consent_needed" : tooYoung ? "no_plan" : !complete ? "needs_details" : held ? "on_hold" : "ready";
 
@@ -96,6 +100,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
     statusLabel: { no_plan: "Ask your dietitian", ready: "Ready to plan", on_hold: "Allergy check pending", consent_needed: "Consent needed", needs_details: "Needs details" }[status],
     targets,
     ...(targetsNote ? { targetsNote } : {}),
+    ...(status === "needs_details" && missing ? { missing } : {}),
     diet: shown && m.diet ? own(DIET, m.diet) : "",
     allergies: shown ? [...(m.allergies ?? []).map((a) => own(ALLERGEN, a.allergen)), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? []).map((t) => `${t} (we will check this with you)`), ...written.allergens.map((a) => own(ALLERGEN, a)), ...written.unknown] : [],
     conditions: shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? []), ...(m.pregnant ? ["Pregnancy"] : []), ...(m.breastfeeding ? ["Breastfeeding"] : [])] : [],

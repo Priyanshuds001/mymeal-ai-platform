@@ -631,7 +631,7 @@ on plans flagged for a dietitian.
 | Suspend, replace, leave, cover, dish change, hold, review and closed complaint are announced; cover cook can report; visit time shown; no cooking after paid time once payment is enforced | `db/migrations/0068_handoffs.sql` | `db/tests/handoffs.test.sql` (15) |
 | The cook's list message names the items | `db/migrations/0069_list_names.sql` | `db/tests/list_names.test.sql` |
 | Underweight adults get no calorie cut and go to dietitian review | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
-| Security headers; lint clean of errors | `next.config.ts`, `eslint.config.mjs` | `npm run lint` |
+| Security headers; lint clean of errors; a form sent before the page has loaded is accepted | `next.config.ts`, `eslint.config.mjs` | `npm run lint`, `lib/security-headers.test.ts` |
 
 Still open: festival fast dates, child calorie minimums (dietitian), trial lost on an abandoned checkout and renewal (with the gateway), offline cook saving, admin view of homes needing a replacement and of unchecked/leftover entries (no design screen).
 
@@ -761,5 +761,6 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-ONB-40 staff need a child's date of birth | `components/admin/customer-screens.tsx`, `db/migrations/0100_admin_child_birth_date.sql` | `components/admin/screens.test.tsx`, `db/tests/admin_birth_date.test.sql` |
 | AC-ADM-23 held meals and weeks under review on the schedule | `db/migrations/0101_schedule_past_and_held.sql`, `lib/admin/board.ts`, `lib/admin/screens/day.ts`, `views.ts` | `db/tests/admin_schedule_truth.test.sql`, `lib/admin/board.test.ts`, `lib/admin/screens/day.test.ts`, `views.test.ts` |
 | AC-ADM-38 meals of a deleted home cannot be put back | `db/migrations/0098_undo_skip.sql` | `db/tests/admin_homes.test.sql` |
+| AC-ADM-38 a deleted home does not wait for a cook, cannot be given one and is marked "Deleted" | `db/migrations/0102_deleted_homes.sql`, `lib/admin/customer-status.ts`, `lib/admin/screens/port.ts` | `db/tests/deleted_homes.test.sql`, `lib/admin/customer-status.test.ts` |
 | AC-COOK-02 a written allergy never shows a condition to the cook | `db/migrations/0097_written_allergies_for_the_cook.sql` | `db/tests/written_allergies.test.sql` |
 | AC-ONB-37, 38 a saved child under 10 kg, or with only an age, can still be changed | `lib/onboarding/steps.ts`, `submit.ts` (`fasting`), `person-flow.ts`, `apps/customer/src/app/(app)/fasting.tsx` | `lib/onboarding/steps.test.ts`, `submit.test.ts`, `person-flow.test.ts` |

@@ -79,6 +79,8 @@ export interface HomeView {
   members: { id: string; name: string; relation: string; holder: boolean; consent: boolean }[];
   cooks: { meals: string; cook: string; from: string }[];
   canPause: boolean; canCancel: boolean;
+  /** Deleted by staff: it cannot get a cook or be deleted again (AC-ADM-38). */
+  deleted?: boolean;
 }
 
 export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: boolean; act: { addMember: Action; service: Action } }) {
@@ -135,7 +137,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
             <div style={note}>A member without consent is not planned. Only they can give it, in their app.</div>
           </div>
           <div style={card}>
-            <CardHead title="Who cooks each meal" action={canEdit ? <Link href={`/admin/assign?home=${home.id}`} style={{ ...button.primary, ...small }}>Assign a cook</Link> : undefined} />
+            <CardHead title="Who cooks each meal" action={canEdit && !home.deleted ? <Link href={`/admin/assign?home=${home.id}`} style={{ ...button.primary, ...small }}>Assign a cook</Link> : undefined} />
             <div className="scroll">
               <table className="t">
                 <thead><tr><th>Meals</th><th>Cook</th><th>From</th></tr></thead>
@@ -157,7 +159,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
                 </div>
               </ActionForm>
             ) : null}
-            <Link href={`${base}?view=remove`} style={{ ...button.danger, ...small }}>Delete home</Link>
+            {home.deleted ? <div style={muted}>This home was deleted. It comes back if the customer starts a plan again.</div> : <Link href={`${base}?view=remove`} style={{ ...button.danger, ...small }}>Delete home</Link>}
             <div style={note}>Delete stops the service. Erase removes everything about the home and is not available yet.</div>
           </div>
         </div>

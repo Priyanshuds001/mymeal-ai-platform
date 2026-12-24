@@ -24,7 +24,7 @@ export default function Page({ params, searchParams }: { params: Params; searchP
 }
 
 interface HomeData {
-  householdId: string; code: string; name: string; flat: string | null; area: string | null; whatsapp: string | null; status: string | null; plan: string | null; since: string;
+  householdId: string; code: string; name: string; flat: string | null; area: string | null; whatsapp: string | null; status: string | null; deleted?: boolean; plan: string | null; since: string;
   foodRules: string[]; favourites: string[]; avoid: string[]; notes: string | null; menuApproval: boolean;
   members: { id: string; name: string; relation: string | null; holder: boolean; consent: boolean }[];
   cooks: { cook: string | null; meals: string[]; from: string; until: string | null }[];
@@ -64,12 +64,12 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
   const given = d.members.filter((m) => m.consent).length;
   const home: HomeView = {
     id: d.householdId, code: d.code, name: d.name, flat: d.flat ?? "", area: d.area ?? "", whatsapp: d.whatsapp ?? "",
-    plan: d.plan ? capital(d.plan) : "No plan", status: d.status ? capital(d.status.replace("_", " ")) : "No subscription",
+    plan: d.plan ? capital(d.plan) : "No plan", status: d.deleted ? "Deleted" : d.status ? capital(d.status.replace("_", " ")) : "No subscription",
     consent: `Given by ${given} of ${d.members.length}`, link: !link ? "Not made" : link.expired ? "Expired" : link.active ? `Active to ${link.until}` : "Off",
     served: d.served, openIssues: d.openIssues, rules: d.foodRules, favourites: d.favourites, avoid: d.avoid, notes: d.notes ?? "", menuApproval: d.menuApproval,
     members: d.members.map((m) => ({ ...m, relation: m.relation ?? "" })),
     cooks: d.cooks.map((c) => ({ meals: c.meals.map(capital).join(", "), cook: c.cook ?? "None yet", from: c.from > today || c.cook ? dayMonth(c.from) : "-" })),
-    canPause: d.status === "active", canCancel: ["active", "paused", "pending_payment"].includes(d.status ?? ""),
+    deleted: d.deleted === true, canPause: d.status === "active", canCancel: ["active", "paused", "pending_payment"].includes(d.status ?? ""),
   };
 
   return (

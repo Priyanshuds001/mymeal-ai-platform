@@ -29,6 +29,7 @@ function Person({ row, removeAction, consentAction }: { row: MemberRow; removeAc
 
       {row.targets ? <p className="mt-3 text-base text-neutral-900">{row.targets.kcal} kcal · {row.targets.proteinG} g protein a day</p> : null}
       {row.targetsNote ? <p className="mt-3 text-base text-neutral-900">{row.targetsNote}</p> : null}
+      {row.missing ? <p className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">{row.missing}. Choose Edit to change it.</p> : null}
 
       {known ? (
         <dl className="mt-3 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">

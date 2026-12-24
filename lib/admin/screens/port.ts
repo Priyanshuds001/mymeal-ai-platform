@@ -94,7 +94,7 @@ const OURS = [
   "that sign-in name is already taken", "that PIN is too easy to guess", "the PIN must be exactly 4 digits", "the sign-in name must be 1 to 40 characters",
   "give a reason", "record the background check", "only a super admin can reopen", "cook steps go forward one at a time",
   "that cook is not approved or is turned off", "this home is not waiting for a cook", "this home has no visit on that day",
-  "this home has no cook to replace", "choose a different cook", "choose today or a later date", "not allowed", "the replacement must be a different cook",
+  "this home has no cook to replace", "choose a different cook", "choose today or a later date", "not allowed", "the replacement must be a different cook", "this home was deleted",
 ];
 
 export function plainError(error: { message?: string } | null | undefined): string {

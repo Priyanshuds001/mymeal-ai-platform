@@ -32,7 +32,7 @@ export function ScheduleScreen({ view, panel, changeDay, dialog }: {
         <Link href={`/admin/schedule?week=${view.next}`} style={nav}>Next week ›</Link>
         <Link href="/admin/schedule" style={{ ...button.dark, height: 36 }}>This week</Link>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 12, color: C.muted }}><Tag tone="green">✓ logged</Tag> <Tag tone="red">Missed</Tag> <Tag tone="amber">Asked, no reply yet</Tag> <Tag>Upcoming</Tag></span>
+        <span style={{ fontSize: 12, color: C.muted }}><Tag tone="green">✓ logged</Tag> <Tag tone="red">Missed</Tag> <Tag tone="amber">Asked, no reply yet, or on hold</Tag> <Tag>Upcoming</Tag></span>
       </div>
       <div style={card}>
         <div className="scroll">

@@ -50,6 +50,12 @@ describe("buildHouseholdView (AC-ONB-19)", () => {
     const [row] = view([holder(), child({ heightCm: undefined })]).rows.slice(1);
     expect(row.status).toBe("needs_details");
     expect(row.targets).toBeNull();
+    expect(row.missing).toBe("Height must be between 50 and 250 cm");
+    const reason = (over: object) => view([holder(), child(over)]).rows[1].missing;
+    expect(reason({ weightKg: 8.5 })).toBe("Weight must be between 10 and 300 kg");
+    expect(reason({ activity: undefined })).toBe("Choose how active they are");
+    expect(reason({})).toBeUndefined();
+    expect(reason({ weightKg: 8.5, consentGiven: false })).toBeUndefined();
   });
 
   it("a person without consent is 'Consent needed' and no health detail is shown (AC-ONB-10)", () => {
