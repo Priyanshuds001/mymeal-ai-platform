@@ -1,3 +1,4 @@
+import { isoFromTyped } from "./dates";
 import { validateFasting } from "./fasting";
 import type { Activity, Diet, FastingType, Sex } from "../domain/types";
 import type { MealSlot, OilLevel, Spice } from "../ai/types";
@@ -158,6 +159,12 @@ export function parseTastes(f: FormLike): Pick<HouseholdAnswers, "cuisines"> & P
 /** Add a person (design screens 34 and 35): the same details as the account holder, plus a name and a relation. */
 export function parsePerson(f: FormLike): { name: string; relation?: Relation; member: Partial<MemberAnswers>; consent: boolean } {
   const member: Partial<MemberAnswers> = { ...parseAbout(f), ...defined({ activity: oneOf(ACTIVITIES, text(f, "activity")) }) };
+  // the date of birth wins over a typed age, which would stop being true at the next birthday (AC-ONB-38)
+  const born = text(f, "birthDate");
+  if (born) {
+    member.birthDate = isoFromTyped(born);
+    delete member.ageYears;
+  }
   let consent = false;
   if (f.has("diet") || f.has("allergyNone") || f.has("allergyPicks") || f.has("conditionPicks")) {
     const food = parseFood(f);

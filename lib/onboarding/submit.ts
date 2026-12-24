@@ -1,5 +1,6 @@
 import { parseAbout, parseDay, parseFood, parsePerson, parseTastes, type FormLike } from "./form";
 import type { OnboardingPort } from "./ports";
+import { ADULT_AGE, ageOf } from "./member";
 import { createOnboardingService, indiaToday } from "./service";
 import { validateStep1, validateStep2, validateStep3 } from "./steps";
 import type { HouseholdAnswers, MemberAnswers, StepResult } from "./types";
@@ -162,6 +163,15 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
         consentGiven: p.consent,
       };
       const errors: Errors = { ...errorsOf(validateStep1(candidate, today())), ...errorsOf(validateStep3(candidate)) };
+      // AC-ONB-38: a typed age never goes up, and a child's rules change with age, so anyone under 18 needs a date of birth
+      const age = ageOf(candidate, today());
+      if (candidate.birthDate !== undefined) {
+        if (errors.age) errors.birthDate = "Enter a real date of birth, as day/month/year";
+        delete errors.age;
+      } else if (age === null ? candidate.relation === "child" && candidate.ageYears === undefined : age < ADULT_AGE) {
+        errors.birthDate = "Enter their date of birth. We need it for anyone under 18, so their age stays right";
+        delete errors.age;
+      }
       if (!p.name) errors.name = "Enter a name";
       if (!p.relation) errors.relation = "Choose who this is";
       if (!candidate.activity) errors.activity = "Choose how active they are";

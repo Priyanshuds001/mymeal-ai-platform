@@ -1,4 +1,5 @@
 import { affectsTargets, changedFields } from "./changes";
+import { ageFromBirthDate } from "./member";
 import type { OnboardingPort } from "./ports";
 import { checkFlags, checkHouseholdShape, checkMemberShape } from "./shape";
 import { toHouseholdDraft } from "./to-household-draft";
@@ -90,6 +91,12 @@ export function createOnboardingService({ port, now = () => new Date(), today = 
       const { consentGiven: _ignored, ...rest } = provided;
       void _ignored;
       const merged: MemberAnswers = { ...existing, ...rest, consentGiven: consent } as MemberAnswers;
+      // a person has a date of birth or a typed age, never both (AC-ONB-38). A typed age that agrees with the saved date keeps the date.
+      if (rest.birthDate !== undefined) delete merged.ageYears;
+      else if (rest.ageYears !== undefined && existing?.birthDate !== undefined) {
+        if (ageFromBirthDate(existing.birthDate, today()) === rest.ageYears) delete merged.ageYears;
+        else delete merged.birthDate;
+      }
 
       if (hasHealth) {
         const errors: Record<string, string> = {};

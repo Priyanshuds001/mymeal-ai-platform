@@ -30,7 +30,7 @@ export function TextField({ name, label, hint, unit, type = "text", inputMode, p
   label: string;
   hint?: string;
   unit?: string;
-  type?: "text" | "number";
+  type?: "text" | "number" | "date";
   inputMode?: "decimal" | "numeric" | "text";
   placeholder?: string;
   optional?: boolean;

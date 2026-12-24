@@ -195,6 +195,9 @@ const RELATIONS: Option[] = [
   { value: "other", label: "Other" },
 ];
 
+// AC-ONB-38: the web asks the same in `AboutFields`, with a date picker
+const BIRTH_DATE: Field = { kind: "text", name: "birthDate", label: "Date of birth", hint: "Day/month/year, like 14/03/2019. For anyone 18 or older, you can give the age instead." };
+
 const pick = (fields: Field[], ...names: string[]) => names.map((n) => fields.find((f) => f.name === n)!);
 const without = (fields: Field[], ...names: string[]) => fields.filter((f) => !names.includes(f.name));
 const them = (f: Field): Field => {
@@ -218,7 +221,7 @@ export function personSpec(part: 1 | 2): PersonSpec {
       fields: [
         { kind: "text", name: "name", label: "Name" },
         { kind: "radio", name: "relation", legend: "Who is this", options: RELATIONS },
-        ...without(about, "consent").map(them),
+        ...without(about, "consent").flatMap((f) => (f.name === "ageYears" ? [BIRTH_DATE, f] : [them(f)])),
         ...pick(day, "activity"),
       ],
     };

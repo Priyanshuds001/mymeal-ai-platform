@@ -86,6 +86,8 @@ export function personValues(m: MemberAnswers, h: HouseholdAnswers, consented: b
     name: [m.name],
     relation: one(m.relation),
     ...aboutValues(m, today),
+    // one or the other: a worked-out age next to the date would look like a second answer (AC-ONB-38)
+    ...(m.birthDate ? { birthDate: [m.birthDate], ageYears: [] } : {}),
     activity: day.activity,
     fastMode: day.fastMode, fastWeekdays: day.fastWeekdays, fastDates: day.fastDates, fastType: day.fastType, fastUntil: day.fastUntil, rockSalt: day.rockSalt, festivals: day.festivals,
     ...foodValues(m, consented),

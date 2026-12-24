@@ -116,7 +116,7 @@ describe("errors are plain, next to the field and announced (AC-ONB-33, 34)", ()
 describe("add a person", () => {
   it("asks for name, who they are, the same details and consent (AC-ONB-16)", () => {
     const out = html(<PersonForm action={action} initial={empty} />);
-    for (const name of ["name", "relation", "sex", "ageYears", "heightCm", "weightKg", "goal", "activity", "diet", "allergyPicks", "conditionPicks", "packedLunch", "consent"]) {
+    for (const name of ["name", "relation", "sex", "birthDate", "ageYears", "heightCm", "weightKg", "goal", "activity", "diet", "allergyPicks", "conditionPicks", "packedLunch", "consent"]) {
       expect(out).toContain(`name="${name}"`);
     }
     expect(out).toContain("Plans for children get extra safety checks.");

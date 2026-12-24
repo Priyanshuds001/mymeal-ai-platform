@@ -18,6 +18,9 @@ export function AboutFields({ values, errors, youOrThem = "you" }: FieldProps & 
   return (
     <>
       <ChoiceGroup {...p} name="sex" kind="radio" legend="Sex used for calorie calculation" hint="Used only to work out your calorie needs." options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} />
+      {youOrThem === "them" ? (
+        <TextField {...p} name="birthDate" label="Date of birth" type="date" hint="For anyone 18 or older, you can give the age instead." />
+      ) : null}
       <TextField {...p} name="ageYears" label="Age" unit="years" type="number" inputMode="numeric" />
       <TextField {...p} name="heightCm" label="Height" unit="cm" type="number" inputMode="decimal" />
       <TextField {...p} name="weightKg" label="Weight" unit="kg" type="number" inputMode="decimal" />

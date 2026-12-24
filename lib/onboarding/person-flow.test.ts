@@ -44,6 +44,14 @@ describe("opening the person form (AC-NAT-07)", () => {
     expect(r.values.consent).toEqual(["on"]);
   });
 
+  it("AC-ONB-38 shows a saved date of birth as day/month/year, with no age beside it", async () => {
+    const h = household([holder({ id: "m1" }), holder({ ...aarav, ageYears: undefined, birthDate: "2018-05-10" })]);
+    const r = await loadPerson(ctx({ answers: h }).c, "m2");
+    expect(r.values.birthDate).toEqual(["10/05/2018"]);
+    expect(r.values.ageYears).toEqual([]);
+    expect(partOfErrors({ birthDate: "x" })).toBe(1);
+  });
+
   it("cannot open the account holder or a stranger here", async () => {
     await expect(loadPerson(ctx({ answers: home() }).c, "m1")).rejects.toThrow("onboarding_unavailable");
     await expect(loadPerson(ctx({ answers: home() }).c, "nobody")).rejects.toThrow("onboarding_unavailable");
