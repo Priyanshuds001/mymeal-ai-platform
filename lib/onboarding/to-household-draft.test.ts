@@ -58,6 +58,19 @@ describe("answers become the planner's input (AC-ONB-07, 13, 17)", () => {
     expect(blocked({ allergies: [], typedConditions: ["lupus", "dust allergy", "no allergies"], dislikes: ["brinjal", "peanuts"] })).toEqual({ tags: [], unknown: [] });
   });
 
+  it("a sentence that starts with no still names the allergy in it (AC-SF-03)", () => {
+    for (const text of ["No peanuts - severe allergy", "No known allergies except peanut", "no peanuts, allergic", "None apart from a peanut allergy"]) {
+      expect(blocked({ allergies: [], dislikes: [text] }), text).toEqual({ tags: ["peanut"], unknown: [] });
+    }
+    expect(blocked({ allergies: [], dislikes: ["No brinjal - allergy"] }).unknown).toEqual(["No brinjal - allergy"]);
+  });
+
+  it("a plain denial blocks nothing (AC-SF-03)", () => {
+    const denials = ["no allergies", "No known allergies", "nil allergy", "None, no food allergies", "No allergies or intolerances",
+      "no history of any allergy", "No allergies that I know of", "no allergies so far", "no drug allergies"];
+    expect(blocked({ allergies: [], typedConditions: denials })).toEqual({ tags: [], unknown: [] });
+  });
+
   it("withdrawn or missing consent leaves the person unplanned (AC-ONB-10)", () => {
     const check = checkInputs(toHouseholdDraft(household([holder({ consentGiven: false })]), TODAY, PLAN_START));
     expect(check.missing).toContain("asha.allergiesDeclared");

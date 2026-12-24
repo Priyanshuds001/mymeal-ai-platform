@@ -23,6 +23,9 @@ const SPEAKS_OF_ALLERGY = /allerg|intoleran|c?oeliac|celiac|anaphyla|gluten[ -]s
 const NOT_FOOD = /\b(dust|pollen|mites?|pets?|cats?|dogs?|animals?|insects?|bees?|latex|nickel|penicillin|sulfa|drugs?|medicines?|seasonal|skin)\b/i;
 const EXTRA: Record<string, string> = { coeliac: "gluten", celiac: "gluten", lactose: "milk" };
 const FILLER = new Set("and or to of a an the my i is am has have also with from severe severely mild allergy allergies allergic intolerance intolerant disease free food foods sensitivity sensitive anaphylaxis".split(" "));
+// a sentence that starts like this may be a denial ("no known allergies") or not ("no peanuts, severe allergy")
+const STARTS_WITH_NO = /^\s*(no|nil|none)\b/i;
+const DENIAL = new Set("no nil none not known any other except but than apart please anything at all history that know so far intolerances".split(" "));
 
 /**
  * An allergy written somewhere else, as a condition or a dislike (AC-SF-03). `unknown` holds a text that speaks of an allergy
@@ -32,7 +35,8 @@ export function allergiesInText(texts: string[]): { allergens: string[]; unknown
   const allergens = new Set<string>();
   const unknown: string[] = [];
   for (const text of texts) {
-    if (!SPEAKS_OF_ALLERGY.test(text) || /^\s*(no|nil|none)\b/i.test(text)) continue;
+    if (!SPEAKS_OF_ALLERGY.test(text)) continue;
+    const negated = STARTS_WITH_NO.test(text);
     let rest = ` ${text.toLowerCase().replace(/[^a-z]+/g, " ")} `;
     let named = false;
     // longest first, so "tree nuts" is read before anything inside it
@@ -42,8 +46,10 @@ export function allergiesInText(texts: string[]): { allergens: string[]; unknown
       named = true;
       rest = rest.split(` ${word} `).join(" ");
     }
-    const left = rest.split(" ").filter((w) => w && !FILLER.has(w));
+    const left = rest.split(" ").filter((w) => w && !FILLER.has(w) && !(negated && DENIAL.has(w)));
     if (NOT_FOOD.test(text) && !named) continue;
+    // only a sentence that names nothing is a denial: any food left in it still counts
+    if (negated && !named && !left.length) continue;
     if (!named || left.length) unknown.push(text);
   }
   return { allergens: [...allergens], unknown };
