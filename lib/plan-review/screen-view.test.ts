@@ -54,6 +54,9 @@ describe("week view (AC-PLN-02, 14)", () => {
     const m = buildWeekView(plan, { now: EARLY, hasConsent: yes }).days.flatMap((d) => d.meals).find((x) => x.key === key)!;
     expect(m.skipped).toBe(true);
     expect(m.canChange).toBe(false);
+    expect(m.canUndoSkip).toBe(true);
+    const late = buildWeekView(plan, { now: LATE, hasConsent: yes }).days.flatMap((d) => d.meals).find((x) => x.key === key)!;
+    expect(late.canUndoSkip).toBe(false);
   });
 
   it("nobody can change meals of a person without consent", async () => {

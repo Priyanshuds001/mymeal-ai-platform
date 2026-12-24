@@ -114,10 +114,10 @@ export function Stepper({ title, note, value, min, max, onChange }: { title: str
   );
 }
 
-export function Button({ label, onPress, tone = "dark" }: { label: string; onPress: () => void; tone?: "dark" | "green" | "white" }) {
+export function Button({ label, onPress, tone = "dark", disabled = false }: { label: string; onPress: () => void; tone?: "dark" | "green" | "white"; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
-      style={{ minHeight: 52, borderRadius: 26, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", backgroundColor: tone === "dark" ? colors.ink : tone === "green" ? colors.limeDark : colors.card, borderWidth: tone === "white" ? 1 : 0, borderColor: colors.borderStrong }}>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      style={{ opacity: disabled ? 0.45 : 1, minHeight: 52, borderRadius: 26, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", backgroundColor: tone === "dark" ? colors.ink : tone === "green" ? colors.limeDark : colors.card, borderWidth: tone === "white" ? 1 : 0, borderColor: colors.borderStrong }}>
       <Text style={{ fontSize: 15, fontWeight: "700", color: tone === "white" ? colors.text : "#fff" }}>{label}</Text>
     </Pressable>
   );

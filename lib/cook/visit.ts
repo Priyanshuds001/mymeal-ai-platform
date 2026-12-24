@@ -4,6 +4,18 @@ export function readyCount(items: string[], ticked: string[]) {
   return { done, total: items.length, left: items.length - done };
 }
 
+/** The tick for "I will follow this". It names the allergies, so a list that changes has to be accepted again. */
+export const allergyTick = (avoid: string[]) => `allergy:${[...avoid].sort().join("|")}`;
+
+/** What is still to do before cooking may start, in words for the cook; empty when Start is open (AC-COOK-22). */
+export function missingToStart(avoid: string[], checklist: string[], ticked: string[]): string[] {
+  const { done, total, left } = readyCount(checklist, ticked);
+  return [
+    ...(avoid.length && !ticked.includes(allergyTick(avoid)) ? ["accept the allergy note"] : []),
+    ...(left ? [`finish the hygiene checklist (${done} of ${total} done)`] : []),
+  ];
+}
+
 const TO_SERVE: [string, string][] = [["served", "that the meal was served"], ["portions", "the portions"], ["kitchen", "the clean kitchen"]];
 
 export const missingToServe = (ticked: string[]) => TO_SERVE.filter(([key]) => !ticked.includes(key)).map(([, what]) => what);

@@ -18,7 +18,7 @@ export function Messages({ notice, error }: { notice?: string; error?: string })
   );
 }
 
-function Meal({ m, skipAction }: { m: MealCard; skipAction: Action }) {
+function Meal({ m, skipAction, unskipAction }: { m: MealCard; skipAction: Action; unskipAction: Action }) {
   return (
     <li className="rounded-xl border border-neutral-300 bg-white p-4">
       <div className="flex items-start justify-between gap-3">
@@ -34,7 +34,7 @@ function Meal({ m, skipAction }: { m: MealCard; skipAction: Action }) {
       </p>
       {m.changedAfterConfirm ? <p className="mt-1 text-sm text-neutral-700">Changed after you confirmed.</p> : null}
       {m.lockedReason && !m.skipped ? <p className="mt-2 text-sm text-neutral-700">{m.lockedReason}</p> : null}
-      {m.canSkip || m.canSwap ? (
+      {m.canSkip || m.canSwap || m.canUndoSkip ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {m.canSwap ? <Link href={`/plan/meal/${encodeURIComponent(m.key)}`} className={linkButtonClass} aria-label={`Change ${m.name}`}>Change</Link> : null}
           {m.canSkip ? (
@@ -43,17 +43,24 @@ function Meal({ m, skipAction }: { m: MealCard; skipAction: Action }) {
               <button type="submit" className={linkButtonClass} aria-label={`Skip ${m.name}`}>Skip</button>
             </form>
           ) : null}
+          {m.canUndoSkip ? (
+            <form action={unskipAction}>
+              <input type="hidden" name="key" value={m.key} />
+              <button type="submit" className={linkButtonClass} aria-label={`Undo skipping ${m.name}`}>Undo skip</button>
+            </form>
+          ) : null}
         </div>
       ) : null}
     </li>
   );
 }
 
-export function WeekScreen({ view, title, confirmAction, skipAction, notice, error }: {
+export function WeekScreen({ view, title, confirmAction, skipAction, unskipAction, notice, error }: {
   view: WeekView;
   title: string;
   confirmAction: Bare;
   skipAction: Action;
+  unskipAction: Action;
   notice?: string;
   error?: string;
 }) {
@@ -81,7 +88,7 @@ export function WeekScreen({ view, title, confirmAction, skipAction, notice, err
       {view.days.map((d) => (
         <section key={d.day} className="mt-6" aria-labelledby={`day-${d.day}`}>
           <h2 id={`day-${d.day}`} className="text-lg font-semibold text-neutral-900">{label(d.date)}</h2>
-          <ul className="mt-2 space-y-3">{d.meals.map((m) => <Meal key={m.key} m={m} skipAction={skipAction} />)}</ul>
+          <ul className="mt-2 space-y-3">{d.meals.map((m) => <Meal key={m.key} m={m} skipAction={skipAction} unskipAction={unskipAction} />)}</ul>
         </section>
       ))}
     </main>

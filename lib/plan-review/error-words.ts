@@ -5,6 +5,10 @@
 const WORDS: Record<string, string> = {
   after_cutoff: "It is too late to change this meal. Changes close at 6 pm the evening before.",
   already_skipped: "This meal is already skipped.",
+  not_skipped: "This meal is not one you skipped, so there is nothing to undo.",
+  service_paused: "Service is paused on that day, so this meal stays off.",
+  needs_check: "This meal needs a new safety check first, so it stays skipped. Please contact support.",
+  breaks_fast: "Someone is fasting that day and this dish does not fit the fast, so it stays skipped.",
   plan_closed: "This plan was closed by our team.",
   waiting_for_review: "Our team is still checking this plan, so meals cannot be swapped yet.",
   plan_started: "This plan has started. Please contact support to change it.",

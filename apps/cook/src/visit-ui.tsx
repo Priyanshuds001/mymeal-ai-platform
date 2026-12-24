@@ -79,6 +79,16 @@ export function Tick({ on, label, note, warning, right, strike, onPress }: { on:
   );
 }
 
+/** "I will follow this", under an allergy note. It stays accepted for that visit. */
+export function AcceptAllergy({ on, onPress }: { on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: on }} disabled={on} onPress={onPress}
+      style={{ marginTop: 10, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: on ? "#F5C2BE" : "#C4281F" }}>
+      <Text style={{ fontSize: 13, fontWeight: "800", color: on ? "#8E1C14" : "#fff" }}>{on ? "✓ You will follow this" : "I will follow this"}</Text>
+    </Pressable>
+  );
+}
+
 export function Warning({ tone, bold, text }: { tone: "red" | "amber" | "green"; bold: string; text: string }) {
   const [bg, border, fg] = { red: ["#FDECEA", "#F5C2BE", "#8E1C14"], amber: ["#FFF1CF", "#F3D58A", "#6B4700"], green: [colors.limeTint, "#CFE6B0", "#2F5C07"] }[tone];
   return (

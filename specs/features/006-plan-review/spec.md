@@ -46,7 +46,7 @@ and need your keys. Spec 005 left its storage ports for this spec, so part 2 als
 
 ### Skip and pause (FR-CUS-05)
 - AC-PLN-14 The cut-off for skipping, pausing or swapping a meal is 6 pm the evening before its date (India time). After it the controls are disabled and the screen says why. (The SRS leaves the time open; same default as the fasting cut-off in 004.)
-- AC-PLN-15 Skipping a meal before the cut-off marks it `skipped` with a reason, tells the cook, and removes it from that day's planned totals. A skipped meal is not charged (spec 010 reads this).
+- AC-PLN-15 Skipping a meal before the cut-off marks it `skipped` with a reason, tells the cook, and removes it from that day's planned totals. A skipped meal is not charged (spec 010 reads this). Until the same cut-off the customer can undo the skip, unless service is paused that day, health data or a fast changed, or a dietitian checked the plan without the meal.
 - AC-PLN-16 Pausing service takes a start and end date (end not before start, start not in the past, at most 30 days). Every meal in the range before the cut-off is skipped with reason "paused"; the assigned cook is told once, not once per meal.
 - AC-PLN-17 A pause can be shortened or cancelled before its end; meals already past the cut-off stay skipped. Meals inside the range that are still before the cut-off return to `scheduled` only if the plan is still valid for the person (no consent withdrawn, no allergy change since).
 - AC-PLN-18 Two pauses cannot overlap. A pause outside the current plan's dates is saved and applied when that plan exists.

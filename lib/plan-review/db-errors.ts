@@ -6,6 +6,10 @@
 export type DbErrorCode =
   | "after_cutoff"
   | "already_skipped"
+  | "not_skipped"
+  | "service_paused"
+  | "needs_check"
+  | "breaks_fast"
   | "plan_closed"
   | "waiting_for_review"
   | "plan_started"
@@ -29,6 +33,10 @@ const TABLE: [RegExp, DbErrorCode][] = [
   [/has not given consent|nobody is assigned/, "no_consent"],
   [/after the cut-off|cannot be changed now|already under way/, "after_cutoff"],
   [/already skipped/, "already_skipped"],
+  [/^this meal was not skipped by you/, "not_skipped"],
+  [/^service is paused on that day/, "service_paused"],
+  [/^this meal needs a new safety check/, "needs_check"],
+  [/^this dish does not fit a fast/, "breaks_fast"],
   [/plan is closed/, "plan_closed"],
   [/waiting for a review|changed after it was opened for review/, "waiting_for_review"],
   [/plan has started/, "plan_started"],

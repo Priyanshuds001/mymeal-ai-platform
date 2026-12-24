@@ -5,7 +5,7 @@ import { WeekScreen } from "@/components/plan/week-screen";
 import { liveContext } from "@/lib/plan-review/live-context";
 import { NoPlan } from "@/components/plan/no-plan";
 import { buildWeekView, todaysMeals } from "@/lib/plan-review/screen-view";
-import { confirmWeek, skipMeal } from "../actions";
+import { confirmWeek, skipMeal, unskipMeal } from "../actions";
 
 type Search = Promise<{ notice?: string; error?: string }>;
 
@@ -33,6 +33,7 @@ async function Today({ searchParams }: { searchParams: Search }) {
       title="Today's meals"
       confirmAction={confirmWeek}
       skipAction={skipMeal}
+      unskipAction={unskipMeal}
       notice={notice}
       error={error}
     />

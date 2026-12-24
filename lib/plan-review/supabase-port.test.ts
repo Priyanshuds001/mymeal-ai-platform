@@ -65,6 +65,7 @@ describe("one database call per action (AC-PLN-36)", () => {
   const cases: [string, (s: ReturnType<typeof store>) => Promise<unknown>, string, unknown][] = [
     ["confirm", (s) => s.confirm("p1"), "confirm_plan", { p_plan: "p1" }],
     ["skip", (s) => s.skipMeal("m1"), "skip_meal", { p_meal: "m1" }],
+    ["undo a skip", (s) => s.unskipMeal("m1"), "unskip_meal", { p_meal: "m1" }],
     ["pause", (s) => s.pause("h1", "2026-12-25", "2026-12-27"), "pause_service", { p_household: "h1", p_start: "2026-12-25", p_end: "2026-12-27" }],
     ["end pause", (s) => s.endPause("pa1", "2026-12-26"), "end_pause", { p_pause: "pa1", p_new_end: "2026-12-26" }],
     ["cancel pause", (s) => s.endPause("pa1", null), "end_pause", { p_pause: "pa1", p_new_end: null }],

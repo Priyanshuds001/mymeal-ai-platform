@@ -12,7 +12,7 @@ const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", s
  * One meal on the Week and Today screens, drawn like the design's meal rows: slot in small type, the dish in bold, a round "Swap" button
  * on the right. The buttons only appear when the rules allow the change (the same `canChange` and `canSkip` as the web app).
  */
-export function MealRow({ m, busy, onSkip, onChange, figures, fastNote }: { m: MealCard; busy: boolean; onSkip: (key: string) => void; onChange: (key: string) => void; figures?: string; fastNote?: string }) {
+export function MealRow({ m, busy, onSkip, onUndoSkip, onChange, figures, fastNote }: { m: MealCard; busy: boolean; onSkip: (key: string) => void; onUndoSkip: (key: string) => void; onChange: (key: string) => void; figures?: string; fastNote?: string }) {
   const note = m.skipped ? (m.skippedBecause === "paused" ? "Paused" : "Skipped") : m.lockedReason;
   return (
     <View style={card}>
@@ -33,6 +33,7 @@ export function MealRow({ m, busy, onSkip, onChange, figures, fastNote }: { m: M
               <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted }}>Skip</Text>
             </Pressable>
           ) : null}
+          {m.canUndoSkip ? <Chip label="Undo" accessibilityLabel={`Undo skipping ${m.name}`} disabled={busy} onPress={() => onUndoSkip(m.key)} /> : null}
         </View>
       </View>
       {m.fasting && !m.skipped ? <Text style={{ fontSize: 12, fontWeight: "600", color: "#92400E", marginTop: 6 }}>{fastNote ?? "Fasting day"}</Text> : null}

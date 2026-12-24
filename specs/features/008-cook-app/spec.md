@@ -70,7 +70,7 @@ Built in three parts, rules and database first, screens after your keys exist (t
 - AC-COOK-19 The visit screen shows the household, the address and access notes (after accept only), the allergy avoid list, special-prep notes, the meals for the visit, the ingredient list and the recipe with quantities and portions per person. It shows no medical condition (AC-COOK-02).
 - AC-COOK-20 On a fasting day it shows which person fasts and their upvas rules (rock salt, no grains, onion or garlic, separate utensils) from 001, and the ingredient list includes the upvas items (FR-COOK-21).
 - AC-COOK-21 A recipe changed after the cook accepted shows "changed" on the visit. Re-accepting inside 24 hours of the slot is P2 (FR-COOK-09) and is not built here.
-- AC-COOK-22 Start preparing records the start time in `meal_status_events` (append-only, 002). It cannot be started twice, or after Time over.
+- AC-COOK-22 Start preparing records the start time in `meal_status_events` (append-only, 002). It cannot be started twice, or after Time over. The button is locked until the cook has accepted the home's allergy note, if there is one, and ticked the whole hygiene checklist. The ticks are kept on the phone only.
 
 ### C. The four-step log (FR-COOK-23 to 28)
 - AC-COOK-23 Starting a meal opens a four-step log: Leftovers, New dishes, Stock, Notes, with a progress bar and a review page. The log is saved on the phone after every change, and again when the cook goes back or the app is closed.

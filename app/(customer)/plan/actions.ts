@@ -43,6 +43,15 @@ export async function skipMeal(form: FormData): Promise<void> {
   back("/plan", "notice", withCookTold("Meal skipped.", cook.data === true));
 }
 
+export async function unskipMeal(form: FormData): Promise<void> {
+  const ctx = await liveContext();
+  if (!ctx.planId) back("/plan", "error", NO_PLAN);
+  const r = await ctx.actions.unskip(ctx.planId!, text(form, "key"));
+  if (!r.ok) back("/plan", "error", words(r.error));
+  const cook = await (await userClient()).rpc("has_cook", { p_household: ctx.householdId });
+  back("/plan", "notice", withCookTold("Your meal is back on.", cook.data === true));
+}
+
 export async function chooseSwap(form: FormData): Promise<void> {
   const ctx = await liveContext();
   const key = text(form, "key");

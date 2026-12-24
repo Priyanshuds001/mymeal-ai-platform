@@ -17,7 +17,7 @@ export default function Hygiene() {
   if (!meal) return <Redirect href="/today" />;
   const checks = readyCount(CHECKS.map((c) => c.key), visit.checks);
   return (
-    <Page footer={<Button label="Confirm and continue" onPress={() => router.back()} />}>
+    <Page footer={<Button label={checks.left ? `${checks.left} still to tick` : "Confirm and continue"} disabled={checks.left > 0} onPress={() => router.back()} />}>
       <Header title="Hygiene checklist" />
       <Dark>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

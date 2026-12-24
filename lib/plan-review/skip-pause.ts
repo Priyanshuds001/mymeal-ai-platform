@@ -19,6 +19,23 @@ export function skipMeal(plan: ReviewPlan, key: string, now: Date, reason: "skip
   return { ok: true, plan: { ...plan, meals: plan.meals.map((m) => (mealKey(m) === key ? { ...m, skip: { reason } } : m)) }, notifyCook: true };
 }
 
+export type UnskipResult = { ok: true; plan: ReviewPlan; notifyCook: boolean } | { ok: false; error: "no_such_meal" | "after_cutoff" | "not_skipped" | "plan_closed" | "needs_check" };
+
+/**
+ * AC-PLN-15: puts back a meal the customer skipped, until its cut-off. A paused meal comes back with its pause, not here. The database
+ * also refuses one that breaks a fast, falls in a pause, or was left out of a dietitian's check (migration 0098).
+ */
+export function unskipMeal(plan: ReviewPlan, key: string, now: Date, hasConsent: (personId: string) => boolean): UnskipResult {
+  if (plan.status === "rejected" || plan.status === "completed") return { ok: false, error: "plan_closed" };
+  const meal = findMeal(plan, key);
+  if (!meal) return { ok: false, error: "no_such_meal" };
+  if (meal.skip?.reason !== "skipped") return { ok: false, error: "not_skipped" };
+  if (!isBeforeCutoff(mealDate(plan.startDate, meal.day), now)) return { ok: false, error: "after_cutoff" };
+  if (mealIsStale(plan, meal, hasConsent)) return { ok: false, error: "needs_check" };
+  const { skip: _skip, ...rest } = meal;
+  return { ok: true, plan: { ...plan, meals: plan.meals.map((m) => (mealKey(m) === key ? rest : m)) }, notifyCook: true };
+}
+
 export type PauseCheck = { ok: true } | { ok: false; error: "bad_date" | "end_before_start" | "start_in_past" | "too_long" | "overlaps" };
 
 export function validatePause(input: { start: string; end: string; today: string; existing: Pause[] }): PauseCheck {

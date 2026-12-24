@@ -3,6 +3,7 @@ import { canConfirm, customerStatus } from "./confirm";
 import { fastCovers } from "../domain/safety";
 import { cutoffInstant, indiaToday, isBeforeCutoff, mealDate } from "./cutoff";
 import { mealKey } from "./plan";
+import { unskipMeal } from "./skip-pause";
 import { isHeld } from "./recheck";
 import type { PlanMeal, ReviewPlan } from "./types";
 
@@ -31,6 +32,8 @@ export interface MealCard {
   canChange: boolean;
   canSwap: boolean;
   canSkip: boolean;
+  /** The customer skipped it and may still put it back. */
+  canUndoSkip: boolean;
   /** Why the controls are off, in words for the customer; null when they are on. */
   lockedReason: string | null;
 }
@@ -90,6 +93,7 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
     canChange,
     canSwap,
     canSkip,
+    canUndoSkip: !!m.skip && unskipMeal(plan, mealKey(m), ctx.now, ctx.hasConsent).ok,
     lockedReason,
   };
 }

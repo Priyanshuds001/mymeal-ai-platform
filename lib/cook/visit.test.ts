@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingToServe, readyCount, amount, clock, nextVisit, portions, visitState, homeColor, homeTag } from "./visit";
+import { allergyTick, missingToServe, missingToStart, readyCount, amount, clock, nextVisit, portions, visitState, homeColor, homeTag } from "./visit";
 
 describe("AC-COOK-19 what is still to confirm is counted", () => {
   it("counts only the ticks that belong to the list", () => {
@@ -49,6 +49,22 @@ describe("a visit's state", () => {
   it("says served or skipped whatever the time", () => {
     expect(visitState(visit("confirmed_eaten"), "2026-12-23", at("2026-12-23T08:00:00"))).toBe("served");
     expect(visitState(visit("skipped"), "2026-12-23", at("2026-12-23T08:00:00"))).toBe("skipped");
+  });
+});
+
+describe("before cooking may start (AC-COOK-22)", () => {
+  const list = ["hands", "apron"];
+  it("needs the allergy note accepted and every hygiene tick", () => {
+    expect(missingToStart(["peanut"], list, [])).toEqual(["accept the allergy note", "finish the hygiene checklist (0 of 2 done)"]);
+    expect(missingToStart(["peanut"], list, ["hands", "apron"])).toEqual(["accept the allergy note"]);
+    expect(missingToStart(["peanut"], list, ["hands", allergyTick(["peanut"])])).toEqual(["finish the hygiene checklist (1 of 2 done)"]);
+    expect(missingToStart(["peanut"], list, ["hands", "apron", allergyTick(["peanut"])])).toEqual([]);
+  });
+  it("asks for no allergy note at a home without one", () => expect(missingToStart([], list, list)).toEqual([]));
+  it("asks again when the allergies change, but not when only their order does", () => {
+    const ticked = [...list, allergyTick(["peanut", "milk"])];
+    expect(missingToStart(["milk", "peanut"], list, ticked)).toEqual([]);
+    expect(missingToStart(["milk", "peanut", "kiwi allergy"], list, ticked)).toEqual(["accept the allergy note"]);
   });
 });
 

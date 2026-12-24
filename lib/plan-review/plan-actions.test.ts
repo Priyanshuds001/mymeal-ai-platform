@@ -16,6 +16,7 @@ function setup(plan: ReviewPlan, opts: { over?: Partial<ActionStore>; offer?: Ac
     pauses: async () => [],
     confirm: rec("confirm", ok),
     skipMeal: rec("skipMeal", ok),
+    unskipMeal: rec("unskipMeal", ok),
     pause: rec("pause", ok),
     endPause: rec("endPause", ok),
     chooseSwap: rec("chooseSwap", ok),
@@ -54,6 +55,21 @@ describe("confirm (AC-PLN-20, 22)", () => {
   it("no such plan", async () => {
     const { actions } = setup(await ready());
     expect(await actions.confirm("nope")).toEqual({ ok: false, error: "no_such_plan" });
+  });
+});
+
+describe("undo a skip (AC-PLN-15)", () => {
+  it("asks the database once for a skipped meal, and not at all when the rules refuse", async () => {
+    const plan = await ready();
+    const key = mealKey(plan.meals[0]);
+    const skipped = { ...plan, meals: plan.meals.map((m, i) => (i ? m : { ...m, skip: { reason: "skipped" as const } })) };
+    const { actions, calls, mealIds } = setup(skipped);
+    expect(await actions.unskip(plan.id, key)).toEqual({ ok: true });
+    expect(calls).toEqual([{ fn: "unskipMeal", args: [mealIds[key]] }]);
+    expect(await actions.unskip(plan.id, mealKey(plan.meals[1]))).toEqual({ ok: false, error: "not_skipped" });
+    expect(await setup(skipped, { now: LATE }).actions.unskip(plan.id, key)).toEqual({ ok: false, error: "after_cutoff" });
+    expect(await actions.unskip("nope", key)).toEqual({ ok: false, error: "no_such_plan" });
+    expect(calls).toHaveLength(1);
   });
 });
 

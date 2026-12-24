@@ -5,7 +5,7 @@ import { indiaToday } from "./cutoff";
 import type { DbErrorCode } from "./db-errors";
 import type { LoadedPlan } from "./from-rows";
 import { findMeal } from "./plan";
-import { skipMeal, validatePause } from "./skip-pause";
+import { skipMeal, unskipMeal, validatePause } from "./skip-pause";
 import type { SupabasePlanStore } from "./supabase-port";
 import { changePortion, swapOptions, type PortionSize, type SwapError, type SwapOption } from "./swap";
 import type { Review } from "./types";
@@ -13,7 +13,7 @@ import type { Review } from "./types";
 /** What the actions need from storage: the Supabase store, or a fake in tests. */
 export type ActionStore = Pick<
   SupabasePlanStore,
-  "load" | "pauses" | "confirm" | "skipMeal" | "pause" | "endPause" | "chooseSwap" | "setPortion" | "recordReview" | "offerSwaps"
+  "load" | "pauses" | "confirm" | "skipMeal" | "unskipMeal" | "pause" | "endPause" | "chooseSwap" | "setPortion" | "recordReview" | "offerSwaps"
 >;
 
 export interface PlanActionDeps {
@@ -62,6 +62,16 @@ export function createPlanActions(deps: PlanActionDeps) {
       const id = rowOf(l, key);
       if (!id) return { ok: false, error: "no_such_meal" };
       return store.skipMeal(id);
+    },
+
+    async unskip(planId: string, key: string): Promise<Done> {
+      const l = await loaded(planId);
+      if (!l) return { ok: false, error: "no_such_plan" };
+      const r = unskipMeal(l.plan, key, now(), l.hasConsent);
+      if (!r.ok) return r;
+      const id = rowOf(l, key);
+      if (!id) return { ok: false, error: "no_such_meal" };
+      return store.unskipMeal(id);
     },
 
     async pause(planId: string, range: { start: string; end: string }): Promise<Done> {

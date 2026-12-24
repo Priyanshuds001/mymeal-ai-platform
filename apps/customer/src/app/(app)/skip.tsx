@@ -18,8 +18,8 @@ const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", s
 const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" });
 
 /**
- * The design's "Skip meals" board: a day strip, that day's meals each with a switch, then Save changes. A saved skip cannot be
- * turned back on (there is no action for it), so a skipped meal's switch is on and locked, and the note says so.
+ * The design's "Skip meals" board: a day strip, that day's meals each with a switch, then Save changes. Turning a
+ * skipped meal's switch off puts the meal back, until its cut-off.
  */
 function Skip() {
   // `?plan=<id>` skips from one named plan (the one on the Weekly plan screen); with none it is the running week.
@@ -28,11 +28,12 @@ function Skip() {
   const { message, busy, run } = useRunner(reload);
   const router = useRouter();
   const [picked, setPicked] = useState<number | null>(null);
-  const [marked, setMarked] = useState<string[]>([]);
+  // the meals whose switch differs from what is saved
+  const [changed, setChanged] = useState<string[]>([]);
 
   const days = data?.view?.days ?? [];
   const today = indiaToday(new Date());
-  const firstOpen = days.findIndex((d) => d.date >= today && d.meals.some((m) => m.canSkip));
+  const firstOpen = days.findIndex((d) => d.date >= today && d.meals.some((m) => m.canSkip || m.canUndoSkip));
   // the day still open for skipping, else today
   const index = picked ?? Math.max(0, firstOpen >= 0 ? firstOpen : days.findIndex((d) => d.date === today));
   const day = days[Math.min(index, Math.max(0, days.length - 1))];
@@ -40,22 +41,26 @@ function Skip() {
   const save = () =>
     run(async () => {
       if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
-      let done = 0;
-      for (const key of marked) {
-        const r = await data.ctx.actions.skip(data.ctx.planId, key);
+      const wasSkipped = new Set(days.flatMap((d) => d.meals).filter((m) => m.skipped).map((m) => m.key));
+      let skipped = 0;
+      let back = 0;
+      const said = () => [skipped ? `${skipped} ${skipped === 1 ? "meal" : "meals"} skipped.` : "", back ? `${back} ${back === 1 ? "meal" : "meals"} back on.` : ""].filter(Boolean).join(" ");
+      for (const key of changed) {
+        const r = wasSkipped.has(key) ? await data.ctx.actions.unskip(data.ctx.planId, key) : await data.ctx.actions.skip(data.ctx.planId, key);
         if (!r.ok) {
-          setMarked(marked.slice(done));
-          return { kind: "error", text: done ? `${done} skipped. ${planWords(r.error)}` : planWords(r.error) };
+          setChanged(changed.slice(skipped + back));
+          return { kind: "error", text: `${said()} ${planWords(r.error)}`.trim() };
         }
-        done++;
+        if (wasSkipped.has(key)) back++;
+        else skipped++;
       }
-      setMarked([]);
-      return { kind: "notice", text: withCookTold(`${done} ${done === 1 ? "meal" : "meals"} skipped.`, await hasCook(data.ctx.householdId)) };
+      setChanged([]);
+      return { kind: "notice", text: withCookTold(said(), await hasCook(data.ctx.householdId)) };
     });
 
   return (
     <Screen title="Skip meals" header="bar" back={{ href: "/profile", label: "Profile" }}
-      footer={day ? <Button label={busy ? "Saving…" : "Save changes"} disabled={busy || marked.length === 0} onPress={() => void save()} /> : undefined}>
+      footer={day ? <Button label={busy ? "Saving…" : "Save changes"} disabled={busy || changed.length === 0} onPress={() => void save()} /> : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {message ? <Notice kind={message.kind} text={message.text} /> : null}
@@ -77,7 +82,7 @@ function Skip() {
           <View style={[card, { marginTop: 14 }]}>
             <Text accessibilityRole="header" style={ui.caps}>{dayLabel(day.date).replace(",", "")}</Text>
             {day.meals.map((m, i) => {
-              const on = m.skipped || marked.includes(m.key);
+              const on = m.skipped !== changed.includes(m.key);
               return (
                 <View key={m.key} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
                   <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
@@ -89,15 +94,15 @@ function Skip() {
                     {!m.canSkip && !m.skipped && m.lockedReason ? <Text style={{ fontSize: 11, color: colors.muted }}>{m.lockedReason}</Text> : null}
                   </View>
                   <View style={{ alignItems: "center" }}>
-                    <Switch accessibilityLabel={`Skip ${m.name}`} value={on} disabled={busy || !m.canSkip} trackColor={{ false: colors.borderStrong, true: colors.limeDark }} thumbColor="#fff"
-                      onValueChange={(v) => setMarked((list) => (v ? [...list, m.key] : list.filter((k) => k !== m.key)))} />
-                    <Text style={{ fontSize: 11, color: colors.muted }}>{m.skippedBecause === "paused" ? "Paused" : m.skipped ? "Skipped" : "Skip"}</Text>
+                    <Switch accessibilityLabel={`Skip ${m.name}`} value={on} disabled={busy || !(m.canSkip || m.canUndoSkip)} trackColor={{ false: colors.borderStrong, true: colors.limeDark }} thumbColor="#fff"
+                      onValueChange={(v) => setChanged((list) => (v !== m.skipped ? [...list.filter((k) => k !== m.key), m.key] : list.filter((k) => k !== m.key)))} />
+                    <Text style={{ fontSize: 11, color: colors.muted }}>{m.skippedBecause === "paused" ? "Paused" : m.skipped && on ? "Skipped" : "Skip"}</Text>
                   </View>
                 </View>
               );
             })}
           </View>
-          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>Skipped meals are not cooked and not counted. Changes close 6 pm the day before. A saved skip cannot be turned back on here.</Text>
+          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>Skipped meals are not cooked and not counted. Changes close 6 pm the day before. Until then, turn the switch off to put a meal back.</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Pause service for several days" onPress={() => router.push("/pause")}
             style={{ marginTop: 14, minHeight: 48, borderRadius: 24, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
             <Icon name="pause" size={16} />

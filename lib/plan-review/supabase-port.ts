@@ -130,6 +130,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
 
     confirm: (planId: string) => call("confirm_plan", { p_plan: planId }),
     skipMeal: (mealId: string) => call("skip_meal", { p_meal: mealId }),
+    unskipMeal: (mealId: string) => call("unskip_meal", { p_meal: mealId }),
     pause: (householdId: string, start: string, end: string) => call("pause_service", { p_household: householdId, p_start: start, p_end: end }),
     endPause: (pauseId: string, newEnd: string | null) => call("end_pause", { p_pause: pauseId, p_new_end: newEnd }),
     chooseSwap: (offerId: string) => call("choose_swap", { p_offer: offerId }),
