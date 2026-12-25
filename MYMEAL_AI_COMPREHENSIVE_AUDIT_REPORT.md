@@ -62,7 +62,7 @@ Weak points: some rules exist twice (allergy words in TypeScript and SQL), and s
 | MYAI-017 | P2 | After a cook's session ends, saved work never uploads and the reason is wrong | Fixed |
 | MYAI-019 | P2 | A cook can be assigned to a home with no address | Fixed |
 | MYAI-024 | P2 | Screen readers cannot tell which option is chosen (phone apps: proven in the browser build only) | Fixed |
-| MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Open |
+| MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Fixed |
 | MYAI-029 | P3 | An approved cook is not told | Fixed |
 | MYAI-032 | P3 | Rejected cook's timeline says documents wait for the application | Fixed |
 | MYAI-033 | P3 | A missing profile photo causes a failed request on every visit | Fixed |
@@ -81,7 +81,7 @@ Weak points: some rules exist twice (allergy words in TypeScript and SQL), and s
 | MYAI-018 | P2 | Nobody can see that cooking has started | Fixed |
 | MYAI-019 | P2 | A cook can be assigned to a home with no address | Fixed |
 | MYAI-024 | P2 | Screen readers cannot tell which option is chosen (phone apps: proven in the browser build only) | Fixed |
-| MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Open |
+| MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Fixed |
 | MYAI-030 | P3 | Three identical "will be cooking for you" messages | Fixed |
 | MYAI-031 | P3 | Kitchen list shows raw values twice | Fixed |
 | MYAI-033 | P3 | A missing profile photo causes a failed request on every visit | Fixed |
@@ -97,7 +97,7 @@ Weak points: some rules exist twice (allergy words in TypeScript and SQL), and s
 | MYAI-018 | P2 | Nobody can see that cooking has started | Fixed |
 | MYAI-019 | P2 | A cook can be assigned to a home with no address | Fixed |
 | MYAI-024 | P2 | Screen readers cannot tell which option is chosen (phone apps: proven in the browser build only) | Fixed |
-| MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Open |
+| MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Fixed |
 | MYAI-033 | P3 | A missing profile photo causes a failed request on every visit | Fixed |
 | MYAI-036 | P2 | Rice marked as finished is never saved | Fixed |
 
@@ -141,7 +141,7 @@ Migrations 0001 to 0105 apply cleanly to Postgres 16 and 17; all 67 database tes
 - 34 of 34 access attempts refused with real sign-in tokens: other homes, own role, self-approval, false payments, forged tokens, other cooks' documents.
 - Admin pages need password and authenticator code. Unsigned payment messages are refused.
 - Security headers are present; the content policy limits framing, base address and objects but not scripts.
-- No key or password was found in the code by the reviewers. Dependencies: web 0 advisories; phone apps see MYAI-026.
+- No key or password was found in the code by the reviewers. Dependencies: web 0 advisories; phone apps 0 after MYAI-026.
 - Access issues still open: MYAI-011 and 020. Fixed: MYAI-002, 009 and 021.
 
 ## 11. AI and meal planning
@@ -580,7 +580,7 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 - **Recommended:** npm offers no compatible update: react-native-svg 15 needs css-select 5 and the fix is in 7.
 - **Tests:** npm audit
 - **Source:** Direct test
-- **Status:** Open. No compatible update exists; the project code does not use the affected SvgCss part
+- **Status:** Fixed. Patched css-select 7 and minimatch 11 are forced with npm overrides in both apps; npm audit now reports 0. Not run on a real phone
 
 ### MYAI-027 (P2) There is no screen to create a dietitian account
 
