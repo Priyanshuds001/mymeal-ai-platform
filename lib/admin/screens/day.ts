@@ -3,7 +3,7 @@ import type { SessionUser } from "../../auth/types";
 import type { Board, BoardVisit, VisitStatus } from "../board";
 import { queue, type Complaint, type QueueRow } from "../complaints";
 import { awaitingReply, bookingOn, isLiveOn } from "../overlap";
-import { heldForCheck, MEAL_ORDER, nothingPlanned, VISIT_WINDOWS, type AdminData } from "./data";
+import { beingCooked, heldForCheck, MEAL_ORDER, nothingPlanned, VISIT_WINDOWS, type AdminData } from "./data";
 
 /** The pages of parts A, B and C and the permission each needs (spec 017, AC-ADS-10). The database checks the same ones again. */
 const PAGES = [
@@ -49,6 +49,7 @@ export function todayVisits(data: AdminData, date: string): BoardVisit[] {
         logged: !!log,
         ...(a && !log && awaitingReply(a) ? { awaitingReply: true } : {}),
         ...(!log && nothingPlanned(data, home.id, meal, date) ? { notPlanned: true } : {}),
+        ...(!log && beingCooked(data, home.id, meal, date) ? { cooking: true } : {}),
         ...(!log && heldForCheck(data, home.id, meal, date) ? { held: true } : {}),
       });
     }
@@ -63,6 +64,7 @@ export function visitLabel(status: VisitStatus, start: string, nowMinutes: numbe
   if (status === "no_show") return "No show";
   if (status === "awaiting_reply") return "Waiting for reply";
   if (status === "not_planned") return "Nothing planned";
+  if (status === "cooking") return "Being cooked";
   if (status === "held") return "On hold for a safety check";
   if (status === "late") return `Late ${nowMinutes - minutes(start)} min`;
   return nowMinutes >= minutes(start) ? "Due now" : "Upcoming";

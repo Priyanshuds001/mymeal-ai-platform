@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 /** The design's own pieces, with the values the boards use. */
-export const C = { ink: "#12142A", dark: "#0E1020", muted: "#5E637A", line: "#E4E6EE", rule: "#ECEEF3", border: "#CFD3E0", green: "#4C8A0E", lime: "#5FA21A", onDark: "#A9AEC4" };
+export const C = { ink: "#12142A", dark: "#0E1020", muted: "#5E637A", line: "#E4E6EE", rule: "#ECEEF3", border: "#CFD3E0", green: "#437B0C", lime: "#5FA21A", onDark: "#A9AEC4" };
 
 const pill: CSSProperties = { height: 40, borderRadius: 20, fontWeight: 700, fontSize: 13, padding: "0 18px", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", justifyContent: "center" };
 export const button = {

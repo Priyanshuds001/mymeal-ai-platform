@@ -37,9 +37,9 @@ export default function Ingredients() {
   return (
     <Page footer={<><Message text={note} /><Button label={busy ? "Saving…" : "Confirm list"} onPress={() => void confirm()} /></>}>
       <Header title="Ingredients" right={<Round icon="plan" label="Recipe" onPress={() => router.push("/recipe")} />} />
-      <View style={{ flexDirection: "row", backgroundColor: "#E4E6EE", borderRadius: 22, padding: 4 }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: "#E4E6EE", borderRadius: 22, padding: 4 }}>
         {(["Today", "Tomorrow"] as const).map((d) => (
-          <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: day === d }} onPress={() => setDay(d)} style={{ flex: 1, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: day === d ? colors.card : "transparent" }}>
+          <Pressable key={d} accessibilityRole="tab" aria-selected={day === d} accessibilityState={{ selected: day === d }} onPress={() => setDay(d)} style={{ flex: 1, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: day === d ? colors.card : "transparent" }}>
             <Text style={{ fontSize: 13, fontWeight: "700", color: day === d ? colors.text : colors.muted }}>{d}</Text>
           </Pressable>
         ))}

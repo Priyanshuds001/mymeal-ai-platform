@@ -25,7 +25,7 @@ export function AssignmentsScreen({ data, tab }: { data: ReturnType<typeof assig
           <thead><tr><th>Home</th><th>Meal</th><th>Cook</th><th>From</th><th>Until</th><th aria-label="Actions" /></tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={`${r.householdId}-${r.slot}`}>
+              <tr key={`${r.householdId}-${r.slot}-${r.openFrom ?? ""}`}>
                 <td>{r.home}</td>
                 <td>{r.meal}</td>
                 <td>{r.cook ?? <Tag>Empty</Tag>}{r.waiting ? <> <Tag tone="amber">Waiting for reply</Tag></> : null}</td>

@@ -8,7 +8,7 @@ import { Avatar, button, C, card, CardHead, ChipLink, input, Later, note, off, P
 const TABS: [VerifyTab, string][] = [["new", "New"], ["documents", "Documents"], ["background", "Background check"], ["trial", "Trial visit"], ["approved", "Approved"], ["rejected", "Rejected"]];
 const STEP_TONE: Record<string, Tone> = { submitted: "grey", documents_checked: "amber", background_check: "amber", approved: "green", rejected: "red" };
 const CHECK: Record<CheckState, { tone: Tone; word: string; next: CheckState; dot: [string, string] }> = {
-  done: { tone: "green", word: "Done", next: "not_started", dot: ["#4C8A0E", "none"] },
+  done: { tone: "green", word: "Done", next: "not_started", dot: ["#437B0C", "none"] },
   in_progress: { tone: "amber", word: "In progress", next: "done", dot: ["#FFF1D6", "2px solid #F5A623"] },
   not_started: { tone: "grey", word: "Not started", next: "in_progress", dot: ["#ECEEF3", "2px solid #B3B8CB"] },
 };
@@ -91,7 +91,7 @@ export function VerificationScreen({ view, canReopen, setCheck, review, extras }
               ) : null}
             </div>
             {extras}
-            <div style={{ ...note, marginTop: 10 }}>Approve unlocks after every check is done. A cook only appears on the Assign a cook page once approved. If you reject, the reason is sent to the cook.</div>
+            <div style={{ ...note, marginTop: 10 }}>Approve unlocks after every check is done. After approval, choose Create account. The cook appears on the Assign a cook page once their account is made. If you reject, the reason is sent to the cook.</div>
           </div>
         ) : null}
       </div>

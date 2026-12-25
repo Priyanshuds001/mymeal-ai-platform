@@ -135,7 +135,7 @@ function Fasting() {
                   <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{name} fasts</Text>
                   <Text style={{ fontSize: 12, color: colors.muted }}>Turn off if they do not fast</Text>
                 </View>
-                <Pressable accessibilityRole="switch" accessibilityLabel={`${name} fasts`} accessibilityState={{ checked: mode !== "none" }} hitSlop={8} onPress={() => set("fastMode", [mode === "none" ? "weekly" : "none"])}
+                <Pressable accessibilityRole="switch" accessibilityLabel={`${name} fasts`} aria-checked={mode !== "none"} accessibilityState={{ checked: mode !== "none" }} hitSlop={8} onPress={() => set("fastMode", [mode === "none" ? "weekly" : "none"])}
                   style={{ width: 56, height: 32, borderRadius: 16, padding: 3, backgroundColor: mode !== "none" ? colors.limeDark : "#CFD3E0", alignItems: mode !== "none" ? "flex-end" : "flex-start", justifyContent: "center" }}>
                   <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#fff" }} />
                 </Pressable>

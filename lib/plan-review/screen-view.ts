@@ -2,6 +2,7 @@ import type { MealSlot } from "../ai/types";
 import { canConfirm, customerStatus, isOutdated } from "./confirm";
 import { fastCovers } from "../domain/safety";
 import { cutoffInstant, indiaToday, isBeforeCutoff, mealDate } from "./cutoff";
+import { medicalWeekStarted } from "./swap";
 import { mealKey } from "./plan";
 import { unskipMeal } from "./skip-pause";
 import { isHeld } from "./recheck";
@@ -70,7 +71,7 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
   const closed = plan.status === "rejected";
   const before = isBeforeCutoff(date, ctx.now);
   const consentMissing = m.personIds.length === 0 || m.personIds.some((id) => !ctx.hasConsent(id));
-  const running = plan.medicalFlag && (plan.status === "in_progress" || plan.status === "completed");
+  const running = medicalWeekStarted(plan, ctx.now);
 
   let lockedReason: string | null = null;
   if (m.skip) lockedReason = m.skip.reason === "paused" ? "Paused" : "Skipped";

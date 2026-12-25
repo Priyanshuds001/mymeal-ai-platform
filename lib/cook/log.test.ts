@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { emptyLog, groceryItems, halves, leftoversAnswered, nextLevel, review, setLeftover, toggleFor, logPayload, applyChecks, dishProblems } from "./log";
+import { emptyLog, groceryItems, halves, leftoversAnswered, nextLevel, review, setLeftover, toggleFor, logPayload, applyChecks, dishProblems, uncheckedProblems } from "./log";
+
+describe("MYAI-001 a dish the server has not answered for", () => {
+  const made = (name: string) => [{ name, amount: 1, for: ["p1"], typed: true }];
+  it("is held back when its name holds something the home must avoid", () => {
+    expect(uncheckedProblems(made("Peanut chikki"), "Dal", [], ["peanut", "tree_nut"])).toHaveLength(1);
+    expect(uncheckedProblems(made("Kaju katli"), "Dal", [], ["kaju"])).toHaveLength(1);
+    expect(uncheckedProblems(made("Drumstick curry"), "Dal", [], ["drumstick"])).toHaveLength(1);
+  });
+  it("is not held back when nothing in the name is avoided, when it is the planned dish, or once the server has answered", () => {
+    expect(uncheckedProblems(made("Lemon rice"), "Dal", [], ["peanut"])).toEqual([]);
+    expect(uncheckedProblems(made("Peanut chikki"), "Peanut chikki", [], ["peanut"])).toEqual([]);
+    expect(uncheckedProblems(made("Peanut chikki"), "Dal", [{ dish: "Peanut chikki", profileId: "p1", ok: null, reason: null }], ["peanut"])).toEqual([]);
+  });
+});
 
 describe("AC-COOK-24 step 1 needs food left, or Nothing left", () => {
   it("is unanswered at first, answered either way", () => {
@@ -86,5 +100,7 @@ describe("AC-CKR-11 what the server's check means for the dishes chosen", () => 
   it("names what is unsafe only when that person is chosen", () => {
     expect(dishProblems([made("Poha with peanuts", ["b"])], results)).toEqual([]);
     expect(dishProblems([made("Poha with peanuts", ["a"])], results)).toEqual(["Poha with peanuts contains peanut, which Asha avoids."]);
+    // nobody chosen: it could be served to anyone in the home
+    expect(dishProblems([made("Poha with peanuts", [])], results)).toEqual(["Poha with peanuts contains peanut, which Asha avoids."]);
   });
 });

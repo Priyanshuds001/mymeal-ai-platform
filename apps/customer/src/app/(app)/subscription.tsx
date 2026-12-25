@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { Alert, Linking, Platform, Pressable, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { startCheckoutOnServer } from "../../api";
+import { closePaymentPageOnServer, startCheckoutOnServer, startRenewalOnServer, type CheckoutResult } from "../../api";
 import { KINDS, KIND_LABEL, formatRupees, priceFor, type BillingKind } from "@core/billing/plans";
-import { isOpen, statusLabel, trialNoticeDue, trialNoticeText } from "@core/billing/lifecycle";
+import { isOpen, periodEndWords, statusLabel, trialNoticeDue, trialNoticeText } from "@core/billing/lifecycle";
+import { renewalFor } from "@core/billing/renewal";
 import { invoiceRow } from "@core/billing/invoice";
 import { billingCall, loadBilling } from "../../billing-data";
 import { Button, Loading, Notice, Screen } from "../../components";
@@ -30,13 +31,14 @@ function Subscription() {
   const live = !!sub && (isOpen(sub.status) || (sub.status === "cancelled" && !!sub.periodEndsOn && sub.periodEndsOn >= (data?.today ?? "")));
   const hasPaid = !!data && data.invoices.length > 0;
 
-  async function act(fn: string, args: Record<string, unknown>, done: string) {
+  async function act(fn: string, args: Record<string, unknown>, done: string, first?: typeof closePaymentPageOnServer) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setMessage(null);
     try {
-      const r = await billingCall(fn, args);
+      const ready = first ? await first() : { ok: true as const };
+      const r = ready.ok ? await billingCall(fn, args) : ready;
       if (!r.ok) return setMessage({ kind: "error", text: r.text });
       setChanging(false);
       await reload();
@@ -47,14 +49,19 @@ function Subscription() {
     }
   }
 
-  async function payNow() {
-    if (!sub?.kind || inFlight.current) return;
+  async function pay(start: () => Promise<CheckoutResult>) {
+    if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setMessage(null);
     try {
-      const r = await startCheckoutOnServer(sub.kind);
-      if (r.status !== "ok" || !r.url.startsWith("https://")) return setMessage({ kind: "error", text: r.status === "payments_not_ready" ? "Payments are not set up yet. Please try again soon." : "We could not start your payment. Nothing was charged. Please try again." });
+      const r = await start();
+      // the screen was out of date, for example after paying in the browser
+      if (r.status === "not_due" || r.status === "paused" || r.status === "plan_open") {
+        await reload();
+        return setMessage({ kind: "notice", text: "Your plan changed after you opened this screen, so no new payment was started. The screen is up to date now." });
+      }
+      if (r.status !== "ok" || !r.url.startsWith("https://")) return setMessage({ kind: "error", text: r.status === "payments_not_ready" ? "Payments are not set up yet. Please try again soon." : r.status === "payment_received" ? "We already have your payment. Your plan is updated in a few minutes. Please do not pay again." : "We could not start your payment. Nothing was charged. Please try again." });
       if (Platform.OS === "web") window.location.assign(r.url);
       else await Linking.openURL(r.url);
     } finally {
@@ -67,7 +74,7 @@ function Subscription() {
     if (!sub) return;
     const keeps = sub.periodEndsOn && hasPaid ? `You keep your service until ${fmt(sub.periodEndsOn)}. ` : "";
     const text = `${keeps}We do not refund the days already paid for. You can choose a plan again any time.`;
-    const run = () => void act("cancel_subscription", { p_subscription: sub.id }, "Your subscription is cancelled.");
+    const run = () => void act("cancel_subscription", { p_subscription: sub.id }, "Your subscription is cancelled.", closePaymentPageOnServer);
     // Alert buttons do nothing on the web build, so the browser's own confirm is used there
     if (Platform.OS === "web") {
       if (window.confirm(`Cancel your subscription?\n\n${text}`)) run();
@@ -81,12 +88,17 @@ function Subscription() {
 
   const label = sub ? statusLabel(sub.status, sub.trialEndsOn, data?.today ?? "", hasPaid) : "";
   const trialNote = sub?.isTrial && sub.trialEndsOn && data ? trialNoticeDue(data.today, sub.trialEndsOn) : null;
+  const renewal = sub && data ? renewalFor(sub, data.prices, data.graceDays, data.today) : null;
+  // graceUntil is set by a failed try, and on resuming after the last day to pay. It matters only while a payment is due
+  const notice = sub?.status === "paused" ? "Your service is paused. Resume it any time."
+    : renewal && sub?.graceUntil ? `We have not received your payment. Please pay by ${fmt(renewal.payBy)} to keep your service.`
+    : renewal?.late ? `Your paid days have ended. Renew by ${fmt(renewal.payBy)} to keep your meals coming.` : null;
   const price = sub?.kind && data ? priceFor(data.prices, sub.kind) : null;
   const title = !sub ? "" : sub.isTrial ? `${data?.planName} · Free trial` : `${data?.planName} · ${sub.kind ? KIND_LABEL[sub.kind] : ""}`;
   const line = !sub ? "" : sub.isTrial
     ? sub.trialEndsOn ? `Free until ${fmt(sub.trialEndsOn)}` : "Free trial"
     : sub.status === "pending_payment" ? "Waiting for your payment to be confirmed"
-    : `${price === null ? "Price not set" : `${formatRupees(price)} ${sub.kind === "daily" ? "a day" : sub.kind === "weekly" ? "a week" : "a month"}`}${sub.periodEndsOn && sub.status !== "cancelled" ? ` · next payment ${fmt(sub.periodEndsOn)}` : ""}${sub.status === "cancelled" && sub.periodEndsOn ? ` · service until ${fmt(sub.periodEndsOn)}` : ""}`;
+    : `${price === null ? "Price not set" : `${formatRupees(price)} ${sub.kind === "daily" ? "a day" : sub.kind === "weekly" ? "a week" : "a month"}`}${sub.periodEndsOn ? ` · ${periodEndWords(sub.status, !!renewal?.late)} ${fmt(sub.periodEndsOn)}` : ""}`;
 
   return (
     <Screen title="Subscription" header="bar" back={{ href: "/profile", label: "Profile" }}>
@@ -103,7 +115,7 @@ function Subscription() {
       {data && sub ? (
         <>
           {trialNote ? <Notice kind="notice" text={trialNoticeText(trialNote)} /> : null}
-          {sub.status === "paused" || sub.graceUntil ? <Notice kind="notice" text={sub.status === "paused" ? "Your service is paused. Resume it any time." : `Your last payment did not go through. Please pay by ${fmt(sub.graceUntil!)} to keep your service.`} /> : null}
+          {notice ? <Notice kind="notice" text={notice} /> : null}
           <View style={{ backgroundColor: colors.ink, borderRadius: 28, padding: 16, marginTop: 12, gap: 6 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <Text style={{ fontSize: 12, color: "#C9CCDB" }}>Current plan</Text>
@@ -111,7 +123,13 @@ function Subscription() {
             </View>
             <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "800", color: "#fff", letterSpacing: -0.4 }}>{title}</Text>
             <Text style={{ fontSize: 12, color: "#C9CCDB" }}>{line}</Text>
-            {sub.status === "pending_payment" ? <View style={{ marginTop: 10 }}><Button label={busy ? "Please wait…" : "Pay now"} disabled={busy} onPress={() => void payNow()} /></View> : null}
+            {sub.status === "pending_payment" ? <View style={{ marginTop: 10 }}><Button onDark label={busy ? "Please wait…" : "Pay now"} disabled={busy} onPress={() => sub.kind && void pay(() => startCheckoutOnServer(sub.kind!))} /></View> : null}
+            {renewal ? (
+              <View style={{ marginTop: 10 }}>
+                <Text style={{ fontSize: 13, color: "#fff" }}>{renewal.pricePaise === null ? `${KIND_LABEL[renewal.kind]} is not available right now. Choose Change plan to pick another.` : `Renew ${KIND_LABEL[renewal.kind]} for ${formatRupees(renewal.pricePaise)} and your paid days run until ${fmt(renewal.newEnd)}.`}</Text>
+                {renewal.pricePaise === null ? null : <Button onDark label={busy ? "Please wait…" : "Renew"} disabled={busy} onPress={() => void pay(startRenewalOnServer)} />}
+              </View>
+            ) : null}
             {live && sub.status !== "cancelled" && sub.status !== "pending_payment" ? (
               <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={sub.status === "paused" ? "Resume service" : "Pause service"} disabled={busy}
@@ -125,18 +143,19 @@ function Subscription() {
                 </Pressable>
               </View>
             ) : null}
-            {!live ? <View style={{ marginTop: 10 }}><Button label="Choose a plan" onPress={() => router.push("/choose-plan")} /></View> : null}
+            {!live ? <View style={{ marginTop: 10 }}><Button onDark label="Choose a plan" onPress={() => router.push("/choose-plan")} /></View> : null}
           </View>
 
           {changing && sub.kind ? (
             <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 10 }}>
               <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>CHANGE TO, FROM YOUR NEXT PERIOD</Text>
               <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-                {KINDS.filter((k) => k !== sub.kind).map((k: BillingKind) => {
+                {/* the plan they have is offered too once another is scheduled: choosing it takes that change back */}
+                {KINDS.filter((k) => k !== sub.kind || sub.nextKind).map((k: BillingKind) => {
                   const p = priceFor(data.prices, k);
                   return (
-                    <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Change to ${KIND_LABEL[k]}, ${p === null ? "not available yet" : formatRupees(p)}${sub.nextKind === k ? ", already scheduled" : ""}`} disabled={p === null || busy}
-                      onPress={() => void act("change_plan", { p_subscription: sub.id, p_kind: k }, `We will move you to ${KIND_LABEL[k]} when this period ends.`)}
+                    <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${k === sub.kind ? "Stay on" : "Change to"} ${KIND_LABEL[k]}, ${p === null ? "not available yet" : formatRupees(p)}${sub.nextKind === k ? ", already scheduled" : ""}`} disabled={p === null || busy}
+                      onPress={() => void act("change_plan", { p_subscription: sub.id, p_kind: k }, k === sub.kind ? `You stay on ${KIND_LABEL[k]}.` : `We will move you to ${KIND_LABEL[k]} when this period ends.`)}
                       style={{ flex: 1, minHeight: 56, borderRadius: 18, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", opacity: p === null ? 0.5 : 1 }}>
                       <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{KIND_LABEL[k]}</Text>
                       <Text style={{ fontSize: 11, color: colors.muted }}>{p === null ? "Not available yet" : formatRupees(p)}</Text>

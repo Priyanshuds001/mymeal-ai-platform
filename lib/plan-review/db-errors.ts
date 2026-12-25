@@ -25,6 +25,7 @@ export type DbErrorCode =
   | "overlaps"
   | "no_such_pause"
   | "cannot_confirm"
+  | "weeks_overlap"
   | "save_failed";
 
 // First match wins, so the more specific sentences come first.
@@ -49,6 +50,7 @@ const TABLE: [RegExp, DbErrorCode][] = [
   [/cannot start in the past/, "start_in_past"],
   [/end date is before/, "end_before_start"],
   [/at most 30 days/, "too_long"],
+  [/another confirmed plan covers/, "weeks_overlap"],
   [/overlaps another pause/, "overlaps"],
   [/^(pause not found|not your pause|this pause is already cancelled|the new last day)/, "no_such_pause"],
   [/no meals to confirm|not passed the safety|open safety flag|cannot be confirmed|dietitian approval|a note is needed|reviewer cannot review/, "cannot_confirm"],

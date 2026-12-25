@@ -13,6 +13,15 @@ const TAGS: Record<string, string> = {
   egg: "egg", eggs: "egg",
   fish: "fish",
   mustard: "mustard",
+  // common Hindi and Marathi kitchen words (MYAI-016)
+  moongphali: "peanut", mungfali: "peanut", moongfali: "peanut", singdana: "peanut", shengdana: "peanut",
+  kaju: "tree_nut", badam: "tree_nut", akhrot: "tree_nut", pista: "tree_nut",
+  doodh: "milk", dudh: "milk", dahi: "milk", paneer: "milk",
+  gehun: "gluten", maida: "gluten",
+  anda: "egg", ande: "egg",
+  machli: "fish", machhi: "fish",
+  jhinga: "shellfish", kolambi: "shellfish",
+  sarson: "mustard",
 };
 
 /** Every tag a picked or typed allergy can map to; anything else is not a tag the safety rules know. */

@@ -130,7 +130,8 @@ export function fromRows(rows: OnboardingRows): HouseholdAnswers & { version: nu
     h.spice = pref.spice as Spice;
     h.oil = pref.oil as OilLevel;
     h.weeklyBudgetInr = pref.weekly_budget_inr;
-    h.equipment = pref.equipment;
+    // the database default is stored as gas_stove; the form says "Gas stove"
+    h.equipment = [...new Set(pref.equipment.map((e) => (e.includes("_") ? `${e[0].toUpperCase()}${e.slice(1)}`.replaceAll("_", " ") : e)))];
   }
   return h;
 }

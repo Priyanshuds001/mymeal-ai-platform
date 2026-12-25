@@ -108,6 +108,8 @@ export interface AssignmentListRow {
   from: string;
   until: string;
   assignmentId: string | null;
+  /** Set when the meal has a cook now and is open from this later day (YYYY-MM-DD). */
+  openFrom?: string;
 }
 
 export function assignmentsView(data: AdminData, today: string, filter: { tab: "all" | "empty" | "ending"; q: string }) {
@@ -134,6 +136,11 @@ export function assignmentsView(data: AdminData, today: string, filter: { tab: "
         assignmentId: list.at(-1)!.id,
         ending: end !== null && end <= soon,
       });
+      // MYAI-037: a booking that was stopped leaves the days after it open, and those need a cook before they come
+      const open = data.assignments
+        .filter((a) => a.householdId === home.id && a.meals.includes(meal) && a.cookId === null && a.status === "needs_assignment" && a.startDate > today)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+      if (open) rows.push({ ...base, cook: null, waiting: false, from: dayMonth(open.startDate), until: open.endDate ? dayMonth(open.endDate) : "No end date", assignmentId: null, openFrom: open.startDate, ending: false });
     }
   }
   const counts = { all: rows.length, empty: rows.filter((r) => r.cook === null).length, ending: rows.filter((r) => r.ending).length };
@@ -279,6 +286,7 @@ export function assignView(data: AdminData, householdId: string, today: string, 
       id: home.id,
       title: [`#${home.code}`, home.area].filter(Boolean).join(" · "),
       area: home.area,
+      noAddress: home.hasAddress === false,
       plan: home.planKind ? capital(home.planKind) : "No plan yet",
       people: home.people,
       meals: `${meals.length * 7} a week`,

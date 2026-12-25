@@ -92,7 +92,7 @@ function Complaint() {
           {picking ? (
             <View style={{ marginTop: 8, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 }}>
               {[...data.todayMealNames, ""].map((m, i, all) => (
-                <Pressable key={m || "none"} accessibilityRole="radio" accessibilityState={{ checked: meal === m }} accessibilityLabel={m || "No particular meal"} onPress={() => { setMeal(m); setPicking(false); }}
+                <Pressable key={m || "none"} accessibilityRole="radio" aria-checked={meal === m} accessibilityState={{ checked: meal === m }} accessibilityLabel={m || "No particular meal"} onPress={() => { setMeal(m); setPicking(false); }}
                   style={{ minHeight: 48, justifyContent: "center", borderBottomWidth: i === all.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
                   <Text style={{ fontSize: 14, fontWeight: meal === m ? "800" : "500", color: colors.text }}>{m || "No particular meal"}</Text>
                 </Pressable>

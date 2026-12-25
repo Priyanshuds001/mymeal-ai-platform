@@ -33,10 +33,23 @@ export const recheckOnServer = () => callServer<{ status: "ok" | "save_failed" |
 
 export type CheckoutResult =
   | { status: "ok"; url: string; subscriptionId: string }
-  | { status: "payments_not_ready" | "not_available" | "plan_open" | "no_household" | "gateway_error" | "save_failed" | "sign_in" | "forbidden" | "bad_request" };
+  | { status: "payments_not_ready" | "not_available" | "plan_open" | "not_due" | "paused" | "no_household" | "gateway_error" | "payment_received" | "save_failed" | "sign_in" | "forbidden" | "bad_request" };
 
 /** AC-SUB-08: asks the server for a hosted payment page. Only the plan kind is sent; the household comes from the token and the amount from the database. */
 export const startCheckoutOnServer = (kind: string): Promise<CheckoutResult> => callServer<CheckoutResult>("/api/billing/checkout", { kind }) as Promise<CheckoutResult>;
+
+/** AC-SUB-25: a payment page for the next days of the plan the family has. Nothing about the plan or price is sent. */
+export const startRenewalOnServer = (): Promise<CheckoutResult> => callServer<CheckoutResult>("/api/billing/checkout", { renew: true }) as Promise<CheckoutResult>;
+
+/**
+ * AC-SUB-18: before a plan is cancelled the server closes any payment page still open in a browser, so nobody pays for a cancelled plan.
+ * When that fails nothing may be cancelled yet.
+ */
+export async function closePaymentPageOnServer(): Promise<{ ok: true } | { ok: false; text: string }> {
+  const r = await callServer<{ status: "closed" | "payment_received" | "gateway_error" | "forbidden" }>("/api/billing/close-page", {});
+  if (r.status === "closed") return { ok: true };
+  return { ok: false, text: r.status === "payment_received" ? "We just received a payment from you, and it reaches your plan in a few minutes. Nothing was changed. Please try again then." : "We could not save that. Nothing was changed. Please try again." };
+}
 
 export const makePlanOnServer = (dates: { from?: string; until?: string | null } = {}): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", dates) as Promise<MakePlanResult>;
 

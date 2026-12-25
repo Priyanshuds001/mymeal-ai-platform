@@ -158,6 +158,13 @@ describe("applying a swap (AC-PLN-10, 11, 23)", () => {
     const running = { ...plan, medicalFlag: true, status: "in_progress" as const };
     expect(applySwap(running, mealKey(meal), option, { actorId: "c", now: EARLY, ingredients, hasConsent: yes })).toMatchObject({ ok: false, error: "plan_started" });
     expect(changePortion(running, mealKey(meal), "asha", "larger", { actorId: "c", now: EARLY, ingredients, hasConsent: yes })).toMatchObject({ ok: false, error: "plan_started" });
+    // MYAI-004: a confirmed week has started once its first day arrives; the status itself never changes
+    const last = plan.meals.reduce((a, b) => (b.day > a.day ? b : a));
+    const firstDay = new Date(`${plan.startDate}T06:00:00Z`);
+    const confirmed = { ...plan, medicalFlag: true, status: "confirmed" as const };
+    expect(changePortion(confirmed, mealKey(last), last.personIds[0], "larger", { actorId: "c", now: firstDay, ingredients, hasConsent: yes })).toMatchObject({ ok: false, error: "plan_started" });
+    expect(changePortion({ ...confirmed, medicalFlag: false }, mealKey(last), last.personIds[0], "larger", { actorId: "c", now: firstDay, ingredients, hasConsent: yes })).toMatchObject({ ok: true });
+    expect(changePortion(confirmed, mealKey(last), last.personIds[0], "larger", { actorId: "c", now: EARLY, ingredients, hasConsent: yes })).toMatchObject({ ok: true });
   });
   it("without consent, no options are offered and no portion changes (review: consent)", async () => {
     const plan = await makePlan(couple());

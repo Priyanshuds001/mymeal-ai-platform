@@ -18,6 +18,7 @@ const WEB_ONLY = new Set([
   "plan-review/generate-live.ts",
   "plan-review/recheck-live.ts",
   "billing/gateway.ts",
+  "billing/home-page.ts",
 ]);
 
 function walk(dir: string, skip: (p: string) => boolean = () => false): string[] {

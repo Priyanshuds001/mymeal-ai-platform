@@ -95,7 +95,7 @@ function Groceries() {
                     const off = i.state === "unavailable";
                     return (
                       <View key={i.id}>
-                        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: busy || off }} accessibilityLabel={`${i.name}, ${i.quantity}${off ? ", unavailable" : ""}`}
+                        <Pressable accessibilityRole="checkbox" aria-checked={done} accessibilityState={{ checked: done, disabled: busy || off }} accessibilityLabel={`${i.name}, ${i.quantity}${off ? ", unavailable" : ""}`}
                           accessibilityHint={off ? undefined : "Double tap to tick it off. Press and hold if the shop does not have it."} disabled={busy || off}
                           accessibilityActions={off ? [] : [{ name: "unavailable", label: "Shop does not have it" }]} onAccessibilityAction={() => void unavailable(i)}
                           onPress={() => void toggle(i)} onLongPress={() => void unavailable(i)}

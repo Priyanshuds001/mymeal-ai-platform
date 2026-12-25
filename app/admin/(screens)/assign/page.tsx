@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AssignPage } from "@/components/admin/assign-screen";
+import { dayMonth } from "@/lib/admin/screens/format";
 import { assignmentsView, assignView } from "@/lib/admin/screens/views";
 import { assign } from "../actions";
 import { adminData, Frame, NoAccess, one, type Query } from "../load";
@@ -27,7 +28,11 @@ async function Screen({ searchParams }: { searchParams: Query }) {
   // with no home named, start with one that is waiting for a cook
   const homeId = one(q.home) || empty[0]?.householdId || data.homes[0]?.id || "";
   const filters = { area: one(q.area) === "1", skill: one(q.skill) === "1", free: one(q.free) === "1", fewest: one(q.fewest) === "1" };
-  const view = assignView(data, homeId, today, filters);
+  const found = assignView(data, homeId, today, filters);
+  // the meals open soonest are assigned together, from the day they are open
+  const waiting = empty.filter((r) => r.householdId === homeId);
+  const from = found ? waiting.map((r) => r.openFrom ?? found.home.from).sort()[0] : undefined;
+  const view = found && from ? { ...found, home: { ...found.home, from, starts: from === found.home.from ? found.home.starts : dayMonth(from) } } : found;
   const current = data.assignments.find((a) => a.id === one(q.replace) && a.householdId === homeId && a.cookId);
 
   return (
@@ -38,7 +43,7 @@ async function Screen({ searchParams }: { searchParams: Query }) {
           homes={data.homes.map((h) => ({ id: h.id, label: h.name }))}
           filters={filters}
           replace={current ? { assignmentId: current.id, cook: data.cooks.find((c) => c.id === current.cookId)?.name ?? "the cook", from: today } : null}
-          emptyMeals={empty.filter((r) => r.householdId === homeId).map((r) => r.slot)}
+          emptyMeals={waiting.filter((r) => (r.openFrom ?? found?.home.from) === from).map((r) => r.slot)}
           assign={assign}
         />
       ) : (

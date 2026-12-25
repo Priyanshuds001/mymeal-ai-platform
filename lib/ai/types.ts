@@ -31,6 +31,8 @@ export interface MemberDraft {
   medicines?: string[];
   pregnant?: boolean;
   breastfeeding?: boolean;
+  /** Foods this person would rather not eat, as chosen or typed. A wish, never a safety rule. */
+  dislikes?: string[];
 }
 
 /** A fasting day for one member. `day` is 0..6 from the plan's start date. */
@@ -83,6 +85,8 @@ export interface SlotRequest {
   /** Dish names the engine must not use (failed here before, or already used by these people). */
   avoidDishNames: string[];
   preferHighProtein: boolean;
+  /** Foods someone eating would rather not have (MYAI-022). Typed words, so they are never sent to an outside model. */
+  dislikes?: string[];
 }
 
 export interface PlanRequest {

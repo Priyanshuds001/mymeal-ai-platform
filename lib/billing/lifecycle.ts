@@ -7,7 +7,7 @@ export type SubStatus = "pending_payment" | "active" | "paused" | "cancelled" | 
 const MOVES: Record<SubStatus, readonly SubStatus[]> = {
   pending_payment: ["active", "expired", "cancelled"],
   active: ["paused", "cancelled", "expired"],
-  paused: ["active", "cancelled"],
+  paused: ["active", "cancelled", "expired"], // expired: a trial that ends while paused
   cancelled: [],
   expired: [],
 };
@@ -59,4 +59,10 @@ export function statusLabel(status: SubStatus, trialEndsIso: string | null, toda
   if (status === "cancelled") return "Cancelled";
   if (status === "expired") return "Expired";
   return "Waiting for payment";
+}
+
+/** The words before the last paid day (AC-SUB-14). A plan that is over, or late with its payment, never promises another payment. */
+export function periodEndWords(status: SubStatus, late = false): string {
+  if (status === "expired" || late) return "paid until";
+  return status === "cancelled" ? "service until" : "next payment";
 }

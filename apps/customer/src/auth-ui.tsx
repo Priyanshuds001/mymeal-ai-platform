@@ -43,7 +43,7 @@ export function PhoneField({ value, onChange, editable = true }: { value: string
         onChangeText={(t) => onChange(displayNumber(t))}
         editable={editable}
         placeholder="Enter your number"
-        placeholderTextColor="#9399AE"
+        placeholderTextColor="#686D84"
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"

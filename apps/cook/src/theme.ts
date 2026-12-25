@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 
 /**
  * The design file's tokens, read from "MyMeal AI App Designs (Customer, Cook, Admin).html": page #F0F1F5, text #12142A, dark button
- * and selected chip #0E1020, lime #5FA21A for progress and selection (tint #EAF4D9, check #4C8A0E), cards white with a #E4E6EE border.
+ * and selected chip #0E1020, lime #5FA21A for progress and selection (tint #EAF4D9, check #437B0C), cards white with a #E4E6EE border.
  */
 export const colors = {
   page: "#F0F1F5",
@@ -14,7 +14,7 @@ export const colors = {
   borderStrong: "#CFD3E0",
   track: "#ECEEF3",
   lime: "#5FA21A",
-  limeDark: "#4C8A0E",
+  limeDark: "#437B0C",
   limeTint: "#EAF4D9",
   errorBg: "#FDE8E8",
   errorText: "#9B1C1C",

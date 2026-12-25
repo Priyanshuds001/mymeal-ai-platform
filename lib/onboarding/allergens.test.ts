@@ -27,7 +27,7 @@ describe("writtenAllergies, for the screens that list allergies (AC-SF-03)", () 
 });
 
 describe("the database reads a sentence with the same words", () => {
-  const sql = readFileSync(join(process.cwd(), "db/migrations/0097_written_allergies_for_the_cook.sql"), "utf8");
+  const sql = readFileSync(join(process.cwd(), "db/migrations/0122_typed_allergy_words.sql"), "utf8");
   const list = (name: string) => new RegExp(`\\b${name} constant text\\[\\] := string_to_array\\('([^']*)'`).exec(sql)?.[1].split(" ").sort();
 
   it("has the same foods and word lists as this file", () => {

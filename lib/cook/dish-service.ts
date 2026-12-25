@@ -39,7 +39,9 @@ export async function cookDishes(port: DishPort, body: unknown): Promise<DishRep
   const eaters = await port.eaters(visit.householdId, visit.day, visit.slot);
   const ideas = turn === null ? null : suggestDishes(visit.slot, eaters, { skip: visit.planned ?? undefined, turn });
   const dishes = [...new Set([...(check as string[]).map((d) => d.trim()), ...(ideas ?? [])])];
-  const results = dishes.flatMap((dish) => (checkDish(dish, eaters) ?? []).map((r) => ({ dish, ...r })));
+  // the planned dish was checked by its ingredients when the plan was made, so words in its name decide nothing
+  const isPlanned = (dish: string) => dish.toLowerCase() === visit.planned?.toLowerCase();
+  const results = dishes.flatMap((dish) => (checkDish(dish, eaters, isPlanned(dish)) ?? []).map((r) => ({ dish, ...r })));
   const rows = results.flatMap((r) => (r.ok === null ? [] : [{ ...r, dish: r.dish.toLowerCase(), ok: r.ok }]));
   await port.store(b.mealId, dishes.map((d) => d.toLowerCase()), rows);
   return { status: "ok", ...(ideas ? { suggestions: ideas.map(idea) } : {}), results };

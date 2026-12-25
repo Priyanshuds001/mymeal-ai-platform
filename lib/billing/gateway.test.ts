@@ -75,13 +75,28 @@ describe("AC-SUB-08 creating the payment page", () => {
     let seen: Parameters<Fetch>[1] | null = null;
     const fake: Fetch = async (_u, init) => {
       seen = init;
-      return { ok: true, json: async () => ({ short_url: "https://rzp.io/i/abc" }) };
+      return { ok: true, json: async () => ({ id: "plink_1", short_url: "https://rzp.io/i/abc" }) };
     };
     const r = await createPaymentLink(input, ENV, fake);
-    expect(r).toEqual({ ok: true, url: "https://rzp.io/i/abc" });
-    const body = JSON.parse(seen!.body);
-    expect(body).toMatchObject({ amount: 150000, currency: "INR", reference_id: SUB, notes: { subscription_id: SUB }, accept_partial: false });
+    expect(r).toEqual({ ok: true, url: "https://rzp.io/i/abc", id: "plink_1" });
+    const body = JSON.parse(seen!.body!);
+    expect(body).toMatchObject({ amount: 150000, currency: "INR", notes: { subscription_id: SUB }, accept_partial: false });
+    // the daily job may end an unpaid checkout after 24 hours, so the page must close before that
+    const hoursOpen = (body.expire_by - Date.now() / 1000) / 3600;
+    expect(Number.isInteger(body.expire_by)).toBe(true);
+    expect(hoursOpen).toBeGreaterThan(22.9);
+    expect(hoursOpen).toBeLessThan(23.1);
     expect(seen!.headers.Authorization).toBe(`Basic ${Buffer.from("rzp_test_x:sek").toString("base64")}`);
+  });
+  it("opens the payment page again for the same plan: the gateway refuses a reference it has seen, or one over 40 characters", async () => {
+    const seen = new Set<string>();
+    const strict: Fetch = async (_url, init) => {
+      const ref = JSON.parse(init.body!).reference_id as string;
+      if (seen.has(ref) || ref.length > 40) return { ok: false, json: async () => ({}) };
+      seen.add(ref);
+      return { ok: true, json: async () => ({ id: "plink_1", short_url: "https://rzp.io/i/abc" }) };
+    };
+    for (let i = 0; i < 3; i++) expect((await createPaymentLink(input, ENV, strict)).ok).toBe(true);
   });
   it("says payments are not set up when the keys are missing, without calling the gateway", async () => {
     let called = false;
@@ -92,7 +107,7 @@ describe("AC-SUB-08 creating the payment page", () => {
   it("fails plainly on a refused call, a thrown call, a non-https link, and a bad amount", async () => {
     expect(await createPaymentLink(input, ENV, async () => ({ ok: false, json: async () => ({}) }))).toEqual({ ok: false, reason: "gateway_error" });
     expect(await createPaymentLink(input, ENV, async () => { throw new Error("down"); })).toEqual({ ok: false, reason: "gateway_error" });
-    expect(await createPaymentLink(input, ENV, async () => ({ ok: true, json: async () => ({ short_url: "http://evil.test" }) }))).toEqual({ ok: false, reason: "gateway_error" });
+    expect(await createPaymentLink(input, ENV, async () => ({ ok: true, json: async () => ({ id: "plink_1", short_url: "http://evil.test" }) }))).toEqual({ ok: false, reason: "gateway_error" });
     expect(await createPaymentLink({ ...input, amountPaise: 0 }, ENV, async () => ({ ok: true, json: async () => ({}) }))).toEqual({ ok: false, reason: "gateway_error" });
   });
 });

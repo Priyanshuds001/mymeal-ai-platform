@@ -42,7 +42,7 @@ function Calories({ p, days, logs }: { p: NutritionPerson; days: NutritionPerson
           <GoalLine bottom={(p.goals.kcal / top) * H} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}>
             {v.days.map((d) => (
-              <View key={d.date} accessible accessibilityLabel={d.kcal === null ? `${d.date}: not logged` : `${d.date}: ${KCAL.format(d.kcal)} kcal`} style={{ width: 38, alignItems: "center" }}>
+              <View key={d.date} accessible accessibilityRole="image" accessibilityLabel={d.kcal === null ? `${d.date}: not logged` : `${d.date}: ${KCAL.format(d.kcal)} kcal`} style={{ width: 38, alignItems: "center" }}>
                 <Text style={{ fontSize: 10, color: colors.text, fontWeight: "600", marginBottom: 3 }}>{d.kcal === null ? "" : KCAL.format(d.kcal)}</Text>
                 {d.kcal === null ? (
                   <View style={{ width: 26, height: 40, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }} />
@@ -182,7 +182,7 @@ function Macros({ p, days, logs }: { p: NutritionPerson; days: NutritionPerson["
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", height: H, marginTop: 14 }}>
           {byDay.map((d) => {
             return (
-              <View key={d.date} style={{ width: 38, alignItems: "center", justifyContent: "flex-end" }} accessible accessibilityLabel={d.parts ? `${d.date}: macros` : `${d.date}: not logged`}>
+              <View key={d.date} style={{ width: 38, alignItems: "center", justifyContent: "flex-end" }} accessible accessibilityRole="image" accessibilityLabel={d.parts ? `${d.date}: macros` : `${d.date}: not logged`}>
                 {d.parts ? d.parts.map((x) => <View key={x.key} style={{ width: 14, height: Math.max(4, (x.kcal / maxK) * H * 0.92), borderRadius: 7, backgroundColor: COLORS[x.key], marginTop: 2 }} />) : <View style={{ width: 14, height: 28, borderRadius: 7, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderStrong }} />}
               </View>
             );
@@ -204,7 +204,7 @@ function Macros({ p, days, logs }: { p: NutritionPerson; days: NutritionPerson["
           <Text style={{ fontSize: 11, color: colors.muted, width: 36, textAlign: "right" }}>Goal</Text>
         </View>
         {v.rows.map((r) => (
-          <View key={r.key} accessible accessibilityLabel={`${r.label}: ${r.averagePct === null ? "not logged" : `${r.averagePct} percent, goal ${r.goalPct} percent`}`} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 9 }}>
+          <View key={r.key} accessible accessibilityRole="image" accessibilityLabel={`${r.label}: ${r.averagePct === null ? "not logged" : `${r.averagePct} percent, goal ${r.goalPct} percent`}`} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 9 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS[r.key], marginRight: 10 }} />
             <Text style={{ flex: 1, fontSize: 14, color: colors.text }}>{r.label}{r.averageG === null ? "" : ` (${r.averageG} g)`}</Text>
             <Text style={{ width: 36, textAlign: "right", fontSize: 14, fontWeight: "800", color: colors.text }}>{r.averagePct === null ? "—" : `${r.averagePct}%`}</Text>
@@ -331,7 +331,7 @@ function Nutrition() {
         <>
           <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: "#E4E6EE", borderRadius: 18, padding: 4, marginTop: 12 }}>
             {TABS.map((t) => (
-              <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }} onPress={() => setTab(t.key)} style={{ flex: 1, minHeight: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: tab === t.key ? "#fff" : "transparent" }}>
+              <Pressable key={t.key} accessibilityRole="tab" aria-selected={tab === t.key} accessibilityState={{ selected: tab === t.key }} onPress={() => setTab(t.key)} style={{ flex: 1, minHeight: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: tab === t.key ? "#fff" : "transparent" }}>
                 <Text style={{ fontSize: 13, fontWeight: tab === t.key ? "800" : "600", color: tab === t.key ? colors.text : colors.muted }}>{t.label}</Text>
               </Pressable>
             ))}

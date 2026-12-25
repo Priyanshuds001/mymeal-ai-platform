@@ -97,6 +97,7 @@ BEGIN
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-10 expected one captured payment (%)', c; END IF;  n := n + 1;
   SELECT count(*) INTO c FROM mymeal.invoices i JOIN mymeal.payments p ON p.id = i.payment_id WHERE p.subscription_id = sub2 AND i.invoice_number ~ '^INV-[0-9]{4,}$';
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-13 expected one numbered invoice (%)', c; END IF;  n := n + 1;
+  UPDATE mymeal.subscriptions SET period_ends_on = today - 1 WHERE id = sub2;   -- the plan is due (0126)
   r := pg_temp.svc(format('select mymeal.record_payment_event(%L, %L, %L, 150000, %L)', 'evt3', sub2, 'failed', 'pay_3'));
   SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND grace_until = today + 3 AND status = 'active';
   IF r <> 'failed' OR c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-20 a failed renewal did not start the grace period (% %)', r, c; END IF;  n := n + 1;
@@ -105,7 +106,7 @@ BEGIN
   IF t <> '23514' THEN RAISE EXCEPTION 'FAIL AC-SUB-20 a plan in its grace period was paused (%)', t; END IF;  n := n + 1;
   r := pg_temp.svc(format('select mymeal.record_payment_event(%L, %L, %L, 150000, %L)', 'evt3b', sub2, 'failed', 'pay_3'));
   IF r <> 'ignored' THEN RAISE EXCEPTION 'FAIL AC-SUB-20 a replayed failure was processed again (%)', r; END IF;  n := n + 1;
-  UPDATE mymeal.subscriptions SET grace_until = NULL WHERE id = sub2;
+  UPDATE mymeal.subscriptions SET grace_until = NULL, period_ends_on = today + 7 WHERE id = sub2;
   r := pg_temp.svc(format('select mymeal.record_payment_event(%L, %L, %L, 100, %L)', 'evt4', sub2, 'captured', 'pay_4'));
   SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND period_ends_on = today + 7;
   IF r <> 'amount_mismatch' OR c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-08 a wrong-amount renewal extended the plan (% %)', r, c; END IF;  n := n + 1;
@@ -127,9 +128,9 @@ BEGIN
 
   -- ===== AC-SUB-16 pause and resume, AC-SUB-17 change plan =====
   PERFORM pg_temp.val_as(cust1, format('select mymeal.pause_subscription(%L)::text', sub2));
-  SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND status = 'paused' AND paused_from = today;
+  SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND status = 'paused' AND paused_from = mymeal.first_open_day();   -- the first day not cooked (0113)
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-16 pause did not take (%)', c; END IF;  n := n + 1;
-  UPDATE mymeal.subscriptions SET paused_from = today - 3 WHERE id = sub2;
+  UPDATE mymeal.subscriptions SET paused_from = mymeal.first_open_day() - 3 WHERE id = sub2;
   PERFORM pg_temp.val_as(cust1, format('select mymeal.resume_subscription(%L)::text', sub2));
   SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND status = 'active' AND credit_days = 3 AND period_ends_on = today + 10;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-16 resume did not give back exactly the paused days (%)', c; END IF;  n := n + 1;

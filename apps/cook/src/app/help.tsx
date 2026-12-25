@@ -61,7 +61,7 @@ export default function Help() {
       <Message text={error ?? null} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 14 }}>
         <Icon name="search" size={16} color={colors.muted} />
-        <TextInput accessibilityLabel="Search help" value={search} onChangeText={setSearch} maxLength={60} placeholder="Search help" placeholderTextColor="#9399AE" style={{ flex: 1, fontSize: 14, color: colors.text }} />
+        <TextInput accessibilityLabel="Search help" value={search} onChangeText={setSearch} maxLength={60} placeholder="Search help" placeholderTextColor="#686D84" style={{ flex: 1, fontSize: 14, color: colors.text }} />
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
         {TOPICS.map(([icon, name, key]) => {
@@ -80,7 +80,7 @@ export default function Help() {
         <Card>
           <Small>What happened</Small>
           {aboutHome && homes.length > 1 ? <Chips items={homes.map((h) => h.code)} chosen={home ? [home] : []} onPress={setHome} /> : null}
-          <TextInput accessibilityLabel="What happened" value={detail} onChangeText={setDetail} maxLength={500} multiline placeholder="Type what happened" placeholderTextColor="#9399AE" style={{ minHeight: 72, fontSize: 14, color: colors.text }} />
+          <TextInput accessibilityLabel="What happened" value={detail} onChangeText={setDetail} maxLength={500} multiline placeholder="Type what happened" placeholderTextColor="#686D84" style={{ minHeight: 72, fontSize: 14, color: colors.text }} />
         </Card>
       ) : null}
       <Card>

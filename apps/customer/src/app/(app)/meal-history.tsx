@@ -54,7 +54,7 @@ function MealHistory() {
 
           <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: "#E4E6EE", borderRadius: 18, padding: 4, marginTop: 12 }}>
             {(["week", "month"] as const).map((r) => (
-              <Pressable key={r} accessibilityRole="tab" accessibilityState={{ selected: range === r }} onPress={() => { setRange(r); setOpen(null); }} style={{ flex: 1, minHeight: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: range === r ? "#fff" : "transparent" }}>
+              <Pressable key={r} accessibilityRole="tab" aria-selected={range === r} accessibilityState={{ selected: range === r }} onPress={() => { setRange(r); setOpen(null); }} style={{ flex: 1, minHeight: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: range === r ? "#fff" : "transparent" }}>
                 <Text style={{ fontSize: 14, fontWeight: range === r ? "800" : "600", color: range === r ? colors.text : colors.muted }}>{r === "week" ? "Week" : "Month"}</Text>
               </Pressable>
             ))}
