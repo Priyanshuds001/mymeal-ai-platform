@@ -11,8 +11,8 @@ export type SwapContext = Pick<LiveContext, "planId" | "loaded" | "actions">;
 export interface OptionView {
   offerId: string;
   name: string;
-  /** Per eater: name and calories. */
-  perPerson: { name: string; kcal: number }[];
+  /** Per eater: calories, and protein, carbs and fat in grams, all worked out from the ingredients (AC-PLN-08). */
+  perPerson: { personId: string; name: string; kcal: number; proteinG: number; carbsG: number; fatG: number }[];
 }
 
 export type SwapOffersResult = { ok: true; options: OptionView[] } | { ok: false; message: string };
@@ -27,7 +27,10 @@ export async function swapOffers(ctx: SwapContext, key: string): Promise<SwapOff
     options: r.options.map((o) => ({
       offerId: o.offerId,
       name: o.meal.name,
-      perPerson: o.meal.personIds.map((id) => ({ name: names.get(id) ?? id, kcal: Math.round(o.meal.nutritionPerPerson[id].kcal) })),
+      perPerson: o.meal.personIds.map((id) => {
+        const n = o.meal.nutritionPerPerson[id];
+        return { personId: id, name: names.get(id) ?? id, kcal: Math.round(n.kcal), proteinG: Math.round(n.proteinG), carbsG: Math.round(n.carbsG), fatG: Math.round(n.fatG) };
+      }),
     })),
   };
 }

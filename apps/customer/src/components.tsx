@@ -1,10 +1,8 @@
 import { useRef, type ComponentRef, type ReactNode, type Ref } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View, type TextInput as RNTextInput } from "react-native";
-import { Link } from "expo-router";
 import { useBack } from "./nav";
 import { Bell } from "./bell";
 import { Icon } from "./icons";
-import { AvatarIcon } from "./avatar";
 import { colors, ui } from "./theme";
 import { Text, TextInput } from "./ui";
 
@@ -13,7 +11,7 @@ import { Text, TextInput } from "./ui";
 /**
  * Top row of every screen, in one of the design's three styles:
  *  - default: round back button, an optional step bar ("Step 1 of 2"), then a large title below;
- *  - "tab" (Home, My plan, Weekly plan, Nutrition): a round profile button, the title at 24/800 and a yellow bell that opens Notifications;
+ *  - "tab" (the pages in the bottom bar): the title at 24/800 and a yellow bell that opens Notifications;
  *  - "bar" (Notifications): back button, the title centred, and an action on the right (`right`).
  * `back` says where the arrow goes; the default is Home.
  */
@@ -29,11 +27,6 @@ export function Screen({ title, subtitle, kicker, back, progress, header, right,
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: footer ? 16 : 32, flexGrow: 1 }}>
       {header === "tab" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
-          <Link href={"/profile" as never} asChild>
-            <Pressable accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#E4E6EE", alignItems: "center", justifyContent: "center" }}>
-              <AvatarIcon size={40} />
-            </Pressable>
-          </Link>
           <View style={{ flex: 1 }}>
             {kicker ? <Text style={{ fontSize: 12, color: colors.muted }}>{kicker}</Text> : null}
             <Text accessibilityRole="header" style={{ fontSize: 24, fontWeight: "800", color: colors.text, letterSpacing: -0.5 }}>{title}</Text>

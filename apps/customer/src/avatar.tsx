@@ -63,10 +63,10 @@ async function choosePhoto(): Promise<string | null> {
   }
 }
 
-/** The round picture at the top of a screen: the person's photo when they have one, else the outline of a person. */
-export function AvatarIcon({ size }: { size: number }) {
+/** The small round picture in the bottom bar: the person's photo when they have one, else the outline of a person. */
+export function AvatarIcon({ size, color, stroke }: { size: number; color: string; stroke: number }) {
   const url = useAvatar();
-  return url ? <Image source={{ uri: url }} style={{ width: size, height: size, borderRadius: size / 2 }} /> : <Icon name="user" size={20} />;
+  return url ? <Image source={{ uri: url }} style={{ width: size, height: size, borderRadius: size / 2 }} /> : <Icon name="user" size={size} color={color} stroke={stroke} />;
 }
 
 /** The big picture on Profile: tap it to add or change the photo. */

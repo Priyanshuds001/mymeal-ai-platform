@@ -6,6 +6,7 @@ import { supabase } from "./supabase";
 import { clearTrail } from "./nav";
 import { clearLoaded } from "./useLoad";
 import { clearAvatar } from "./avatar";
+import { clearSuggestions } from "./meal-suggest";
 
 /** `undefined` while the stored session is being read, `null` when nobody is signed in. */
 type Value = { user: SessionUser | null | undefined; signOut: () => Promise<void> };
@@ -35,7 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Do not call Supabase from inside this callback; let it finish first.
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       // nothing one person saw may show for the next
-      if (event === "SIGNED_OUT") { clearLoaded(); clearTrail(); clearAvatar(); }
+      if (event === "SIGNED_OUT") { clearLoaded(); clearTrail(); clearAvatar(); clearSuggestions(); }
       setTimeout(() => void refresh(), 0);
     });
     const app = AppState.addEventListener("change", (s) => {

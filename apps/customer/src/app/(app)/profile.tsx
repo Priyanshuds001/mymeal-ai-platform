@@ -80,7 +80,7 @@ function Profile() {
   const cook = cookCardFor(data?.cook ? { status: data.cook.status, cookName: data.cook.cook_name } : null);
 
   return (
-    <Screen title="Profile" header="bar" back={{ href: "/", label: "Home" }}
+    <Screen title="Profile" header="tab"
       right={data?.household.rows.find((r) => r.isAccountHolder) ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Edit your details" hitSlop={4} onPress={() => router.push("/onboarding/1")}
           style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
