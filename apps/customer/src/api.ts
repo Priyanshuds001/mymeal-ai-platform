@@ -33,7 +33,7 @@ export const recheckOnServer = () => callServer<{ status: "ok" | "save_failed" |
 
 export type CheckoutResult =
   | { status: "ok"; url: string; subscriptionId: string }
-  | { status: "payments_not_ready" | "not_available" | "plan_open" | "no_household" | "gateway_error" | "save_failed" | "sign_in" | "forbidden" | "bad_request" };
+  | { status: "payments_not_ready" | "not_available" | "plan_open" | "no_household" | "gateway_error" | "payment_received" | "save_failed" | "sign_in" | "forbidden" | "bad_request" };
 
 /** AC-SUB-08: asks the server for a hosted payment page. Only the plan kind is sent; the household comes from the token and the amount from the database. */
 export const startCheckoutOnServer = (kind: string): Promise<CheckoutResult> => callServer<CheckoutResult>("/api/billing/checkout", { kind }) as Promise<CheckoutResult>;

@@ -1,6 +1,8 @@
 import { customerFromRequest } from "@/lib/auth/token-customer";
 import { KIND_LABEL, KINDS, type BillingKind } from "@/lib/billing/plans";
-import { createPaymentLink, gatewayEnv } from "@/lib/billing/gateway";
+import { openCheckout } from "@/lib/billing/checkout";
+import { gatewayEnv } from "@/lib/billing/gateway";
+import { adminClient } from "@/lib/supabase/admin";
 
 /**
  * Start paying for a plan, for the native apps (spec 010 AC-SUB-08, 11). The phone sends its sign-in token and the plan kind, and nothing
@@ -42,21 +44,31 @@ export async function POST(request: Request) {
     const { data: home } = await who.client.from("households").select("id").eq("owner_id", who.userId).maybeSingle();
     if (!home) return reply(200, { status: "no_household" });
 
-    const { data, error } = await who.client.rpc("begin_checkout", { p_household: home.id, p_kind: kind });
-    if (error) {
-      if (error.code === "23514") return reply(200, { status: "not_available" });
-      if (error.code === "23505") return reply(200, { status: "plan_open" });
-      return reply(500, { status: "save_failed" });
-    }
-    const row = Array.isArray(data) ? data[0] : data;
-    if (!row?.subscription_id || !Number.isInteger(row.amount_paise)) return reply(500, { status: "save_failed" });
-
-    const link = await createPaymentLink(
-      { amountPaise: row.amount_paise, subscriptionId: row.subscription_id, description: `MyMeal AI ${KIND_LABEL[kind as BillingKind].toLowerCase()} plan` },
+    // the server key is used only for the id of this home's own payment page, which no customer may read or write
+    const server = adminClient();
+    const result = await openCheckout(
+      {
+        last: async () => {
+          const { data, error } = await server.rpc("last_payment_page", { p_household: home.id }).maybeSingle<{ link_id: string; waiting: boolean }>();
+          if (error) throw error;
+          return data && { linkId: data.link_id, waiting: data.waiting };
+        },
+        begin: async () => {
+          const { data, error } = await who.client.rpc("begin_checkout", { p_household: home.id, p_kind: kind });
+          if (error) return { ok: false, status: error.code === "23514" ? "not_available" : error.code === "23505" ? "plan_open" : "save_failed" };
+          const row = Array.isArray(data) ? data[0] : data;
+          if (!row?.subscription_id || !Number.isInteger(row.amount_paise)) return { ok: false, status: "save_failed" };
+          return { ok: true, subscriptionId: row.subscription_id, amountPaise: row.amount_paise };
+        },
+        save: async (subscriptionId, linkId, amountPaise) => {
+          const { data, error } = await server.rpc("save_payment_page", { p_subscription: subscriptionId, p_link: linkId, p_amount_paise: amountPaise });
+          return error ? { ok: false } : { ok: true, replaced: data as string | null };
+        },
+      },
       env,
+      `MyMeal AI ${KIND_LABEL[kind as BillingKind].toLowerCase()} plan`,
     );
-    if (!link.ok) return reply(200, { status: "gateway_error" });
-    return reply(200, { status: "ok", url: link.url, subscriptionId: row.subscription_id });
+    return reply(result.status === "save_failed" ? 500 : 200, { ...result });
   } catch {
     return reply(500, { status: "save_failed" });
   }

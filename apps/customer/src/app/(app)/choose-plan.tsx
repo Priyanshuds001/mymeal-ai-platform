@@ -18,6 +18,7 @@ const SERVER_SAYS: Record<string, string> = {
   plan_open: "You already have a plan. You can manage it from Subscription.",
   no_household: "We could not find your household.",
   gateway_error: "Our payment partner did not respond. You were not charged. Please try again.",
+  payment_received: "We already have your payment. Your plan starts in a few minutes. Please do not pay again.",
   sign_in: "Please sign in again.",
 };
 

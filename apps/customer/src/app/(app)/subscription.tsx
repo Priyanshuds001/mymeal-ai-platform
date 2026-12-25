@@ -54,7 +54,7 @@ function Subscription() {
     setMessage(null);
     try {
       const r = await startCheckoutOnServer(sub.kind);
-      if (r.status !== "ok" || !r.url.startsWith("https://")) return setMessage({ kind: "error", text: r.status === "payments_not_ready" ? "Payments are not set up yet. Please try again soon." : "We could not start your payment. Nothing was charged. Please try again." });
+      if (r.status !== "ok" || !r.url.startsWith("https://")) return setMessage({ kind: "error", text: r.status === "payments_not_ready" ? "Payments are not set up yet. Please try again soon." : r.status === "payment_received" ? "We already have your payment. Your plan starts in a few minutes. Please do not pay again." : "We could not start your payment. Nothing was charged. Please try again." });
       if (Platform.OS === "web") window.location.assign(r.url);
       else await Linking.openURL(r.url);
     } finally {

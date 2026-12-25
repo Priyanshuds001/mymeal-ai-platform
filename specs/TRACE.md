@@ -776,4 +776,5 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-ADM-13 filling some days leaves the home's other days waiting | `db/migrations/0105_launch_fixes.sql` (`assign_home`) | `db/tests/launch_fixes.test.sql` |
 | AC-SUB-06, 11, 20 finished trials, unpaid checkouts and plans not renewed end every day, and trials are reminded | `db/migrations/0106_daily_billing.sql` (`daily_billing`) | `db/tests/daily_billing.test.sql`, `billing.test.sql` |
 | AC-SUB-11, 13 a payment is accepted with Supabase's block on updates without a where | `db/migrations/0107_invoice_number.sql` (`next_invoice_number`) | `db/tests/safe_update.test.sql` |
+| AC-SUB-12 a new payment page closes the older one, and none opens while a payment is on its way | `lib/billing/checkout.ts`, `closePaymentPage` in `lib/billing/gateway.ts`, `db/migrations/0108_payment_pages.sql` | `lib/billing/checkout.test.ts`, `db/tests/payment_pages.test.sql` |
 | AC-SUB-19 a trial that is over cannot confirm a week | `db/migrations/0105_launch_fixes.sql` (`require_service`) | `db/tests/launch_fixes.test.sql` |
