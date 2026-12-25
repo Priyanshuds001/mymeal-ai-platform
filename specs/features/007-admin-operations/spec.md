@@ -83,7 +83,7 @@ This is the largest spec so far, so it is built in three parts, each with its ow
 - AC-ADM-33 Who may open them: the safety log for super admin and AI quality; the audit log for super admin only. An audit row never contains health values.
 
 ### C. Team and roles (FR-ADM-22)
-- AC-ADM-34 The Admin team and roles screen invites staff (003's invite flow, for confirmed emails), changes a role, and deactivates a person. Only a super admin can do this, and the last active super admin cannot be removed or deactivated (003's trigger).
+- AC-ADM-34 The Admin team and roles screen invites staff (003's invite flow, for confirmed emails), changes a role, and deactivates a person. The roles are the four admin roles and the dietitian, who only reviews plans. Only a super admin can do this, and the last active super admin cannot be removed or deactivated (003's trigger).
 - AC-ADM-35 The screen shows what each role can do from 003's matrix. Permissions are fixed in code and tested, not edited in the screen (see the open question).
 
 ### C. Home and member screens (FR-ADM-24, 25, 26)
@@ -91,6 +91,8 @@ This is the largest spec so far, so it is built in three parts, each with its ow
 - AC-ADM-37 Add or edit a home and add or edit a member use 004's audited write functions and rules (AC-ONB-29 to 32). An admin cannot record consent for a customer. Without consent the member shows "Consent needed" and is not planned.
 - AC-ADM-38 Delete home stops the service and cancels future visits. The customer cannot put those meals back. The home is marked "Deleted", is not listed as waiting for a cook and cannot be given one, unless the customer starts a plan again. Erase all data removes everything about the home, takes the cook off the schedule and needs the admin to type the home name; the erase is audit-logged without health details. Erase is built only after the privacy spec defines retention (see Out of scope); until then the button is shown as "not available yet".
 - AC-ADM-39 When no safe plan can be made for a home, Overview and Operations today list it as urgent, with its code, until it has a newer plan. It leaves the list after 30 days, or when the home is deleted or erased. The safety log names the home too.
+- AC-ADM-40 A home that signed up by itself takes the account holder's name ("Meera Joshi's home") once they give it, so staff can tell homes apart. A name staff typed is never changed.
+- AC-ADM-41 A clash can be saved past only with a reason, and "Save anyway" asks for it when it is blank. Schedule offers Assign for today and later only.
 
 ## Out of scope (other specs)
 - Cook earnings, payouts, leave and replacement for leave (FR-ADM-12/13, P2), analytics (FR-ADM-06/07, P2/P3), food-safety scores (FR-ADM-08, P2), AI configuration (FR-ADM-20), service areas and pricing settings (FR-ADM-21): all P2, after P1.

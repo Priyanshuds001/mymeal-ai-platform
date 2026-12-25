@@ -47,6 +47,7 @@ describe("Schedule (AC-ADM-18)", () => {
     expect(lunch[1]).toMatchObject({ state: "missed", label: "Missed · Sunita" });
     expect(lunch[4]).toMatchObject({ state: "upcoming", label: "Sunita" });
     expect(view.rows[2].cells[4]).toMatchObject({ state: "unassigned", label: "Assign" });
+    expect(view.rows[2].cells[0]).toMatchObject({ state: "unassigned", label: "–" });
     // Joshi dinner and Kulkarni dinner, Thursday to Sunday: past days are not something to assign
     expect(view.emptyCount).toBe(8);
   });

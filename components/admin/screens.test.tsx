@@ -67,7 +67,7 @@ describe("admin screens match the design boards", () => {
     const view = scheduleView(SAMPLE, "2026-12-14", SAMPLE_TODAY);
     const panel = mealPanel(SAMPLE, "k", "lunch", "2026-12-18", SAMPLE_TODAY);
     const out = html(<ScheduleScreen view={view} panel={panel} changeDay={noop} dialog={null} />);
-    has(out, "Every home and meal for the week: who cooks, and what was logged or missed.", "14 to 20 December", "‹ Previous week", "Next week ›", "This week", "✓ logged", "Home and meal", "Thu 17", "Change the cook for this day only", "Save for today", "Empty meals", "have no cook");
+    has(out, "Every home and meal for the week: who cooks, and what was logged or missed.", "14 to 20 December", "‹ Previous week", "Next week ›", "This week", "✓ logged", "Home and meal", "Thu 17", "Change the cook for this day only", "Save for this day", "Empty meals", "have no cook");
   });
 
   it("All assignments", () => {

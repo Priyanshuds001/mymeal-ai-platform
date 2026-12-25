@@ -8,6 +8,8 @@ import { Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { AvatarPicker } from "../../avatar";
 import { NameEditor } from "../../name-editor";
+import { readPlanRows } from "../../plan-offer";
+import { planOffer } from "@core/billing/access";
 import { loadPlan } from "../../plan-data";
 import { supabase } from "../../supabase";
 import { useSession } from "../../session";
@@ -31,8 +33,11 @@ async function loadProfile() {
   const me = answers.members.find((m) => m.isAccountHolder);
   const home = await supabase.from("household_addresses").select("address_line").eq("household_id", ctx.householdId).maybeSingle();
   if (home.error) throw new Error("address_unavailable");
+  const choose = planOffer(await readPlanRows(ctx.householdId), today) !== null;
   return {
     householdId: ctx.householdId,
+    /** AC-SUB-04: "Choose a plan" stays here until the household has one. */
+    menu: MENU.map((g) => (choose && g.group === "PLAN AND MEALS" ? { ...g, rows: [{ label: "Choose a plan", href: "/choose-plan" }, ...g.rows] } : g)),
     address: (home.data as { address_line: string } | null)?.address_line ?? null,
     phone,
     planChip: me?.goal ? `${planName([me.goal])}${plan && (plan.status === "confirmed" || plan.status === "in_progress") ? " · Active" : ""}` : null,
@@ -165,7 +170,7 @@ function Profile() {
             {data.cook?.visit_times ? <Line row={{ label: "Visits", value: data.cook.visit_times }} last /> : null}
           </Section>
 
-          {MENU.map((g) => (
+          {data.menu.map((g) => (
             <Section key={g.group} title={g.group}>
               {g.rows.map((r, i) => (
                 <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={r.label} onPress={() => router.push(r.href as never)}

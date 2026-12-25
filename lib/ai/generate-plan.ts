@@ -1,3 +1,4 @@
+import { SLOT_SHARE } from "../domain/slot-share";
 import { computeNutrition } from "../domain/nutrition";
 import { maxPortion, fastCovers, requiresDietitianReview, validateMeal } from "../domain/safety";
 import { calculateTargets } from "../domain/targets";
@@ -9,8 +10,8 @@ import { parsePlanOutput, type EngineMeal } from "./schemas";
 import type { HouseholdDraft, InputCheck, MealSlot, Person, SlotRequest, StoredMeal, StoredPlan, ValidationLogEntry } from "./types";
 
 export const SLOT_ORDER: MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
-/** Share of a person's daily calories each meal should carry. */
-export const SLOT_SHARE: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.3, dinner: 0.3, snack: 0.15 };
+// also used outside the planner, so it lives with the other food rules
+export { SLOT_SHARE };
 
 export const PORTION_MIN = 0.5;
 export const PORTION_MAX = 2;

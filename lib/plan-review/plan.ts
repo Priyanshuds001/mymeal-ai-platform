@@ -59,3 +59,12 @@ export function safetyShown(plan: ReviewPlan, hasConsent: (personId: string) => 
   if (plan.unsafeFlags.length > 0 || plan.people.some((p) => (p.unmappedAllergies?.length ?? 0) > 0)) return false;
   return plan.meals.every((m) => m.skip !== undefined || !mealIsStale(plan, m, hasConsent));
 }
+
+/**
+ * AC-PLN-48: a running week whose dishes were all checked, after which only body figures such as weight or goal changed. A change that can make a
+ * dish unsafe puts an open flag on the week (migrations 0082, 0115), so without a flag there is nothing to check again.
+ */
+export function detailsChangedSince(plan: ReviewPlan, hasConsent: (personId: string) => boolean): boolean {
+  if (safetyShown(plan, hasConsent) || (plan.status !== "confirmed" && plan.status !== "in_progress")) return false;
+  return safetyShown({ ...plan, healthChangedAt: {} }, hasConsent);
+}

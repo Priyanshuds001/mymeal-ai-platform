@@ -1,11 +1,12 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, View, type TextInput as RNTextInput } from "react-native";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { TAGS } from "@core/cook/log";
 import { toggle } from "@core/cook/application";
 import { Button, Caps, Chips, Message, Page } from "../../components";
 import { useLog } from "../../log-state";
 import { Heading, LogHeader } from "../../log-ui";
+import { useVisit } from "../../visit-state";
 import { Icon } from "../../icons";
 import { Text, TextInput } from "../../ui";
 import { colors } from "../../theme";
@@ -16,6 +17,8 @@ export default function Notes() {
   const [log, set] = useLog();
   const [message, setMessage] = useState<string | null>(null);
   const box = useRef<ComponentRef<typeof RNTextInput>>(null);
+  const [{ visit }] = useVisit();
+  if (!visit) return <Redirect href="/today" />;
   return (
     <Page footer={
       <>

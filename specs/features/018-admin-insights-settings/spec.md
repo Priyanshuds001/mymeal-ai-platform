@@ -51,6 +51,7 @@ or "not available yet". Nothing is invented, and a saved setting that nothing re
   assistant, photo questions and cook suggestions show "not built yet".
 - AC-ADX-18 Model and prompts shows the engine and rule version that made recent plans. Sandbox, publish and roll back are not available
   until a model is connected.
+- AC-ADX-19 A home's area is read from its address when that names an area we serve or a cook works in. An area staff typed stays.
 
 ## Rules for every screen
 017's AC-ADS-10, 11 and 12 apply: access is checked in the database, a refused save says why and changes nothing, and no health detail

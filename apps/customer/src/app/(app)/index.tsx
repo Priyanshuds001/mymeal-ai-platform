@@ -144,6 +144,14 @@ function Home() {
         </View>
       ) : null}
 
+      {data?.planOffer && loaded ? (
+        <View style={[card, { marginTop: 20 }]}>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{data.planOffer.ended ? "Your plan has ended" : "Choose your plan"}</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>{data.planOffer.ended ? "Choose a plan to keep your meals coming." : "Start your free trial, or pick a daily, weekly or monthly plan."}</Text>
+          <Button label="Choose a plan" onPress={() => router.push("/choose-plan")} />
+        </View>
+      ) : null}
+
       {data?.nextWeek ? (
         <View style={[card, { marginTop: 20 }]}>
           <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{data.nextWeek.ended ? "Your week is over" : "Your week is almost over"}</Text>

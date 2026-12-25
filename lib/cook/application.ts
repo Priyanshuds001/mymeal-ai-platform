@@ -61,7 +61,7 @@ export function statusSteps(status: CookStatus): { title: string; note: string; 
 }
 
 export function statusHead(status: CookStatus, reason?: string | null) {
-  if (status === "approved") return { title: "Approved", note: "Our team will set up your cook account." };
+  if (status === "approved") return { title: "Approved", note: "You can take jobs once our team has set up your cook account." };
   if (status === "rejected") return { title: "Not approved", note: `Your application was not approved.${reason ? ` ${reason}` : ""}` };
   return { title: "Under review", note: "We will notify you. You cannot receive jobs until you are approved." };
 }

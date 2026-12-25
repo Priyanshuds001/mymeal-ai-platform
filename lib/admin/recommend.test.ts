@@ -26,6 +26,13 @@ describe("plan review recommendation", () => {
     expect(r.changes[1]).toContain("lower calories");
   });
 
+  it("compares a lunch and dinner plan with the share of the day those meals carry (AC-PLN-49)", () => {
+    const two = (kcal: number, protein: number) => ["lunch", "dinner"].map((meal) => ({ date: "2026-01-01", meal, eaters: [{ name: "A", kcal: kcal / 2, protein: protein / 2 }] }));
+    expect(recommend([man], two(1174, 67), [])).toEqual({ verdict: "good", changes: [], byHand: [] });
+    expect(recommend([man], two(1174, 40), []).changes).toEqual([expect.stringContaining("(plan 40 g, target 67 g for these meals)")]);
+    expect(recommend([man], two(1957, 112), []).changes[0]).toContain("lower calories by about 783 a day");
+  });
+
   it("never says good for a medical case or missing details", () => {
     expect(recommend([{ ...man, conditions: ["diabetes"] }], day(1955, 112), []).verdict).toBe("check");
     expect(recommend([{ ...man, body: undefined }], day(1955, 112), []).verdict).toBe("check");

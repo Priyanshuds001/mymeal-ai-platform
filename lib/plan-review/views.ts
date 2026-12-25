@@ -1,3 +1,4 @@
+import { shareOf } from "../domain/slot-share";
 import type { MealSlot } from "../ai/types";
 import type { Targets } from "../domain/targets";
 import type { PlanMeal, ReviewPlan } from "./types";
@@ -66,7 +67,7 @@ export interface DayTotals {
   targetKcal: number;
   /** AC-PLN-03: within 5% of the calorie target, and not short of protein. */
   targetMet: boolean;
-  /** AC-PLN-03: the day's protein is under 90% of the target, and the screen says so. */
+  /** AC-PLN-03: the protein is under 90% of the target for the meals this person has that day, and the screen says so. */
   proteinShort: boolean;
   /** These are planned figures; eaten figures come from spec 009. */
   label: "planned";
@@ -80,7 +81,9 @@ export function dayTotals(plan: ReviewPlan, personId: string, day: number, targe
   const sum = (f: (n: PlanMeal["nutritionPerPerson"][string]) => number) => meals.reduce((s, m) => s + f(m.nutritionPerPerson[personId]), 0);
   const plannedKcal = sum((n) => n.kcal);
   const plannedProteinG = sum((n) => n.proteinG);
-  const proteinShort = meals.length > 0 && plannedProteinG < targets.proteinG * PROTEIN_FLOOR;
+  // a skipped meal still counts towards the share, so skipping is not read as "enough"
+  const share = shareOf(plan.meals.filter((m) => m.day === day && m.personIds.includes(personId)).map((m) => m.slot));
+  const proteinShort = meals.length > 0 && plannedProteinG < targets.proteinG * share * PROTEIN_FLOOR;
   return {
     proteinShort,
     plannedKcal,

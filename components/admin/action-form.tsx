@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { button, input } from "./ui";
 
 export interface ActionState {
@@ -15,6 +15,16 @@ export interface ActionState {
   cookId?: string;
 }
 export type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
+
+/** "Save anyway" with no reason said nothing, so it looked broken. Only this button asks: the form's own button may be pressed again without one. */
+const askWhy = (e: MouseEvent<HTMLButtonElement>) => {
+  const reason = e.currentTarget.form?.elements.namedItem("reason");
+  if (!(reason instanceof HTMLInputElement) || reason.value.trim()) return;
+  e.preventDefault();
+  reason.setCustomValidity("Write a reason to save anyway.");
+  reason.reportValidity();
+  reason.setCustomValidity("");
+};
 
 /** A form that shows what the server answered: a refusal, warnings with a place for the reason, or what was saved. */
 export function ActionForm({ id, action, fields, style, children }: { id?: string; action: Action; fields?: Record<string, string>; style?: CSSProperties; children: ReactNode }) {
@@ -33,8 +43,8 @@ export function ActionForm({ id, action, fields, style, children }: { id?: strin
       {state.warnings?.length ? (
         <div style={{ background: "#FFF1D6", color: "#A35E00", borderRadius: 14, padding: "10px 14px", fontSize: 13, marginTop: 12 }}>
           {state.warnings.map((w) => <div key={w}>{w}</div>)}
-          <input key={state.warnedFor} name="reason" aria-label="Reason to continue" placeholder="Reason to continue" style={{ ...input, marginTop: 8 }} />
-          <button type="submit" disabled={pending} style={{ ...button.dark, marginTop: 8 }}>Save anyway</button>
+          <input key={state.warnedFor} name="reason" aria-label="Reason to continue" placeholder="Reason to continue (needed)" style={{ ...input, marginTop: 8 }} />
+          <button type="submit" disabled={pending} onClick={askWhy} style={{ ...button.dark, marginTop: 8 }}>Save anyway</button>
         </div>
       ) : null}
       {state.error && !state.warnings?.length ? <div role="alert" style={{ background: "#FDECEA", color: "#C4281F", borderRadius: 14, padding: "10px 14px", fontSize: 13, marginTop: 8 }}>{state.error}</div> : null}

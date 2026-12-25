@@ -118,6 +118,7 @@ Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is 
 | AC | Test or check |
 |---|---|
 | AC-ADM-34 (invite, change role, switch off; last super admin stays) | `lib/admin/team.test.ts` (12); `db/tests/auth.test.sql` (invite, role change, last super admin) |
+| AC-ADM-34 (dietitian invited, changed and turned off) | `lib/admin/team.test.ts`; `db/tests/dietitian_and_tidy.test.sql`, browser |
 | AC-ADM-35 (what each role can do, read only) | `team.test.ts` (matrix comes from the permission table); `permissions.test.ts` |
 | AC-ADM-36 (Home page, health hidden until revealed) | `lib/admin/homes.test.ts` |
 | AC-ADM-37 (no admin consent; "Consent needed" and not planned) | `homes.test.ts`; `db/tests/admin_homes.test.sql` (consent insert refused for every admin role). Add and edit use 004's audited functions, tested in `onboarding.test.sql` |
@@ -234,6 +235,7 @@ Target: the design file's boards "Today's meals", "Rate your meal" and "Rate bre
 | AC-EAT-09 to 12 | `consumption.test.sql`: not served or six stars refused, an edit replaces the one rating and names the cook, another household refused, direct writes refused, the owner reads their rating and the cook reads none, a reaction comment opens one allergy_safety complaint (1 hour clock) and an ordinary comment does not. `consumption.test.ts`: `validateRating` and the allergy word list |
 | AC-EAT-13, 14, 17 | `consumption.test.ts`: `dayIntake` counts only full and partial, `remainingLine`. Screen: Goal − Confirmed = Remaining strip, "confirmed" wording, "guide, not medical advice" line |
 | AC-EAT-27 | Each action is disabled while saving; failures show a plain sentence and change nothing |
+| AC-EAT-28 the dish that was cooked | `lib/consumption/confirm.ts`, `apps/customer/src/consumption-data.ts`, `nutrition-data.ts`; `lib/consumption/cooked.test.ts`, browser |
 Migrations 0021, 0022 and 0023 applied. `consumption.test.sql`: 34 assertions pass.
 Seen in the preview: Today's meals loads with the calorie strip and empty state. The confirm buttons and Rate screen were NOT seen live, because the test plan has no meal dated today and no cook can mark one served yet (spec 008 not built); they are covered by the SQL and unit tests only.
 Honest limit: the calorie and macro figures are computed on the phone from the plan and sent to `confirm_meal`; the database only bounds them (kcal 3000, protein 300, carbs 600, fat 300). They are the customer's own self-report, not a verified record.
@@ -785,4 +787,10 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-SF2-07 a cook's own phone is not shut out when strangers fill the shared sign-in limit | `app/api/cook/sign-in/route.ts`, `lib/auth/cook-sign-in.ts` | `lib/auth/cook-sign-in.test.ts` |
 | AC-ADX-02, 06, AC-ADM-11 staff see the stars given to the cook, and that a home is on its free trial | `db/migrations/0128_cook_rating_and_trial_name.sql`, `lib/admin/screens/views.ts` | `db/tests/cook_rating_and_trial_name.test.sql`, `lib/admin/screens/views.test.ts` |
 | AC-PLN-45, 46 meal suggestions and the date on Home | `lib/plan-review/suggest.ts`, `apps/customer/src/meal-suggest.tsx`, `apps/customer/src/app/(app)/index.tsx` | `lib/plan-review/suggest.test.ts`, `swap-offers.test.ts`, browser |
+| AC-PLN-47 old dish ideas are cleared | `db/migrations/0129_dietitian_and_tidy.sql` | `db/tests/dietitian_and_tidy.test.sql` |
+| AC-PLN-48 a new name, new body figures | `db/migrations/0129_dietitian_and_tidy.sql`, `lib/plan-review/plan.ts`, `apps/customer/src/app/(app)/my-plan.tsx` | `db/tests/dietitian_and_tidy.test.sql`, `lib/plan-review/confirm.test.ts`, browser |
+| AC-PLN-49 a plan is judged against the meals the home asked for | `lib/domain/slot-share.ts`, `lib/admin/recommend.ts`, `lib/plan-review/views.ts` | `recommend.test.ts`, `views.test.ts` |
+| AC-SUB-04 "Choose a plan" on Home and Profile until there is one | `lib/billing/access.ts`, `apps/customer/src/plan-offer.ts`, `home-data.ts`, `index.tsx`, `profile.tsx` | `lib/billing/billing.test.ts`, browser |
+| AC-ADM-40, AC-ADX-19 a home is named after its holder and gets its area from the address | `db/migrations/0129_dietitian_and_tidy.sql` | `db/tests/dietitian_and_tidy.test.sql`, browser |
+| AC-ADM-41 a reason for "Save anyway", no Assign on past days | `components/admin/action-form.tsx`, `schedule-screen.tsx`, `lib/admin/screens/views.ts` | `views.test.ts`, browser |
 | AC-AI-29, 30 filling dishes for every home, milk and fruit plates only on a fast | `lib/ai/rule-based/dishes.ts`, `engine.ts`, `lib/cook/dish-check.ts` | `rule-based.test.ts`, `lib/plan-review/family-swaps.test.ts` |

@@ -33,7 +33,7 @@ One issue was handled at a time: failing test, smallest fix, targeted test, then
 | MYAI-024 | P2 | Screen readers cannot tell which option is chosen (phone apps: proven in the browser build only) | Fixed | Chosen state added to options, progress bars named, weak colours darkened | About 32 screen and theme files | axe (WCAG A and AA): 0 faults on 73 screens. Not tried on real phones |
 | MYAI-025 | P2 | CI does not run the database tests, a build, app lint or a dependency check | Added, not proven | CI now runs the database tests, a build and a dependency check. The phone apps' lint is still missing | .github/workflows/ci.yml | The same commands pass here; GitHub runs them only after a push |
 | MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Fixed | Patched css-select 7 and minimatch 11 are forced under react-native-svg and @expo/fingerprint with npm overrides. react-native-svg stays at the version Expo 58 asks for: its newest release still uses the old css-select. Remove the overrides once those packages update | apps/customer/package.json, apps/cook/package.json | npm audit 0 in both apps; types, unit tests, expo-doctor and Android, iPhone and web exports pass; not run on a real phone |
-| MYAI-027 | P2 | There is no screen to create a dietitian account | Open | New feature: needs a design and owner decision |  |  |
+| MYAI-027 | P2 | There is no screen to create a dietitian account | Fixed | Staff invite a dietitian from the team page; they review plans and see nothing else | 0129, lib/admin/team.ts, team page | DB test + browser: invited, joined, approved a plan |
 | MYAI-028 | P2 | Ingredient nutrition and medical limits are marked as sample data | Open | A dietitian must supply and sign off real values. Do not sell medical plans before that |  |  |
 | MYAI-029 | P3 | An approved cook is not told | Fixed | The cook gets a notice | 0121 | cook_approval_notices |
 | MYAI-030 | P3 | Three identical "will be cooking for you" messages | Fixed | One message per cook and home | 0121 | cook_approval_notices + browser retest: exactly 1 |
@@ -41,10 +41,18 @@ One issue was handled at a time: failing test, smallest fix, targeted test, then
 | MYAI-032 | P3 | Rejected cook's timeline says documents wait for the application | Fixed | The timeline shows the real state | lib/cook/application.ts | Unit test |
 | MYAI-033 | P3 | A missing profile photo causes a failed request on every visit | Fixed | The app looks for the photo first | apps/customer avatar.tsx | Sweep: no failed requests |
 | MYAI-034 | P3 | The approve page says a cook can be assigned before their account is made | Fixed | The text now says to create the account first | verification-screen.tsx | Browser retest |
-| MYAI-035 | P3 | The customer sees the planned dish, not what was cooked | Open | Product decision: whether and how to show a changed dish |  |  |
+| MYAI-035 | P3 | The customer sees the planned dish, not what was cooked | Fixed | Today, Rate and Meal history name the dish the cook logged | lib/consumption/confirm.ts, consumption-data.ts, nutrition-data.ts | Unit test + browser |
 | MYAI-036 | P2 | Rice marked as finished is never saved | Fixed | Everyday names match: Rice, Curd, Atta | 0123 | stock_by_kitchen_name: SQL test, failed before and passes after. The screen was not clicked again after the fix |
 | MYAI-037 | P2 | A meal left without a cook from tomorrow is hidden until the day comes | Fixed | Open meals that begin later are listed and can be assigned | lib/admin/screens/views.ts, assign page.tsx, assignments-screen.tsx | Unit test + browser retest |
-| MYAI-038 | P3 | Overview can say "3 of 1 approved" cooks on shift | Open | Display only; found at the very end |  |  |
+| MYAI-038 | P3 | Overview can say "3 of 1 approved" cooks on shift | Fixed | Both numbers now count the same cooks | app/admin [screen]/page.tsx | Browser: "1 of 1 approved" |
+| MYAI-039 | P2 | Changing only a name marks a confirmed plan as out of date | Fixed | A name is no longer a health change | 0129 | DB test + browser |
+| MYAI-040 | P2 | A new customer is never offered the trial or a paid plan | Fixed | "Choose a plan" is back on Home and Profile until there is one | lib/billing/access.ts, plan-offer.ts, Home, Profile | Unit test + browser |
+| MYAI-041 | P2 | Every home that signs up is called "My home", so staff can pick the wrong one | Fixed | An unnamed home takes the account holder's name | 0129 | DB test + browser |
+| MYAI-042 | P2 | A lunch and dinner plan is judged against a whole day, so its review always says "Needs changes" | Fixed | Compared with the share of the day those meals carry | lib/domain/slot-share.ts, recommend.ts, views.ts | Unit tests |
+| MYAI-043 | P3 | Dish offers and unused recipes are kept for ever | Fixed | Cleared by the daily job | 0129 | DB test |
+| MYAI-044 | P3 | Homes show "No area given" though the address names the area | Fixed | Read from the address | 0129 | DB test + browser |
+| MYAI-045 | P3 | "Save anyway" does nothing when the reason is blank | Fixed | It asks for the reason | action-form.tsx | Browser |
+| MYAI-046 | P3 | An unknown address opens a developer page; the cook's notes step opens with no visit; Schedule offers Assign on past days; stock items listed twice | Fixed | Own "not found" page, a guard, a dash, one list | +not-found.tsx, notes.tsx, views.ts, stock.tsx | Unit test for the schedule; browser for the customer not-found page and past days |
 
 
 ## All changed files

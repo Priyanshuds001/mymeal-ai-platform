@@ -5,19 +5,23 @@ import type { SessionUser } from "../auth/types";
 const as = (adminRole: SessionUser["adminRole"], active = true): SessionUser => ({ role: "admin", adminRole, active });
 const boss = as("super_admin");
 const team = (): TeamMember[] => [
-  { id: "u1", email: "boss@x.test", adminRole: "super_admin", active: true },
-  { id: "u2", email: "ops@x.test", adminRole: "operations", active: true },
-  { id: "u3", email: "sup@x.test", adminRole: "support", active: true },
+  { id: "u1", email: "boss@x.test", role: "super_admin", active: true },
+  { id: "u2", email: "ops@x.test", role: "operations", active: true },
+  { id: "u3", email: "sup@x.test", role: "support", active: true },
 ];
 
 describe("inviting staff (AC-ADM-34)", () => {
   it("lets a super admin invite a valid email for an admin role, stored in lower case", () => {
-    expect(inviteStaff(boss, "  New@X.test ", "support")).toEqual({ ok: true, invite: { email: "new@x.test", adminRole: "support" } });
+    expect(inviteStaff(boss, "  New@X.test ", "support")).toEqual({ ok: true, invite: { email: "new@x.test", role: "support" } });
   });
   it("refuses everyone else", () => {
     for (const r of ["operations", "support", "ai_quality"] as const) expect(inviteStaff(as(r), "a@x.test", "support").ok).toBe(false);
     expect(inviteStaff({ role: "customer", adminRole: null, active: true }, "a@x.test", "support").ok).toBe(false);
     expect(inviteStaff(as("super_admin", false), "a@x.test", "support").ok).toBe(false);
+  });
+  it("lets a super admin invite a dietitian, who reviews plans and nothing else (MYAI-027)", () => {
+    expect(inviteStaff(boss, "d@x.test", "dietitian")).toEqual({ ok: true, invite: { email: "d@x.test", role: "dietitian" } });
+    expect(roleMatrix().find((r) => r.role === "dietitian")?.actions).toEqual(["read_health"]);
   });
   it("refuses a bad email or a role that is not an admin role", () => {
     expect(inviteStaff(boss, "not-an-email", "support").ok).toBe(false);
@@ -46,7 +50,7 @@ describe("changing a role and switching off (AC-ADM-34)", () => {
     expect(deactivate(boss, team(), "u1").ok).toBe(false);
   });
   it("allows demoting a super admin when another is active, but not when the other is switched off", () => {
-    const two = [...team(), { id: "u4", email: "b2@x.test", adminRole: "super_admin" as const, active: true }];
+    const two = [...team(), { id: "u4", email: "b2@x.test", role: "super_admin" as const, active: true }];
     expect(changeRole(boss, two, "u1", "operations").ok).toBe(true);
     const offTwo = two.map((m) => (m.id === "u4" ? { ...m, active: false } : m));
     expect(deactivate(boss, offTwo, "u1").ok).toBe(false);
@@ -55,8 +59,8 @@ describe("changing a role and switching off (AC-ADM-34)", () => {
 
 describe("what each role can do (AC-ADM-35)", () => {
   const matrix = roleMatrix();
-  it("lists the four admin roles in a fixed order", () => {
-    expect(matrix.map((r) => r.role)).toEqual(["super_admin", "operations", "support", "ai_quality"]);
+  it("lists the four admin roles and the dietitian in a fixed order", () => {
+    expect(matrix.map((r) => r.role)).toEqual(["super_admin", "operations", "support", "ai_quality", "dietitian"]);
   });
   it("comes from the permission table, so the screen cannot drift from it", () => {
     expect(matrix.find((r) => r.role === "super_admin")?.actions).toContain("manage_team");

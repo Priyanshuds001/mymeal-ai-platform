@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { canDo, refusal } from "./access";
+import { canDo, planOffer, refusal } from "./access";
 import { billedDays, creditDays, extendedPeriodEnd, isFreeDay, pauseCredit, type ServiceDay } from "./credit";
 import { invoiceLines, invoiceNumber, invoiceRow, sequenceOf } from "./invoice";
 import { addDays, canMove, graceDaysLeft, isOpen, pendingExpired, periodEndWords, statusLabel, trialEndsOn, trialNoticeDue, trialNoticeText } from "./lifecycle";
@@ -145,6 +145,15 @@ describe("AC-SUB-19 what each state allows", () => {
     expect(refusal(i("paused"), "confirm_week")).toMatch(/paused/);
     expect(refusal(i("expired"), "generate_plan")).toMatch(/Choose a plan/);
     expect(refusal(i("active"), "confirm_week")).toBeNull();
+  });
+  it("offers a plan until the household has one, and not when that could not be read (AC-SUB-04)", () => {
+    const row = (status: "pending_payment" | "active" | "paused" | "cancelled" | "expired", ends: string | null = null) => [{ status, trial_ends_on: null, period_ends_on: ends }];
+    expect(planOffer([], today)).toEqual({ ended: false });
+    expect(planOffer(row("expired"), today)).toEqual({ ended: true });
+    expect(planOffer(row("cancelled", "2026-12-21"), today)).toEqual({ ended: true });
+    expect(planOffer(row("cancelled", "2026-12-25"), today)).toBeNull();
+    for (const s of ["active", "paused", "pending_payment"] as const) expect(planOffer(row(s), today)).toBeNull();
+    expect(planOffer(null, today)).toBeNull();
   });
   it("keeps a cancelled plan working to its end date, and not after", () => {
     expect(canDo(i("cancelled", "2026-12-25"), "confirm_week")).toBe(true);

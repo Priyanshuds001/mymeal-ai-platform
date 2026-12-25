@@ -5,6 +5,9 @@
 
 25 December 2026. Branch `audit/full-system-e2e`, made from `origin/new-fixes` (1fc7683). Local test stack and invented people only; no production system or data was used.
 
+> **Update, 26 December 2026 (`new-fixes`):** a second full audit fixed MYAI-027, 035 and 038 and eight new findings (039 to 046). Only MYAI-028
+> is still open in the tracker: a dietitian must sign off the nutrition values and medical limits. See `MYMEAL_AI_BUG_FIX_TRACKER.md`.
+
 ## 1. Executive summary
 
 - The three apps start, connect to one database and complete the main journey: sign up, plan, approve a cook, assign, cook, serve, confirm eaten, rate.
@@ -48,10 +51,10 @@ Weak points: some rules exist twice (allergy words in TypeScript and SQL), and s
 | MYAI-019 | P2 | A cook can be assigned to a home with no address | Fixed |
 | MYAI-023 | P2 | Admin pages scroll sideways on a phone | Fixed |
 | MYAI-024 | P2 | Screen readers cannot tell which option is chosen (phone apps: proven in the browser build only) | Fixed |
-| MYAI-027 | P2 | There is no screen to create a dietitian account | Open |
+| MYAI-027 | P2 | There is no screen to create a dietitian account | Fixed |
 | MYAI-034 | P3 | The approve page says a cook can be assigned before their account is made | Fixed |
 | MYAI-037 | P2 | A meal left without a cook from tomorrow is hidden until the day comes | Fixed |
-| MYAI-038 | P3 | Overview can say "3 of 1 approved" cooks on shift | Open |
+| MYAI-038 | P3 | Overview can say "3 of 1 approved" cooks on shift | Fixed |
 
 ## 5. Cook findings
 | ID | Severity | Finding | Status |
@@ -85,7 +88,7 @@ Weak points: some rules exist twice (allergy words in TypeScript and SQL), and s
 | MYAI-030 | P3 | Three identical "will be cooking for you" messages | Fixed |
 | MYAI-031 | P3 | Kitchen list shows raw values twice | Fixed |
 | MYAI-033 | P3 | A missing profile photo causes a failed request on every visit | Fixed |
-| MYAI-035 | P3 | The customer sees the planned dish, not what was cooked | Open |
+| MYAI-035 | P3 | The customer sees the planned dish, not what was cooked | Fixed |
 | MYAI-036 | P2 | Rice marked as finished is never saved | Fixed |
 
 ## 7. Cross-platform findings
@@ -115,12 +118,12 @@ Migrations 0001 to 0105 apply cleanly to Postgres 16 and 17; all 67 database tes
 | MYAI-008 | P2 | Turning a cook off does not flag or tell their homes | Fixed |
 | MYAI-009 | P2 | An allergy saved straight to the table does not hold confirmed meals | Fixed |
 | MYAI-010 | P2 | Stopping an assignment that has not started fails | Fixed |
-| MYAI-011 | P2 | A quality reviewer can write a dietitian decision directly | Open |
+| MYAI-011 | P2 | A quality reviewer can write a dietitian decision directly | Fixed in part |
 | MYAI-012 | P2 | A pause made by staff gives no credit and the customer can undo it | Fixed in part |
 | MYAI-013 | P2 | Removing the only person eating a meal leaves the meal to be cooked | Fixed |
 | MYAI-014 | P2 | Two overlapping weeks can both be confirmed | Fixed |
 | MYAI-015 | P2 | Two sign-ups at once create two homes | Fixed |
-| MYAI-020 | P2 | Operations staff can change verification flags directly in the table | Open |
+| MYAI-020 | P2 | Operations staff can change verification flags directly in the table | Fixed |
 | MYAI-021 | P2 | Ingredient changes to a recipe already in use are not rechecked | Fixed |
 | MYAI-029 | P3 | An approved cook is not told | Fixed |
 | MYAI-030 | P3 | Three identical "will be cooking for you" messages | Fixed |
@@ -142,7 +145,7 @@ Migrations 0001 to 0105 apply cleanly to Postgres 16 and 17; all 67 database tes
 - Admin pages need password and authenticator code. Unsigned payment messages are refused.
 - Security headers are present; the content policy limits framing, base address and objects but not scripts.
 - No key or password was found in the code by the reviewers. Dependencies: web 0 advisories; phone apps 0 after MYAI-026.
-- Access issues still open: MYAI-011 and 020. Fixed: MYAI-002, 009 and 021.
+- Access issues: MYAI-011 is fixed in part. Fixed: MYAI-002, 009, 020 and 021.
 
 ## 11. AI and meal planning
 
@@ -198,7 +201,7 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 | Allergy safety | Ready with conditions | Known gaps closed and retested. Ingredient data is still marked as sample |
 | Access control | Ready with conditions | Probes refused. MYAI-011 and 020 need a decision |
 | Payments | Not ready | Never run against a payment provider; the daily job that ends old plans (0106) has not run on a live database |
-| Medical plans | Not ready | MYAI-027 and 028 |
+| Medical plans | Not ready | MYAI-028: a dietitian must sign off the values |
 | Accessibility | Ready with conditions | No automatic faults in the browser build; no screen reader or phone was used |
 | Performance at scale | Unable to determine | Only small local measurements |
 | Operations, monitoring, backups | Unable to determine | No access |
@@ -216,7 +219,7 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 | MYAI-014 | P2 | Two overlapping weeks can both be confirmed | Fixed |
 | MYAI-015 | P2 | Two sign-ups at once create two homes | Fixed |
 | MYAI-022 | P2 | The standard planner ignores disliked foods | Fixed |
-| MYAI-027 | P2 | There is no screen to create a dietitian account | Open |
+| MYAI-027 | P2 | There is no screen to create a dietitian account | Fixed |
 | MYAI-029 | P3 | An approved cook is not told | Fixed |
 
 ## 18. ECC review findings
@@ -228,11 +231,11 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 | MYAI-006 | P2 | Pause credit is wrong around the 6 pm cut-off | Fixed |
 | MYAI-009 | P2 | An allergy saved straight to the table does not hold confirmed meals | Fixed |
 | MYAI-010 | P2 | Stopping an assignment that has not started fails | Fixed |
-| MYAI-011 | P2 | A quality reviewer can write a dietitian decision directly | Open |
+| MYAI-011 | P2 | A quality reviewer can write a dietitian decision directly | Fixed in part |
 | MYAI-012 | P2 | A pause made by staff gives no credit and the customer can undo it | Fixed in part |
 | MYAI-014 | P2 | Two overlapping weeks can both be confirmed | Fixed |
 | MYAI-015 | P2 | Two sign-ups at once create two homes | Fixed |
-| MYAI-020 | P2 | Operations staff can change verification flags directly in the table | Open |
+| MYAI-020 | P2 | Operations staff can change verification flags directly in the table | Fixed |
 | MYAI-021 | P2 | Ingredient changes to a recipe already in use are not rechecked | Fixed |
 | MYAI-024 | P2 | Screen readers cannot tell which option is chosen (phone apps: proven in the browser build only) | Fixed |
 | MYAI-025 | P2 | CI does not run the database tests, a build, app lint or a dependency check | Added, not proven |

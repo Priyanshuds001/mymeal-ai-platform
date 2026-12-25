@@ -1,6 +1,6 @@
 import { calculateTargets } from "@core/domain/targets";
 import { indiaToday } from "@core/plan-review/cutoff";
-import type { Outcome } from "@core/consumption/confirm";
+import { cookedOther, type Outcome } from "@core/consumption/confirm";
 import type { LogRow } from "@core/consumption/intake";
 import { weekDates, type DayFacts, type Goals } from "@core/consumption/nutrition";
 import { loadPlan } from "./plan-data";
@@ -46,12 +46,20 @@ export async function loadNutrition() {
 
   const recipeIds = [...new Set(meals.map((m) => m.recipe_id).filter((r): r is string => !!r))];
   const ids = meals.map((m) => m.id);
-  const [recipesR, logsR] = await Promise.all([
+  const [recipesR, logsR, madeR] = await Promise.all([
     recipeIds.length ? supabase.from("recipes").select("id,name").in("id", recipeIds) : Promise.resolve({ data: [], error: null }),
     ids.length ? supabase.from("consumption_logs").select("meal_id,profile_id,outcome,source,kcal,protein_g,carbs_g,fat_g,logged_at").in("meal_id", ids) : Promise.resolve({ data: [], error: null }),
+    ids.length ? supabase.from("visit_logs").select("meal_id,made:log->made").in("meal_id", ids) : Promise.resolve({ data: [], error: null }),
   ]);
-  if (recipesR.error || logsR.error) throw new Error("confirmations_unavailable");
+  if (recipesR.error || logsR.error || madeR.error) throw new Error("confirmations_unavailable");
   const dish = new Map((recipesR.data ?? []).map((r: { id: string; name: string }) => [r.id, r.name]));
+  const made = new Map(((madeR.data ?? []) as { meal_id: string; made: unknown }[]).map((l) => [l.meal_id, l.made]));
+  // history names what was cooked, which can differ from the plan (AC-EAT-28)
+  const dishOf = (m: { id: string; recipe_id: string | null }) => {
+    const planned = m.recipe_id ? dish.get(m.recipe_id) ?? null : null;
+    const other = cookedOther(made.get(m.id), planned ?? "");
+    return other?.instead ? other.dishes.join(", ") : planned;
+  };
   const eats = (eatsR.data ?? []) as { profile_id: string; meal_slot: string; eats_at_home: boolean }[];
 
   const logs: LogRow[] = (logsR.data ?? []).map((l: Record<string, unknown>) => ({
@@ -69,7 +77,7 @@ export async function loadNutrition() {
       goals: { kcal: Math.round(t.kcal), proteinG: Math.round(t.proteinG), carbsG: Math.round(t.carbsG), fatG: Math.round(t.fatG) },
       days: dates.map((date) => ({
         date,
-        meals: meals.filter((m) => m.slot_date === date && eatsSlot(m.slot)).map((m) => ({ mealId: m.id, slot: m.slot, dish: m.recipe_id ? dish.get(m.recipe_id) ?? null : null })),
+        meals: meals.filter((m) => m.slot_date === date && eatsSlot(m.slot)).map((m) => ({ mealId: m.id, slot: m.slot, dish: dishOf(m) })),
       })),
     };
   });

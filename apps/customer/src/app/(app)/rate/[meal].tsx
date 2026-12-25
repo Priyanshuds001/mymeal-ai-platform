@@ -87,7 +87,7 @@ function Rate() {
     setBusy(false);
   }
 
-  const name = data?.meal?.card.name;
+  const name = data?.meal?.cooked?.instead ? data.meal.cooked.dishes.join(", ") : data?.meal?.card.name;
   const slot = data?.meal ? SLOT[data.meal.card.slot] ?? data.meal.card.slot : "";
   const box = { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 10 } as const;
   const title = (t: string) => <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text, marginBottom: 10 }}>{t}</Text>;

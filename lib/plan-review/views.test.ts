@@ -55,6 +55,18 @@ describe("planned totals (AC-PLN-03)", () => {
     expect(t.label).toBe("planned");
     expect(t.targetMet).toBe(Math.abs(t.plannedKcal - t.targetKcal) / t.targetKcal <= 0.05);
   });
+  it("judges protein against the meals the home asked for, not a whole day (AC-PLN-49)", async () => {
+    const plan = await makePlan(household({ mealsWanted: ["lunch", "dinner"] }));
+    const target = calculateTargets(plan.people[0]);
+    const planned = dayTotals(plan, "asha", 0, target).plannedProteinG;
+    const need = (share: number) => dayTotals(plan, "asha", 0, { ...target, proteinG: planned / share }).proteinShort;
+    expect(need(0.6)).toBe(false); // exactly what lunch and dinner should carry
+    expect(need(0.5)).toBe(true);
+    const lunch = plan.meals.find((x) => x.day === 0 && x.slot === "lunch")!;
+    const r = skipMeal(plan, mealKey(lunch), EARLY);
+    if (!r.ok) throw new Error("setup");
+    expect(dayTotals(r.plan, "asha", 0, { ...target, proteinG: planned / 0.6 }).proteinShort).toBe(true); // skipping is not "enough"
+  });
   it("leaves skipped meals out and then is not met", async () => {
     const plan = await makePlan();
     const m = plan.meals.find((x) => x.day === 0 && x.slot === "lunch")!;

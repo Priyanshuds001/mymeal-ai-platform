@@ -60,7 +60,7 @@ export default function Stock() {
       <Box>
         <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>Other items (optional)</Text>
         <Text style={{ fontSize: 11, color: colors.muted }}>Rice, dals, spices, milk, eggs and more</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{others.map((o) => jar(o))}</View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{others.filter((o) => !used.some((i) => i.name === o || i.name.startsWith(`${o},`))).map((o) => jar(o))}</View>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
           <TextInput accessibilityLabel="Item name" value={name} onChangeText={setName} maxLength={40} placeholder="Item name" placeholderTextColor="#686D84"
             style={{ flex: 1, height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, fontSize: 14, color: colors.text }} />

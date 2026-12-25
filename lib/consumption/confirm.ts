@@ -31,6 +31,17 @@ export function eatenFigures(planned: Figures, outcome: Outcome, share?: Partial
 /** The meal states from the moment the cook has served it. */
 const SERVED_OR_LATER: ReadonlySet<string> = new Set(["served", "confirmed_eaten", "partially_eaten", "skipped", "unconfirmed"]);
 
+/**
+ * What the cook wrote down as made, when it is not the planned dish (AC-EAT-28). `instead` is false when the planned dish was made too.
+ * `made` comes from the saved log, so anything that is not a list of named dishes is ignored.
+ */
+export function cookedOther(made: unknown, planned: string): { dishes: string[]; instead: boolean } | null {
+  const same = (s: string) => s.trim().toLowerCase();
+  const names = (Array.isArray(made) ? made : []).map((d) => (typeof d?.name === "string" ? d.name.trim() : "")).filter(Boolean);
+  const dishes = names.filter((n, i) => same(n) !== same(planned) && names.findIndex((x) => same(x) === same(n)) === i);
+  return dishes.length ? { dishes, instead: !names.some((n) => same(n) === same(planned)) } : null;
+}
+
 export type ConfirmCheck = { ok: true } | { ok: false; reason: string };
 
 /** A meal can be confirmed once served, and changed for 48 hours after it was served (AC-EAT-01, 06). */
