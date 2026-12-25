@@ -4,7 +4,10 @@
 set -u
 cd "$(dirname "$0")/.."
 box="mymeal-dbtest-$$"
-docker run -d --rm --name "$box" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 >/dev/null || exit 1
+# Supabase's own Postgres, started as an empty database: it has the scheduler and the block on "update without where" that live has.
+docker run -d --rm --name "$box" --user postgres --entrypoint sh public.ecr.aws/supabase/postgres:17.12.0.012 -c '
+  PATH=/usr/lib/postgresql/bin:$PATH
+  initdb -D /tmp/db -U postgres -A trust --locale=C.UTF-8 >/dev/null && exec postgres -D /tmp/db -c shared_preload_libraries=pg_cron' >/dev/null || exit 1
 # KEEP=1 leaves the database running, to look into a failure
 [ "${KEEP:-}" ] && echo "keeping $box" || trap 'docker rm -f "$box" >/dev/null 2>&1' EXIT
 
