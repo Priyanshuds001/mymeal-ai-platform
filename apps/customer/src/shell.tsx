@@ -34,14 +34,14 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           const go = () => navigateToTab(target.key);
           if (t.centre) {
             return (
-              <Pressable key={t.route} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={go}
+              <Pressable key={t.route} accessibilityRole="tab" accessibilityLabel={t.label} aria-selected={on} accessibilityState={{ selected: on }} onPress={go}
                 style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center" }}>
                 <Icon name={t.icon} color="#fff" fill="#fff" stroke={0} size={24} />
               </Pressable>
             );
           }
           return (
-            <Pressable key={t.route} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={go}
+            <Pressable key={t.route} accessibilityRole="tab" accessibilityLabel={t.label} aria-selected={on} accessibilityState={{ selected: on }} onPress={go}
               style={{ width: 48, height: 52, alignItems: "center", justifyContent: "center", gap: 4 }}>
               <Icon name={t.icon} color={on ? colors.text : "#8F94AB"} stroke={on ? 2.2 : 1.8} size={24} />
               <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: on ? colors.text : "transparent" }} />

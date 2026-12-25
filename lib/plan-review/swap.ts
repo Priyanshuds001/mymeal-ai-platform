@@ -8,7 +8,7 @@ import { maxPortion, validateMeal } from "../domain/safety";
 import { calculateTargets } from "../domain/targets";
 import type { Ingredient, Person } from "../domain/types";
 import { canConfirm, isApproved, isOutdated } from "./confirm";
-import { isBeforeCutoff, mealDate } from "./cutoff";
+import { indiaToday, isBeforeCutoff, mealDate } from "./cutoff";
 import { findMeal } from "./plan";
 import type { PlanMeal, ReviewPlan, SwapRecord } from "./types";
 
@@ -55,12 +55,16 @@ function whyWaiting(plan: ReviewPlan, now: Date, hasConsent: (personId: string) 
 
 type Gate = { ok: true; meal: PlanMeal } | { ok: false; error: SwapError };
 
+/** Nothing sets a plan to in_progress, so a confirmed week counts as started from its first day, as in the database (0108). */
+export const medicalWeekStarted = (plan: ReviewPlan, now: Date) =>
+  !!plan.medicalFlag && (plan.status === "in_progress" || plan.status === "completed" || (plan.status === "confirmed" && plan.startDate <= indiaToday(now)));
+
 /** The same refusals as `mymeal.choose_swap` and `mymeal.set_portion`, so the screen and the database agree. */
 function gate(plan: ReviewPlan, key: string, now: Date, hasConsent: (personId: string) => boolean): Gate {
   if (plan.status === "rejected") return { ok: false, error: "plan_closed" };
   if (plan.status === "pending_dietitian_review") return { ok: false, error: whyWaiting(plan, now, hasConsent) };
   // a running plan that needed a dietitian is changed through support, not by the customer
-  if (plan.medicalFlag && (plan.status === "in_progress" || plan.status === "completed")) return { ok: false, error: "plan_started" };
+  if (medicalWeekStarted(plan, now)) return { ok: false, error: "plan_started" };
   const meal = findMeal(plan, key);
   if (!meal) return { ok: false, error: "no_such_meal" };
   if (meal.skip) return { ok: false, error: "meal_skipped" };

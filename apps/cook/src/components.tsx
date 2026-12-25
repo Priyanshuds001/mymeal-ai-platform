@@ -66,7 +66,7 @@ export function Field({ label, value, onChange, placeholder }: { label: string; 
   return (
     <>
       <Label>{label}</Label>
-      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#9399AE" maxLength={80}
+      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#686D84" maxLength={80}
         style={{ height: 54, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 14, fontSize: 15, color: colors.text, backgroundColor: colors.card }} />
     </>
   );

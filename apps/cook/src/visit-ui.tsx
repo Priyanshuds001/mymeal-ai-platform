@@ -65,7 +65,7 @@ export function Plate({ size = 48, dish }: { size?: number; dish?: string }) {
 
 export function Tick({ on, label, note, warning, right, strike, onPress }: { on: boolean; label: string; note?: string; warning?: boolean; right?: string; strike?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={right ? `${label}, ${right}` : label} onPress={onPress}
+    <Pressable accessibilityRole="checkbox" aria-checked={on} accessibilityState={{ checked: on }} accessibilityLabel={right ? `${label}, ${right}` : label} onPress={onPress}
       style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, paddingVertical: 4 }}>
       <View style={{ width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.limeDark : colors.card, borderWidth: on ? 0 : 2, borderColor: colors.borderStrong }}>
         {on ? <Icon name="check" size={14} color="#fff" stroke={3} /> : null}
@@ -122,11 +122,11 @@ const TABS = [["home", "Today", "/today"], ["bag", "Jobs", "/jobs"], ["calendar"
 export function TabBar({ active, newJobs = 0 }: { active: (typeof TABS)[number][1]; newJobs?: number }) {
   const router = useRouter();
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: colors.card, borderRadius: 32, borderWidth: 1, borderColor: colors.border, height: 68, alignItems: "center" }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", justifyContent: "space-around", backgroundColor: colors.card, borderRadius: 32, borderWidth: 1, borderColor: colors.border, height: 68, alignItems: "center" }}>
       {TABS.map(([icon, name, path]) => {
         const on = name === active;
         return (
-          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={() => (name === "Profile" ? router.push(path) : router.replace(path))}
+          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} aria-selected={on} accessibilityState={{ selected: on }} onPress={() => (name === "Profile" ? router.push(path) : router.replace(path))}
             style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", gap: 3 }}>
             <Icon name={icon} size={22} color={on ? colors.ink : "#8A90A6"} />
             {name === "Jobs" && newJobs && !on ? <View style={{ position: "absolute", top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: "#E5392F" }} /> : null}

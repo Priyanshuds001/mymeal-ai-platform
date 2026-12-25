@@ -99,7 +99,7 @@ function ChoosePlan() {
             </View>
           </View>
 
-          <Pressable accessibilityRole="radio" accessibilityState={{ checked: choice === "trial", disabled: trialBlocked }} accessibilityLabel={trialBlocked ? "Free trial, already used" : `Free trial, ${data.trialDays} days, no payment now`}
+          <Pressable accessibilityRole="radio" aria-checked={choice === "trial"} accessibilityState={{ checked: choice === "trial", disabled: trialBlocked }} accessibilityLabel={trialBlocked ? "Free trial, already used" : `Free trial, ${data.trialDays} days, no payment now`}
             disabled={trialBlocked} onPress={() => setChoice("trial")}
             style={{ marginTop: 12, minHeight: 80, borderRadius: 24, padding: 14, flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.limeTint, borderWidth: 2, borderColor: choice === "trial" ? colors.lime : colors.border, opacity: trialBlocked ? 0.5 : 1 }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center" }}><Icon name="leaf" size={22} color="#fff" /></View>
@@ -116,7 +116,7 @@ function ChoosePlan() {
               const price = priceFor(data.prices, k);
               const on = choice === k;
               return (
-                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: price === null }} accessibilityLabel={`${KIND_LABEL[k]}, ${price === null ? "not available yet" : formatRupees(price)}, ${KIND_NOTE[k]}`}
+                <Pressable key={k} accessibilityRole="radio" aria-checked={on} accessibilityState={{ checked: on, disabled: price === null }} accessibilityLabel={`${KIND_LABEL[k]}, ${price === null ? "not available yet" : formatRupees(price)}, ${KIND_NOTE[k]}`}
                   disabled={price === null} onPress={() => setChoice(k)}
                   style={{ flex: 1, minHeight: 84, borderRadius: 22, padding: 12, backgroundColor: colors.card, borderWidth: 2, borderColor: on ? colors.lime : colors.border, opacity: price === null ? 0.55 : 1 }}>
                   <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{KIND_LABEL[k]}</Text>
@@ -131,7 +131,7 @@ function ChoosePlan() {
             <Text accessibilityRole="header" style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>PAY WITH</Text>
             <View accessibilityRole="radiogroup" accessibilityLabel="Pay with">
               {([["upi", "UPI", "Pay with any UPI app", "phone"], ["card", "Card", "Credit or debit card", "card"]] as const).map(([id, title, note, icon]) => (
-                <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: method === id }} accessibilityLabel={`${title}, ${note}`} onPress={() => setMethod(id)}
+                <Pressable key={id} accessibilityRole="radio" aria-checked={method === id} accessibilityState={{ checked: method === id }} accessibilityLabel={`${title}, ${note}`} onPress={() => setMethod(id)}
                   style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 }}>
                   <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={colors.limeDark} /></View>
                   <View style={{ flex: 1 }}>

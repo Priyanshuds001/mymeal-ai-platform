@@ -160,7 +160,7 @@ async function day(s: Session, screen: string) {
           { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined, details: q.complaints.map((c) => ({ label: `#${c.code} · ${TYPES[c.type]}`, value: when(c.openedAt) })) },
         ]}
         needs={o.held?.length ? [{ count: o.held.length, title: "Meals held for a safety check", sub: o.held.slice(0, 3).map((h) => `#${h.code} ${h.slot} ${h.day === s.today ? "today" : "tomorrow"}`).join(", "), href: "/admin/customers", action: "Open customers", urgent: true }, ...needs] : needs}
-        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }, { label: "Nothing planned", count: counts.notPlanned }, { label: "On hold for a safety check", count: counts.held }]}
+        glance={[{ label: "Logged", count: counts.logged }, { label: "Being cooked", count: counts.cooking }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }, { label: "Nothing planned", count: counts.notPlanned }, { label: "On hold for a safety check", count: counts.held }]}
       />
     );
   }
@@ -169,7 +169,7 @@ async function day(s: Session, screen: string) {
       limits={limits}
       stats={[
         { label: "Visits today", value: total, sub: columnDay(s.today) },
-        { label: "Logged", value: counts.logged, sub: total ? `${percent}% done` : "no visits today", tone: "#4C8A0E" },
+        { label: "Logged", value: counts.logged, sub: total ? `${percent}% done` : "no visits today", tone: "#437B0C" },
         { label: "Late or at risk", value: counts.late + counts.noShow, sub: "needs a call", tone: "#A35E00" },
         { label: "Open assignments", value: board.openAssignments.length, sub: "homes with no cook", tone: "#C4281F" },
         { label: "Cooks on shift", value: onShift, sub: `of ${approved} approved` },
@@ -181,7 +181,7 @@ async function day(s: Session, screen: string) {
         cook: cookName(v.cookId),
         cooking: `${mealName(v.meal)} · ${planned.meals.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
         status: visitLabel(v.status, v.start, minutes),
-        tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" || v.status === "awaiting_reply" || v.status === "held" ? "amber" : "grey",
+        tone: v.status === "logged" || v.status === "cooking" ? "green" : v.status === "no_show" ? "red" : v.status === "late" || v.status === "awaiting_reply" || v.status === "held" ? "amber" : "grey",
       }))}
       needs={needs}
       alerts={[

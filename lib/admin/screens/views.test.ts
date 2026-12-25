@@ -91,6 +91,16 @@ describe("All assignments (AC-ADM-18)", () => {
     expect(view.rows.find((r) => r.meal === "Dinner" && r.householdId === "k")).toMatchObject({ cook: null, from: "-", until: "-" });
   });
 
+  it("MYAI-037 lists a meal left open from a later day, with that day", () => {
+    const open = asg("a2", "k", null, { startDate: "2026-12-18" });
+    const stopped = data({ assignments: [asg("a1", "k", "s", { endDate: TODAY }), open] });
+    const rows = assignmentsView(stopped, TODAY, { tab: "empty", q: "" }).rows.filter((r) => r.householdId === "k" && r.meal === "Lunch");
+    expect(rows).toEqual([expect.objectContaining({ cook: null, from: "18 Dec", openFrom: "2026-12-18", assignmentId: null })]);
+    // someone already asked for those days: nothing is open
+    const covered = data({ assignments: [asg("a1", "k", "s", { endDate: TODAY }), asg("a3", "k", "s", { startDate: "2026-12-18", status: "requested" })] });
+    expect(assignmentsView(covered, TODAY, { tab: "empty", q: "" }).rows.filter((r) => r.householdId === "k" && r.meal === "Lunch")).toEqual([]);
+  });
+
   it("marks a cook who was asked and has not replied", () => {
     const rows = (status: "requested" | "accepted") => assignmentsView(data({ assignments: [asg("a1", "k", "s", { status })] }), TODAY, { tab: "all", q: "" }).rows;
     expect(rows("requested").find((r) => r.assignmentId === "a1")).toMatchObject({ cook: "Sunita (asked)", waiting: true });
@@ -144,6 +154,11 @@ describe("Cook directory and profile (FR-COOK-02, AC-ADM-08)", () => {
 });
 
 describe("Assign a cook (AC-ADM-11, 14)", () => {
+  it("MYAI-019 says when the home has no address", () => {
+    const d = data();
+    const view = (hasAddress?: boolean) => assignView({ ...d, homes: d.homes.map((h) => ({ ...h, hasAddress })) }, "k", TODAY, {})?.home.noAddress;
+    expect([view(false), view(true), view(undefined)]).toEqual([true, false, false]);
+  });
   it("shows the home's needs and who is free, ordered by name", () => {
     const view = assignView(data(), "k", TODAY, {});
     expect(view?.home).toMatchObject({ title: "#H-K · Baner", people: 3, meals: "14 a week", starts: "21 Dec", visits: "11:00 am and 6:30 pm" });

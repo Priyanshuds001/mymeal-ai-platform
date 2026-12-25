@@ -31,7 +31,7 @@ export default function Review() {
     const r = await sendOrKeep({ clientId: job.clientId, mealId: job.mealId, label: `${cap(visit.slot)} · ${visit.householdName}`, payload }, () => saveLog(job.clientId, job.mealId, payload));
     setBusy(false);
     if (!r.ok) return setNote(`Not sent. ${r.message} Your answers are still here.`);
-    done("kept" in r ? { unchecked: [], stockNotSaved: [], onPhone: true } : r.data);
+    done("kept" in r ? { unchecked: [], stockNotSaved: [], onPhone: true, signIn: r.signIn } : r.data);
     router.replace("/log/saved");
   };
   return (

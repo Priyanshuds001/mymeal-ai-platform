@@ -3,6 +3,7 @@ import { household, member } from "../ai/fixtures";
 import { RuleBasedEngine } from "../ai/rule-based/engine";
 import { addPeanut, wrapEngine } from "../ai/test-helpers";
 import { CUSTOMER_MESSAGE } from "../ai/generate-plan";
+import { ALLERGY_WAITING_MESSAGE } from "./generation";
 import { sampleIngredients } from "../domain/sample-ingredients";
 import type { HouseholdDraft } from "../ai/types";
 import { createPlanGeneration, type GenerationDeps, type LogRow } from "./generation";
@@ -98,6 +99,14 @@ describe("generation (AC-PLN-40, AC-AI-24)", () => {
   it("a household that cannot be read is 'needs_input', not a crash", async () => {
     const { gen, saved } = setup({}, null);
     expect((await gen.run("h-1")).status).toBe("needs_input");
+    expect(saved).toEqual([]);
+  });
+
+  it("MYAI-016 says a typed allergy is waiting, instead of that a plan is being prepared", async () => {
+    const home = nutty();
+    home.members[0].unmappedAllergies = ["drumstick"];
+    const { gen, saved } = setup({}, home);
+    expect(await gen.run("h-1")).toEqual({ status: "rejected", message: ALLERGY_WAITING_MESSAGE });
     expect(saved).toEqual([]);
   });
 

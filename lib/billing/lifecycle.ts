@@ -52,6 +52,11 @@ export const pendingExpired = (createdAt: string, now: Date): boolean => now.get
 export const graceDaysLeft = (failedOnIso: string, todayIso: string, graceDays: number = DEFAULT_GRACE_DAYS): number =>
   graceDays - daysBetween(failedOnIso, todayIso);
 
+/** A paid plan can be renewed from this many days before its last paid day (`begin_checkout`, migration 0109). */
+export const RENEW_DAYS = 3;
+export const canRenew = (s: { status: SubStatus; isTrial: boolean; periodEndsOn: string | null; graceUntil: string | null }, todayIso: string): boolean =>
+  s.status === "active" && !s.isTrial && (!!s.graceUntil || (!!s.periodEndsOn && daysBetween(todayIso, s.periodEndsOn) <= RENEW_DAYS));
+
 /** The word the Subscription screen shows (AC-SUB-14). An active subscription with no payment yet and a trial date still running is "On trial". */
 export function statusLabel(status: SubStatus, trialEndsIso: string | null, todayIso: string, hasPaid: boolean): string {
   if (status === "active") return trialEndsIso && !hasPaid && todayIso <= trialEndsIso ? "On trial" : "Active";

@@ -38,6 +38,8 @@ function toMemberDraft(m: MemberAnswers, today: string, homeDislikes: string[] =
   draft.medicines = m.medicines ?? [];
   draft.pregnant = m.pregnant ?? false;
   draft.breastfeeding = m.breastfeeding ?? false;
+  const dislikes = [...new Set([...(m.dislikes ?? []), ...homeDislikes])];
+  if (dislikes.length) draft.dislikes = dislikes;
   return draft;
 }
 

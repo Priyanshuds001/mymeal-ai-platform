@@ -9,6 +9,7 @@ describe("database refusals become error codes (AC-PLN-37)", () => {
     ["this plan is closed", "plan_closed"],
     ["this plan is waiting for a review", "waiting_for_review"],
     ["this plan has started; contact support to change it", "plan_started"],
+    ["another confirmed plan covers some of these days", "weeks_overlap"],
     ["meal not found", "no_such_meal"],
     ["plan not found", "no_such_plan"],
     ["not your plan", "no_such_plan"],

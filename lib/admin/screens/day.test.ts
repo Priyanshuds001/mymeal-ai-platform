@@ -105,6 +105,12 @@ describe("AC-ADM-22 what needs a person today", () => {
     expect(todayVisits(held, "2026-12-22")[0]).toMatchObject({ held: true });
     expect(visitLabel("held", "11:00", 13 * 60)).toBe("On hold for a safety check");
   });
+  it("MYAI-018 marks a visit whose cook has started", () => {
+    const started = { ...data, planned: { days: ["2026-12-22"], meals: [{ householdId: "h1", date: "2026-12-22", meal: "lunch", dish: "Dal", cooking: true }] } };
+    expect(todayVisits(started, "2026-12-22")[0]).toMatchObject({ cooking: true });
+    expect(at(started, 23 * 60)).toEqual([]);
+    expect(visitLabel("cooking", "11:00", 13 * 60)).toBe("Being cooked");
+  });
   it("shortens a long list of homes", () => {
     const asked = ["h1", "h2", "h3", "h4", "h5"].map((householdId) => ({ ...data.assignments[0], id: householdId, householdId, status: "requested" as const }));
     expect(at({ ...data, assignments: asked }, 9 * 60)[0].sub).toBe("#h1, #h2, #h3 and 2 more");

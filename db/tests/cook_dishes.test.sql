@@ -33,6 +33,9 @@ BEGIN
 
   t := pg_temp.run(ck, format('select mymeal.cook_save_log(gen_random_uuid(), %L, %L::jsonb)::text', m1, jsonb_build_object('made', jsonb_build_array(jsonb_build_object('name', 'Poha with peanuts', 'for', jsonb_build_array(p))))));
   IF t NOT LIKE 'ERR 23514%contains peanut, which Asha avoids%' THEN RAISE EXCEPTION 'FAIL unsafe dish saved %', t; END IF; n := n + 1;
+  -- MYAI-001: naming nobody means it could be for anyone
+  t := pg_temp.run(ck, format('select mymeal.cook_save_log(gen_random_uuid(), %L, %L::jsonb)::text', m1, jsonb_build_object('made', jsonb_build_array(jsonb_build_object('name', 'Poha with peanuts', 'for', '[]'::jsonb)))));
+  IF t NOT LIKE 'ERR 23514%contains peanut, which Asha avoids%' THEN RAISE EXCEPTION 'FAIL unsafe dish for nobody saved %', t; END IF; n := n + 1;
   t := pg_temp.run(ck, format('select mymeal.cook_save_log(gen_random_uuid(), %L, %L::jsonb)::text', m1, jsonb_build_object('made', jsonb_build_array(
          jsonb_build_object('name', 'Vegetable upma', 'for', jsonb_build_array(p)), jsonb_build_object('name', 'Aunty special', 'for', jsonb_build_array(p))), 'tags', jsonb_build_array('Someone unwell'))));
   IF t LIKE 'ERR%' OR (t::jsonb -> 'unchecked') <> '["Aunty special"]'::jsonb THEN RAISE EXCEPTION 'FAIL checked and typed dishes %', t; END IF; n := n + 1;

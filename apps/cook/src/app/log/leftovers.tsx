@@ -42,7 +42,7 @@ export default function Leftovers() {
         const left = log.leftovers[dish];
         return (
           <Box key={dish} on={!!left}>
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!left }} accessibilityLabel={`${dish} has some left`} onPress={() => { setNote(null); set((l) => setLeftover(l, dish, { halves: left ? 0 : 1 })); }}
+            <Pressable accessibilityRole="checkbox" aria-checked={!!left} accessibilityState={{ checked: !!left }} accessibilityLabel={`${dish} has some left`} onPress={() => { setNote(null); set((l) => setLeftover(l, dish, { halves: left ? 0 : 1 })); }}
               style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}>
               <Plate size={40} />
               <View style={{ flex: 1 }}>

@@ -161,7 +161,7 @@ function Plan() {
             const on = i === shownIndex;
             return (
               <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={fastsOn(d.day).length ? `${spoken(d.date)}, fasting day` : spoken(d.date)} accessibilityState={{ selected: on }} onPress={() => setPicked(i)}
-                style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.lime : colors.card, borderWidth: 1, borderColor: on ? colors.lime : colors.border }}>
+                style={{ flex: 1, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.limeDark : colors.card, borderWidth: 1, borderColor: on ? colors.limeDark : colors.border }}>
                 <Text style={{ fontSize: 11, fontWeight: "600", color: on ? "#fff" : colors.muted }}>{WEEKDAY.format(new Date(`${d.date}T00:00:00Z`))}</Text>
                 <Text style={{ fontSize: 17, fontWeight: "800", color: on ? "#fff" : colors.text }}>{Number(d.date.slice(8))}</Text>
                 {fastsOn(d.day).length ? (

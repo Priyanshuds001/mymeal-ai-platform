@@ -119,7 +119,7 @@ export default function Apply() {
             );
           })}
           {cook ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>Only our admins see your documents.</Text> : (
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: a.backgroundCheck }} onPress={() => set({ backgroundCheck: !a.backgroundCheck })}>
+          <Pressable accessibilityRole="switch" aria-checked={a.backgroundCheck} accessibilityState={{ checked: a.backgroundCheck }} onPress={() => set({ backgroundCheck: !a.backgroundCheck })}>
             <Card>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <Text style={{ flex: 1, fontSize: 12, color: colors.muted }}>

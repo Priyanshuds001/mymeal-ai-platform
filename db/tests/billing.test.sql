@@ -127,9 +127,9 @@ BEGIN
 
   -- ===== AC-SUB-16 pause and resume, AC-SUB-17 change plan =====
   PERFORM pg_temp.val_as(cust1, format('select mymeal.pause_subscription(%L)::text', sub2));
-  SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND status = 'paused' AND paused_from = today;
+  SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND status = 'paused' AND paused_from = mymeal.first_open_day();   -- the first day not cooked (0110)
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-16 pause did not take (%)', c; END IF;  n := n + 1;
-  UPDATE mymeal.subscriptions SET paused_from = today - 3 WHERE id = sub2;
+  UPDATE mymeal.subscriptions SET paused_from = mymeal.first_open_day() - 3 WHERE id = sub2;
   PERFORM pg_temp.val_as(cust1, format('select mymeal.resume_subscription(%L)::text', sub2));
   SELECT count(*) INTO c FROM mymeal.subscriptions WHERE id = sub2 AND status = 'active' AND credit_days = 3 AND period_ends_on = today + 10;
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-SUB-16 resume did not give back exactly the paused days (%)', c; END IF;  n := n + 1;

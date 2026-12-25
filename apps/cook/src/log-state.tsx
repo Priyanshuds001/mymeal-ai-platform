@@ -6,7 +6,7 @@ import { supabase } from "./supabase";
  * The meal log being filled in, for one meal. Its id is made here so that sending it twice saves it once (AC-COOK-35).
  * While being filled in it is held in memory; once submitted without a connection it waits in the outbox (outbox.ts).
  */
-export type Sent = { unchecked: string[]; stockNotSaved: string[]; onPhone?: boolean };
+export type Sent = { unchecked: string[]; stockNotSaved: string[]; onPhone?: boolean; signIn?: boolean };
 type Job = { mealId: string; clientId: string; sent?: Sent };
 type Value = [MealLog, (change: (log: MealLog) => MealLog) => void, { job?: Job; begin: (mealId: string) => void; done: (sent: Sent) => void }];
 

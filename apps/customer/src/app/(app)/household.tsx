@@ -22,7 +22,7 @@ async function loadHousehold() {
 }
 
 // round initials in the design's soft colours, one per person
-const TINTS = [{ bg: "#DDEBC9", fg: "#4C8A0E" }, { bg: "#DCE9F9", fg: "#2F6DB5" }, { bg: "#F7E3C7", fg: "#A35E00" }, { bg: "#F4D9E3", fg: "#A3365F" }];
+const TINTS = [{ bg: "#DDEBC9", fg: "#437B0C" }, { bg: "#DCE9F9", fg: "#2F6DB5" }, { bg: "#F7E3C7", fg: "#A35E00" }, { bg: "#F4D9E3", fg: "#A3365F" }];
 const tint = (i: number) => TINTS[i % TINTS.length];
 
 function Initial({ name, i, size }: { name: string; i: number; size: number }) {

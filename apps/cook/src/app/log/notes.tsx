@@ -37,7 +37,7 @@ export default function Notes() {
         <Text style={{ fontSize: 11, color: colors.muted }}>Hindi, Marathi or English</Text>
       </View>
       <Caps>Your note</Caps>
-      <TextInput ref={box} accessibilityLabel="Note" value={log.note} onChangeText={(note) => set((l) => ({ ...l, note }))} multiline maxLength={500} placeholder="Type what happened" placeholderTextColor="#9399AE"
+      <TextInput ref={box} accessibilityLabel="Note" value={log.note} onChangeText={(note) => set((l) => ({ ...l, note }))} multiline maxLength={500} placeholder="Type what happened" placeholderTextColor="#686D84"
         style={{ minHeight: 76, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 14, fontSize: 13, color: colors.text, backgroundColor: colors.card, textAlignVertical: "top" }} />
       <Caps>Quick tags</Caps>
       <Chips items={TAGS} chosen={log.tags} onPress={(tag) => set((l) => ({ ...l, tags: toggle(l.tags, tag) }))} />

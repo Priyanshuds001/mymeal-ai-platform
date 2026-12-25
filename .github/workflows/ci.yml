@@ -30,6 +30,21 @@ jobs:
       - run: npx next typegen
       - run: npm run typecheck
       - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+      # A build only: these values reach nothing and are not secrets.
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.test
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build-only
+
+  database:
+    name: Database rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Builds a throwaway Postgres from every migration and runs db/tests against it.
+      - run: bash db/tools/run_tests.sh
 
   apps:
     name: ${{ matrix.app }} app

@@ -29,6 +29,8 @@ describe("AC-COOK-07 the status is shown as four steps", () => {
   });
   it("shows a rejection as stopped after sending", () => {
     expect(statusSteps("rejected").map((s) => s.state)).toEqual(["done", "waiting", "waiting", "waiting"]);
+    // MYAI-032: and never says a step is still to come
+    expect(statusSteps("rejected").map((s) => s.note)).toEqual(["We have your application", "Your application was not approved", "", ""]);
   });
 });
 

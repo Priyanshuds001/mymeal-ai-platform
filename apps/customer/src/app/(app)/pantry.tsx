@@ -90,7 +90,7 @@ function Pantry() {
             {FILTERS.map((f) => {
               const on = filter === f.id;
               return (
-                <Pressable key={f.id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={f.label} onPress={() => setFilter(f.id)}
+                <Pressable key={f.id} accessibilityRole="tab" aria-selected={on} accessibilityState={{ selected: on }} accessibilityLabel={f.label} onPress={() => setFilter(f.id)}
                   style={{ flex: 1, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.card : "transparent" }}>
                   <Text style={{ fontSize: 13, fontWeight: on ? "800" : "600", color: on ? colors.text : colors.muted }}>{f.label}</Text>
                 </Pressable>

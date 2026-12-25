@@ -27,9 +27,9 @@ export function TabHeader({ small, title, icon, label, onPress, tone = "white" }
 
 export function Segments({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <View style={{ flexDirection: "row", backgroundColor: "#E4E6EE", borderRadius: 22, padding: 4 }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: "#E4E6EE", borderRadius: 22, padding: 4 }}>
       {items.map((i) => (
-        <Pressable key={i} accessibilityRole="tab" accessibilityState={{ selected: value === i }} onPress={() => onChange(i)}
+        <Pressable key={i} accessibilityRole="tab" aria-selected={value === i} accessibilityState={{ selected: value === i }} onPress={() => onChange(i)}
           style={{ flex: 1, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: value === i ? colors.card : "transparent" }}>
           <Text style={{ fontSize: 13, fontWeight: "700", color: value === i ? colors.text : colors.muted }}>{i}</Text>
         </Pressable>

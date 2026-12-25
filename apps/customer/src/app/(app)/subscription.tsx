@@ -3,7 +3,7 @@ import { Alert, Linking, Platform, Pressable, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { startCheckoutOnServer } from "../../api";
 import { KINDS, KIND_LABEL, formatRupees, priceFor, type BillingKind } from "@core/billing/plans";
-import { isOpen, statusLabel, trialNoticeDue, trialNoticeText } from "@core/billing/lifecycle";
+import { canRenew, isOpen, statusLabel, trialNoticeDue, trialNoticeText } from "@core/billing/lifecycle";
 import { invoiceRow } from "@core/billing/invoice";
 import { billingCall, loadBilling } from "../../billing-data";
 import { Button, Loading, Notice, Screen } from "../../components";
@@ -53,7 +53,7 @@ function Subscription() {
     setBusy(true);
     setMessage(null);
     try {
-      const r = await startCheckoutOnServer(sub.kind);
+      const r = await startCheckoutOnServer(sub.nextKind ?? sub.kind);
       if (r.status !== "ok" || !r.url.startsWith("https://")) return setMessage({ kind: "error", text: r.status === "payments_not_ready" ? "Payments are not set up yet. Please try again soon." : "We could not start your payment. Nothing was charged. Please try again." });
       if (Platform.OS === "web") window.location.assign(r.url);
       else await Linking.openURL(r.url);
@@ -112,6 +112,7 @@ function Subscription() {
             <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "800", color: "#fff", letterSpacing: -0.4 }}>{title}</Text>
             <Text style={{ fontSize: 12, color: "#C9CCDB" }}>{line}</Text>
             {sub.status === "pending_payment" ? <View style={{ marginTop: 10 }}><Button label={busy ? "Please wait…" : "Pay now"} disabled={busy} onPress={() => void payNow()} /></View> : null}
+            {canRenew(sub, data.today) ? <View style={{ marginTop: 10 }}><Button label={busy ? "Please waitâ€¦" : `Renew ${KIND_LABEL[sub.nextKind ?? sub.kind ?? "weekly"].toLowerCase()} plan`} disabled={busy} onPress={() => void payNow()} /></View> : null}
             {live && sub.status !== "cancelled" && sub.status !== "pending_payment" ? (
               <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={sub.status === "paused" ? "Resume service" : "Pause service"} disabled={busy}

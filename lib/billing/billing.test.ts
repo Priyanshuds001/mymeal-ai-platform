@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { canDo, refusal } from "./access";
 import { billedDays, creditDays, extendedPeriodEnd, isFreeDay, pauseCredit, type ServiceDay } from "./credit";
 import { invoiceLines, invoiceNumber, invoiceRow, sequenceOf } from "./invoice";
-import { addDays, canMove, graceDaysLeft, isOpen, pendingExpired, statusLabel, trialEndsOn, trialNoticeDue, trialNoticeText } from "./lifecycle";
+import { canRenew, addDays, canMove, graceDaysLeft, isOpen, pendingExpired, statusLabel, trialEndsOn, trialNoticeDue, trialNoticeText } from "./lifecycle";
 import { formatRupees, priceFor, totalToday, type PriceRow } from "./plans";
 
 const PRICES: PriceRow[] = [
@@ -72,6 +72,15 @@ describe("AC-SUB-02, 05, 06, 11, 20 lifecycle", () => {
     expect(graceDaysLeft("2026-12-22", "2026-12-24")).toBe(1);
     expect(graceDaysLeft("2026-12-22", "2026-12-25")).toBe(0);
     expect(graceDaysLeft("2026-12-22", "2026-12-26")).toBeLessThan(0);
+  });
+  it("MYAI-005 offers a renewal only when a paid plan is about to end or a payment failed", () => {
+    const s = { status: "active" as const, isTrial: false, periodEndsOn: "2026-12-29", graceUntil: null };
+    expect(canRenew(s, "2026-12-25")).toBe(false);
+    expect(canRenew(s, "2026-12-26")).toBe(true);
+    expect(canRenew(s, "2026-12-31")).toBe(true);
+    expect(canRenew({ ...s, graceUntil: "2026-12-26" }, "2026-12-25")).toBe(true);
+    expect(canRenew({ ...s, isTrial: true }, "2026-12-29")).toBe(false);
+    expect(canRenew({ ...s, status: "paused" }, "2026-12-29")).toBe(false);
   });
   it("labels the status in the design's words", () => {
     expect(statusLabel("active", "2026-12-29", "2026-12-25", false)).toBe("On trial");

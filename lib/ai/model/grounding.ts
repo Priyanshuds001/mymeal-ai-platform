@@ -2,7 +2,7 @@
 // Known limit: a word list in English and common Hindi kitchen words. It is a second net under the ingredient check, not a proof.
 import type { Ingredient, RecipeLine } from "../../domain/types";
 
-const ALLERGEN_WORDS: Record<string, string[]> = {
+export const ALLERGEN_WORDS: Record<string, string[]> = {
   peanut: ["peanut", "groundnut", "moongphali", "mungfali", "moongfali", "singdana", "shengdana", "sing dana"],
   tree_nut: ["nut", "akhrot", "almond", "badam", "cashew", "kaju", "walnut", "pistachio", "pista", "hazelnut", "pecan"],
   milk: ["milk", "butter", "ghee", "curd", "dahi", "yoghurt", "yogurt", "cream", "malai", "cheese", "paneer", "khoya", "mawa", "buttermilk", "chaas", "makhan", "doodh", "dudh", "lassi", "shrikhand"],
@@ -11,13 +11,14 @@ const ALLERGEN_WORDS: Record<string, string[]> = {
   sesame: ["sesame", "til", "tahini"],
   mustard: ["mustard", "sarson", "sarso", "rai"],
   egg: ["egg", "anda", "ande"],
-  fish: ["fish", "prawn", "shrimp", "crab", "shellfish", "machli", "machhi", "jhinga"],
+  fish: ["fish", "machli", "machhi"],
+  shellfish: ["shellfish", "prawn", "shrimp", "crab", "lobster", "jhinga", "kolambi"],
 };
 
-const says = (text: string, word: string) => new RegExp(`\\b${word}(?:s|es)?\\b`, "i").test(text);
+export const says = (text: string, word: string) => new RegExp(`\\b${word}(?:s|es)?\\b`, "i").test(text);
 
 /** "Curd (dahi)" is known as "curd" and as "dahi". */
-const namesOf = (i: Ingredient) => i.name.toLowerCase().split(/[(),]/).map((s) => s.trim()).filter((s) => s.length > 2 && !["white", "fresh"].includes(s));
+export const namesOf = (i: Ingredient) => i.name.toLowerCase().split(/[(),]/).map((s) => s.trim()).filter((s) => s.length > 2 && !["white", "fresh"].includes(s));
 
 /** The first word in `text` that the dish does not account for, or null. */
 export function mentionsUnlisted(raw: string, lines: RecipeLine[], ingredients: Record<string, Ingredient>): string | null {

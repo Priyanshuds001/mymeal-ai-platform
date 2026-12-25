@@ -43,7 +43,7 @@ export default function SignIn() {
           <Circle cx="192" cy="58" r="17" fill="#D9B066" />
           <Circle cx="192" cy="97" r="12" fill="#5FA21A" />
           <Circle cx="257" cy="70" r="22" fill="#D9B45A" />
-          <Circle cx="278" cy="88" r="7" fill="#4C8A0E" />
+          <Circle cx="278" cy="88" r="7" fill="#437B0C" />
         </Svg>
       </View>
       <Text accessibilityRole="header" style={{ fontSize: 30, fontWeight: "800", color: colors.text, letterSpacing: -0.8, marginTop: 10 }}>Cook in homes near you</Text>
@@ -54,11 +54,11 @@ export default function SignIn() {
           <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>+91</Text>
         </View>
         <TextInput accessibilityLabel="Mobile number, 10 digits after +91" value={phone} onChangeText={(t) => { setPhone(t.replace(/\D/g, "").slice(0, 10)); setSent(false); setCode(""); }}
-          keyboardType="phone-pad" placeholder="Enter your number" placeholderTextColor="#9399AE" style={{ flex: 1, height: "100%", paddingHorizontal: 14, fontSize: 15, color: colors.text }} />
+          keyboardType="phone-pad" placeholder="Enter your number" placeholderTextColor="#686D84" style={{ flex: 1, height: "100%", paddingHorizontal: 14, fontSize: 15, color: colors.text }} />
       </View>
       {sent ? (
         <TextInput accessibilityLabel="Code from the text message" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" autoComplete="sms-otp"
-          placeholder="Enter the code" placeholderTextColor="#9399AE" style={{ height: 54, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 14, marginBottom: 10, fontSize: 15, color: colors.text }} />
+          placeholder="Enter the code" placeholderTextColor="#686D84" style={{ height: 54, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 14, marginBottom: 10, fontSize: 15, color: colors.text }} />
       ) : null}
       <Message text={note} />
       <Button tone="green" label={busy ? "Please wait…" : sent ? "Verify code" : "Send code"} onPress={() => void submit()} />

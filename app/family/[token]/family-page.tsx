@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { familyHome, familyWords, menuViews, REPORT_CATEGORIES, reportMeals, type FamilyInfo, type FamilyMeal, type FamilyTab, type MealCard } from "@/lib/family/view";
 
-const C = { page: "#F0F1F5", text: "#12142A", ink: "#0E1020", muted: "#5E637A", card: "#FFFFFF", border: "#E4E6EE", strong: "#CFD3E0", lime: "#4C8A0E", tint: "#EAF4D9", limeText: "#3F7A0A", amber: "#FFF1D6", amberText: "#A35E00", grey: "#ECEEF3" };
+const C = { page: "#F0F1F5", text: "#12142A", ink: "#0E1020", muted: "#5E637A", card: "#FFFFFF", border: "#E4E6EE", strong: "#CFD3E0", lime: "#437B0C", tint: "#EAF4D9", limeText: "#3F7A0A", amber: "#FFF1D6", amberText: "#A35E00", grey: "#ECEEF3" };
 
 type Reply = { status: string; info?: FamilyInfo; meals?: FamilyMeal[] };
 

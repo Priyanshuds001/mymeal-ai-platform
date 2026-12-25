@@ -9,7 +9,7 @@ import { Box, Heading, LogHeader } from "../../log-ui";
 import { Text, TextInput } from "../../ui";
 import { colors } from "../../theme";
 
-const FILL: Record<Level, [number, string]> = { Finished: [0, "#E5392F"], "Almost gone": [0.12, "#F2762B"], Low: [0.3, "#F5A623"], Half: [0.55, "#7DB32E"], Full: [1, "#4C8A0E"] };
+const FILL: Record<Level, [number, string]> = { Finished: [0, "#E5392F"], "Almost gone": [0.12, "#F2762B"], Low: [0.3, "#F5A623"], Half: [0.55, "#7DB32E"], Full: [1, "#437B0C"] };
 
 /** Board 76, step 3: how full each jar is (AC-COOK-30). Optional. */
 export default function Stock() {
@@ -62,7 +62,7 @@ export default function Stock() {
         <Text style={{ fontSize: 11, color: colors.muted }}>Rice, dals, spices, milk, eggs and more</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{others.map((o) => jar(o))}</View>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-          <TextInput accessibilityLabel="Item name" value={name} onChangeText={setName} maxLength={40} placeholder="Item name" placeholderTextColor="#9399AE"
+          <TextInput accessibilityLabel="Item name" value={name} onChangeText={setName} maxLength={40} placeholder="Item name" placeholderTextColor="#686D84"
             style={{ flex: 1, height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, fontSize: 14, color: colors.text }} />
           <Button tone="green" label="Add" onPress={() => { if (name.trim() && !others.includes(name.trim()) && !used.some((i) => i.name === name.trim())) setOthers([...others, name.trim()]); setName(""); }} />
         </View>
@@ -80,8 +80,8 @@ export default function Stock() {
           </View>
         ))}
         <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-          <TextInput accessibilityLabel="Bought item" value={item} onChangeText={setItem} maxLength={40} placeholder="Item" placeholderTextColor="#9399AE" style={[input, { flex: 1, minWidth: 0 }]} />
-          <TextInput accessibilityLabel="Bought amount" value={amount} onChangeText={setAmount} maxLength={5} keyboardType="decimal-pad" placeholder="Amount" placeholderTextColor="#9399AE" style={[input, { width: 80 }]} />
+          <TextInput accessibilityLabel="Bought item" value={item} onChangeText={setItem} maxLength={40} placeholder="Item" placeholderTextColor="#686D84" style={[input, { flex: 1, minWidth: 0 }]} />
+          <TextInput accessibilityLabel="Bought amount" value={amount} onChangeText={setAmount} maxLength={5} keyboardType="decimal-pad" placeholder="Amount" placeholderTextColor="#686D84" style={[input, { width: 80 }]} />
           <Pressable accessibilityRole="button" accessibilityLabel={`Unit ${unit}. Tap to change`} onPress={() => setUnit(unit === "kg" ? "g" : unit === "g" ? "L" : unit === "L" ? "pieces" : "kg")} style={[input, { justifyContent: "center" }]}>
             <Text style={{ fontSize: 14, color: colors.text }}>{unit}</Text>
           </Pressable>
