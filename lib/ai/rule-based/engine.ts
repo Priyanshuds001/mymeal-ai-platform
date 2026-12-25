@@ -4,7 +4,7 @@ import type { Ingredient } from "../../domain/types";
 import type { AiEngine, RecipeRequest, SubstitutionRequest } from "../engine";
 import type { PlanRequest } from "../types";
 import { namesOf, says } from "../model/grounding";
-import { DISHES, type Dish } from "./dishes";
+import { DISHES, servedTo, type Dish } from "./dishes";
 
 /** Ingredients that can stand in for another, nearest first. The first one that is safe for everyone is offered. */
 const SUBSTITUTES: Record<string, string[]> = {
@@ -97,6 +97,7 @@ export class RuleBasedEngine implements AiEngine {
           d.slot === s.slot &&
           (!s.packed || d.packable) &&
           !avoid.has(d.name) &&
+          servedTo(d, s.eaters) &&
           validateMeal({ lines: d.lines, eaters: s.eaters, ingredients: this.db }).ok,
       );
       const unused = pool.filter((d) => s.eaters.every((e) => !usedBy.get(e.id)?.has(d.name)));

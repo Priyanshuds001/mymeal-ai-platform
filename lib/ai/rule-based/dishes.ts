@@ -17,7 +17,12 @@ export interface Dish {
   oilLevel: OilLevel;
   spice: Spice;
   lines: RecipeLine[];
+  /** AC-AI-29: a milk or fruit plate. It is a lunch or dinner only when someone eating is fasting. */
+  fastOnly?: boolean;
 }
+
+/** Whether a dish may be planned or suggested for these people, before the safety core checks it. */
+export const servedTo = (d: Dish, eaters: { fastingToday?: unknown }[]) => !d.fastOnly || eaters.some((e) => e.fastingToday);
 
 const OILS = new Set(["sunflower_oil", "groundnut_oil", "ghee"]);
 const SPICY = new Set(["onion", "tomato", "green_chilli", "ginger", "cumin", "turmeric", "mustard_seeds"]);
@@ -46,6 +51,8 @@ const b = (...a: Args) => dish("breakfast", ...a);
 const l = (...a: Args) => dish("lunch", ...a);
 const d = (...a: Args) => dish("dinner", ...a);
 const s = (...a: Args) => dish("snack", ...a);
+const fastLunch = (...a: Args): Dish => ({ ...l(...a), fastOnly: true });
+const fastDinner = (...a: Args): Dish => ({ ...d(...a), fastOnly: true });
 
 export const DISHES: Dish[] = [
   // Breakfast
@@ -78,8 +85,8 @@ export const DISHES: Dish[] = [
   l("Samak rice with potato sabzi", "maharashtrian", 30, true, "samak_rice:70,potato:100,curd:100,groundnut_oil:6,cumin:2,rock_salt:1", "Cook samak rice. Sauté diced potato with cumin and rock salt. Serve with curd."),
   l("Sweet potato and curd bowl", "pan indian", 25, false, "sweet_potato:200,curd:150,cumin:2,rock_salt:1", "Boil and cube the sweet potato. Toss with curd, cumin and rock salt."),
   l("Kuttu roti with bottle gourd sabzi", "north indian", 35, false, "kuttu_flour:70,bottle_gourd:150,ghee:8,cumin:2,rock_salt:1", "Make kuttu rotis. Cook grated bottle gourd in ghee with cumin and rock salt."),
-  l("Fruit and paneer plate", "pan indian", 10, true, "paneer:80,apple:100,guava:100", "Cube the paneer and slice the fruit. Serve together."),
-  l("Papaya milk bowl", "pan indian", 5, false, "papaya:150,milk:200", "Cube the papaya and pour over chilled milk."),
+  fastLunch("Fruit and paneer plate", "pan indian", 10, true, "paneer:80,apple:100,guava:100", "Cube the paneer and slice the fruit. Serve together."),
+  fastLunch("Papaya milk bowl", "pan indian", 5, false, "papaya:150,milk:200", "Cube the papaya and pour over chilled milk."),
   l("Soya chunk curry with rice", "north indian", 30, true, "soy_chunks:60,rice_white:45,onion:30,tomato:50,sunflower_oil:6,salt:1", "Soak the soya chunks. Cook an onion and tomato gravy, simmer the soya in it and serve with rice."),
   l("Tofu masala with roti", "north indian", 30, true, "tofu:200,wheat_flour:40,onion:30,tomato:40,sunflower_oil:6,salt:1", "Cook an onion and tomato masala, fold in cubed tofu and simmer. Serve with rotis."),
 
@@ -96,9 +103,9 @@ export const DISHES: Dish[] = [
   d("Samak rice khichdi", "maharashtrian", 25, false, "samak_rice:70,potato:80,peanut:15,groundnut_oil:6,cumin:2,rock_salt:1", "Fry cumin, add diced potato and peanuts, then samak rice and water. Cook until soft."),
   d("Sabudana vada", "maharashtrian", 30, false, "sabudana:50,potato:80,peanut:15,groundnut_oil:10,cumin:2,rock_salt:1", "Mix soaked sabudana, mashed potato, peanuts and cumin. Shape into patties and shallow-fry."),
   d("Paneer and pumpkin sabzi with kuttu roti", "north indian", 35, false, "paneer:80,pumpkin:150,kuttu_flour:50,ghee:6,cumin:2,rock_salt:1", "Cook pumpkin with cumin until soft, add paneer. Make kuttu rotis on a griddle."),
-  d("Warm milk with banana and almonds", "pan indian", 5, false, "milk:250,banana:100,almond:15", "Warm the milk. Serve with sliced banana and almonds."),
-  d("Banana and milk supper", "pan indian", 5, false, "banana:150,milk:250", "Serve ripe banana with a glass of warm milk."),
-  d("Curd and pomegranate bowl", "pan indian", 5, false, "curd:200,pomegranate:100", "Fold pomegranate seeds into chilled curd."),
+  fastDinner("Warm milk with banana and almonds", "pan indian", 5, false, "milk:250,banana:100,almond:15", "Warm the milk. Serve with sliced banana and almonds."),
+  fastDinner("Banana and milk supper", "pan indian", 5, false, "banana:150,milk:250", "Serve ripe banana with a glass of warm milk."),
+  fastDinner("Curd and pomegranate bowl", "pan indian", 5, false, "curd:200,pomegranate:100", "Fold pomegranate seeds into chilled curd."),
   d("Soya and peas masala with roti", "north indian", 35, false, "soy_chunks:55,green_peas:50,wheat_flour:40,onion:30,tomato:40,sunflower_oil:5,salt:1", "Soak the soya chunks, cook them with peas in an onion and tomato masala, and serve with rotis."),
   d("Paneer and tofu sabzi with roti", "north indian", 35, false, "paneer:50,tofu:160,wheat_flour:35,capsicum:40,tomato:30,sunflower_oil:4,salt:1", "Sauté capsicum and tomato, add cubed paneer and tofu, and cook briefly. Serve with rotis."),
 
@@ -126,6 +133,23 @@ export const DISHES: Dish[] = [
   b("Rice and moong idli", "south indian", 25, true, "rice_white:45,moong_dal:30,cumin:2,sunflower_oil:3,salt:1", "Grind soaked rice and dal, leave the batter to rise, and steam in idli moulds."),
   b("Chickpea and cucumber bowl", "pan indian", 10, true, "chickpeas:55,cucumber:80,tomato:50,coriander_leaves:5,salt:1", "Boil soaked chickpeas and toss with chopped cucumber, tomato and coriander."),
   b("Coconut poha with peas", "maharashtrian", 15, true, "poha:55,coconut:20,green_peas:30,sunflower_oil:4,salt:1", "Rinse the poha, steam with peas, and fold in grated coconut."),
+  // AC-AI-30: filling enough for a tall or active adult, whose portion can only be doubled
+  b("Rice and moong pongal", "south indian", 30, true, "rice_white:50,moong_dal:40,sunflower_oil:8,cumin:2,salt:1", "Pressure-cook rice and dal with extra water until soft, then temper cumin in oil and stir it in."),
+  b("Besan and capsicum chilla", "north indian", 20, true, "besan:70,capsicum:40,tomato:40,coriander_leaves:5,sunflower_oil:8,salt:1", "Mix a batter of besan, water, chopped capsicum, tomato and coriander. Pour on a hot pan and cook both sides."),
+  b("Moong dosa with coconut chutney", "south indian", 25, true, "moong_dal:60,rice_white:15,coconut:20,green_chilli:3,sunflower_oil:6,salt:1", "Grind soaked dal and rice to a batter and cook thin on a hot pan. Grind coconut and chilli for the chutney."),
+  b("Bajra and cabbage paratha", "gujarati", 30, true, "bajra_flour:70,cabbage:60,coriander_leaves:5,cumin:2,sunflower_oil:8,salt:1", "Knead bajra flour with grated cabbage, coriander and cumin. Pat out and cook on a griddle with oil."),
+  b("Jowar and spinach chilla", "maharashtrian", 20, true, "jowar_flour:50,besan:30,spinach:50,cumin:2,sunflower_oil:7,salt:1", "Mix jowar flour and besan with water and chopped spinach. Pour on a hot pan and cook both sides."),
+  b("Chana dal dhokla with coconut", "gujarati", 35, true, "chana_dal:50,rice_white:30,coconut:12,green_chilli:3,sunflower_oil:5,salt:1", "Grind soaked dal and rice, leave the batter to rise, and steam. Pour over hot oil with chilli and top with coconut."),
+  b("Ragi dosa with coconut chutney", "south indian", 25, true, "ragi_flour:50,rice_white:25,coconut:20,green_chilli:3,sunflower_oil:6,salt:1", "Mix ragi flour with ground soaked rice and water, and cook thin on a hot pan. Grind coconut and chilli for the chutney."),
+  b("Chickpea poha", "maharashtrian", 20, true, "poha:50,chickpeas:30,tomato:40,sunflower_oil:7,turmeric:1,salt:1", "Boil soaked chickpeas. Cook tomato in oil with turmeric, add the chickpeas, fold in rinsed poha and steam for two minutes."),
+  l("Chana dal and bottle gourd with rice", "pan indian", 35, true, "chana_dal:50,rice_white:60,bottle_gourd:120,sunflower_oil:7,turmeric:1,salt:1", "Pressure-cook soaked chana dal with bottle gourd and turmeric, temper with oil, and serve with rice."),
+  l("Bajra bhakri with besan pitla", "maharashtrian", 30, true, "bajra_flour:65,besan:40,tomato:40,sunflower_oil:8,turmeric:1,salt:1", "Whisk besan into water and cook with tomato and turmeric until thick. Serve with bajra bhakri."),
+  l("Capsicum and peas pulao with toor dal", "north indian", 35, true, "rice_white:65,toor_dal:40,capsicum:50,green_peas:40,cumin:2,sunflower_oil:7,salt:1", "Cook rice with cumin, capsicum and peas. Pressure-cook the dal and serve alongside."),
+  l("Ragi roti with chickpea and pumpkin curry", "south indian", 40, true, "ragi_flour:60,chickpeas:45,pumpkin:100,sunflower_oil:7,turmeric:1,salt:1", "Simmer soaked, cooked chickpeas with pumpkin and turmeric. Pat out ragi rotis and cook on a griddle."),
+  d("Jowar roti with moong dal and cauliflower", "north indian", 35, false, "jowar_flour:65,moong_dal:40,cauliflower:100,sunflower_oil:7,turmeric:1,salt:1", "Cook the dal dry with cauliflower and turmeric, and serve with jowar rotis."),
+  d("Bajra roti with chana dal and pumpkin", "gujarati", 40, false, "bajra_flour:60,chana_dal:45,pumpkin:100,sunflower_oil:7,cumin:2,salt:1", "Cook soaked chana dal with pumpkin and cumin until soft, and serve with bajra rotis."),
+  d("Toor dal with okra and rice", "pan indian", 35, false, "toor_dal:45,rice_white:65,okra:100,sunflower_oil:7,turmeric:1,salt:1", "Pressure-cook the dal with turmeric, sauté the okra in oil, and serve with rice."),
+  d("Ragi roti with masoor dal and bottle gourd", "south indian", 35, false, "ragi_flour:60,masoor_dal:45,bottle_gourd:120,sunflower_oil:7,turmeric:1,salt:1", "Cook masoor dal with bottle gourd and turmeric, and serve with ragi rotis."),
   l("Masoor dal with rice and cabbage", "pan indian", 35, true, "masoor_dal:45,rice_white:60,cabbage:80,sunflower_oil:6,turmeric:1,salt:1", "Pressure-cook the dal with turmeric, sauté the cabbage, and serve with rice."),
   l("Chickpea pulao", "north indian", 40, true, "chickpeas:50,rice_white:55,tomato:50,capsicum:40,sunflower_oil:7,salt:1", "Cook soaked chickpeas, then cook rice with them, tomato and capsicum."),
   l("Jowar bhakri with chana dal and okra", "maharashtrian", 40, true, "jowar_flour:60,chana_dal:30,okra:100,sunflower_oil:7,turmeric:1,salt:1", "Cook the dal soft, sauté the okra, and serve with jowar bhakri."),

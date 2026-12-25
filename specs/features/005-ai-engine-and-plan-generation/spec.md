@@ -65,6 +65,9 @@ nutrition from ingredients, regenerates on failure, and decides whether the plan
 
 - AC-AI-28 `lib/domain/sample-ingredients.ts` (the TypeScript copy used by the engine and tests) has exactly the ingredient ids of `db/migrations/0003_seed_ingredients.sql`.
 
+- AC-AI-29 A milk or fruit plate is a lunch or dinner only when someone eating it is fasting. It is never planned, offered as a swap or suggested to a cook otherwise.
+- AC-AI-30 The library has at least seven breakfasts of 320 kcal or more that are vegan, Jain and free of milk, gluten, nuts, soya, sesame and mustard, so a family that eats together still has other breakfasts to choose from. A tall, active adult of any diet who avoids milk, gluten, peanut, soya and tree nuts has at least two other dishes for every meal of the week. A dietitian reviews them before launch.
+
 ## Amendments (made at build start, with the reason)
 - AC-AI-09 and AC-AI-25: the first draft asked for 20 dishes and no repeats in a week. Four meals a day for seven days is 28 slots per person,
   so 20 dishes could never satisfy it. The repeat rule is now per person, and the library needs 9 or more dishes per slot.

@@ -5,6 +5,7 @@ import { member } from "../fixtures";
 import { toPerson } from "../inputs";
 import { parsePlanOutput, parseRecipeOutput, parseSubstitutionOutput } from "../schemas";
 import type { MealSlot, PlanRequest, Person, SlotRequest } from "../types";
+import { suggestDishes } from "../../cook/dish-check";
 import { DISHES } from "./dishes";
 import { RuleBasedEngine } from "./engine";
 
@@ -69,6 +70,40 @@ describe("dish library (AC-AI-25)", () => {
   it("has vegetarian and non-vegetarian dishes", () => {
     expect(DISHES.filter((d) => allows(d.lines, { diet: "vegetarian" })).length).toBeGreaterThan(20);
     expect(DISHES.filter((d) => !allows(d.lines, { diet: "vegetarian" })).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("AC-AI-29 serves a milk or fruit plate as lunch or dinner only when someone is fasting", async () => {
+    const light = DISHES.filter((d) => d.fastOnly).map((d) => d.name);
+    // every lunch and dinner of only milk, fruit and nuts is marked, so a new one cannot slip in
+    const bowl = (d: (typeof DISHES)[number]) => d.lines.every((l) => db[l.ingredientId].fruit || db[l.ingredientId].allergens?.some((a) => a === "milk" || a === "tree_nut" || a === "peanut"));
+    expect(DISHES.filter((d) => (d.slot === "lunch" || d.slot === "dinner") && bowl(d)).map((d) => d.name)).toEqual(light);
+    const every = async (slot: MealSlot, p: Person) => {
+      const names: string[] = [];
+      for (;;) {
+        const r = parsePlanOutput(await new RuleBasedEngine().generatePlan({ ...week([p]), slots: [{ day: 0, slot, eaters: [p], packed: false, avoidDishNames: [...names], preferHighProtein: false }] }));
+        if (!r.ok) throw new Error(r.error);
+        if (!r.plan.meals.length) return names;
+        names.push(r.plan.meals[0].name);
+      }
+    };
+    expect([...(await every("lunch", asha())), ...(await every("dinner", asha()))].filter((n) => light.includes(n))).toEqual([]);
+    const upvas = { ...asha(), fastingToday: "upvas_food" as const };
+    expect([...(await every("lunch", upvas)), ...(await every("dinner", upvas))]).toEqual(expect.arrayContaining(light));
+    expect((await every("lunch", { ...asha(), fastingToday: "fruits_milk" })).sort()).toEqual(["Fruit and paneer plate", "Papaya milk bowl"]);
+    // no nuts on a fruit and milk fast
+    expect((await every("dinner", { ...asha(), fastingToday: "fruits_milk" })).sort()).toEqual(["Banana and milk supper", "Curd and pomegranate bowl"]);
+    // the ideas a cook sees follow the same rule
+    const e = { id: "a", name: "Asha", diet: "vegetarian" as const, allergies: [], unmappedAllergies: [] };
+    const ideas = (over: object) => Array.from({ length: 20 }, (_, turn) => [...suggestDishes("lunch", [{ ...e, ...over }], { turn }), ...suggestDishes("dinner", [{ ...e, ...over }], { turn })]).flat();
+    expect(ideas({}).filter((n) => light.includes(n))).toEqual([]);
+    expect(ideas({ fastingToday: "fruits_milk" }).some((n) => light.includes(n))).toBe(true);
+  });
+
+  it("AC-AI-30 has seven filling breakfasts free of the common allergens that a Jain can eat", () => {
+    const kcal = (d: (typeof DISHES)[number]) => d.lines.reduce((sum, l) => sum + (db[l.ingredientId].kcalPer100g * l.grams) / 100, 0);
+    const allergies = ["milk", "gluten", "peanut", "soy", "tree_nut", "sesame", "mustard"].map((allergen) => ({ allergen, severity: "severe" as const }));
+    const ok = DISHES.filter((d) => d.slot === "breakfast" && kcal(d) >= 320 && allows(d.lines, { diet: "jain", allergies }) && allows(d.lines, { diet: "vegan" }));
+    expect(ok.length).toBeGreaterThanOrEqual(7);
   });
 
   it("has at least five dishes that pack well", () => {

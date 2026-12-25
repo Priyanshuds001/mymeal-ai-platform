@@ -785,3 +785,4 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-SF2-07 a cook's own phone is not shut out when strangers fill the shared sign-in limit | `app/api/cook/sign-in/route.ts`, `lib/auth/cook-sign-in.ts` | `lib/auth/cook-sign-in.test.ts` |
 | AC-ADX-02, 06, AC-ADM-11 staff see the stars given to the cook, and that a home is on its free trial | `db/migrations/0128_cook_rating_and_trial_name.sql`, `lib/admin/screens/views.ts` | `db/tests/cook_rating_and_trial_name.test.sql`, `lib/admin/screens/views.test.ts` |
 | AC-PLN-45, 46 meal suggestions and the date on Home | `lib/plan-review/suggest.ts`, `apps/customer/src/meal-suggest.tsx`, `apps/customer/src/app/(app)/index.tsx` | `lib/plan-review/suggest.test.ts`, `swap-offers.test.ts`, browser |
+| AC-AI-29, 30 filling dishes for every home, milk and fruit plates only on a fast | `lib/ai/rule-based/dishes.ts`, `engine.ts`, `lib/cook/dish-check.ts` | `rule-based.test.ts`, `lib/plan-review/family-swaps.test.ts` |
