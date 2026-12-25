@@ -13,7 +13,7 @@ or "not available yet". Nothing is invented, and a saved setting that nothing re
 - AC-ADX-01 A table of cooks for the last 30 days with on time, rating, requests declined, open issues and a flag, and the four totals
   above it. Operations and super admin only.
 - AC-ADX-02 On time is the share of visits that started no later than the late limit after the visit time (spec 007's 15 minutes).
-  Rating is the average taste stars. Declined is declined requests out of all requests. A figure with no data shows a dash.
+  Rating is the average of the stars families gave the cook, not the taste of the dish. A rating without cook stars is not counted. Declined is declined requests out of all requests. A figure with no data shows a dash.
 - AC-ADX-03 The flag, first match wins: **Act now** an open safety complaint, on time under 80% or 4 or more issues; **Review** 2 or
   more issues or on time under 90%; **Watch** 1 issue or declined over 10%; **Top** rating 4.8 or more, on time 98% or more and no
   issues; otherwise **Good**. A cook with fewer than 5 visits has no flag unless there is a safety complaint.

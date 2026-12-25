@@ -159,6 +159,11 @@ describe("Assign a cook (AC-ADM-11, 14)", () => {
     const view = (hasAddress?: boolean) => assignView({ ...d, homes: d.homes.map((h) => ({ ...h, hasAddress })) }, "k", TODAY, {})?.home.noAddress;
     expect([view(false), view(true), view(undefined)]).toEqual([true, false, false]);
   });
+  it("names the home's plan, and says when it is on its free trial", () => {
+    const d = data();
+    const plan = (planKind: string | null) => assignView({ ...d, homes: d.homes.map((h) => ({ ...h, planKind })) }, "k", TODAY, {})?.home.plan;
+    expect([plan("trial"), plan("weekly"), plan(null)]).toEqual(["Free trial", "Weekly", "No plan yet"]);
+  });
   it("shows the home's needs and who is free, ordered by name", () => {
     const view = assignView(data(), "k", TODAY, {});
     expect(view?.home).toMatchObject({ title: "#H-K · Baner", people: 3, meals: "14 a week", starts: "21 Dec", visits: "11:00 am and 6:30 pm" });

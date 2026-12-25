@@ -43,6 +43,7 @@ export interface AdminHome {
   startDate: string | null;
   /** The last day the customer asked for; absent or null when there is none. */
   endDate?: string | null;
+  /** daily, weekly, monthly, or "trial" while the free trial runs. */
   planKind: string | null;
 }
 
