@@ -3,7 +3,7 @@ import { Alert, Linking, Platform, Pressable, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { startCheckoutOnServer } from "../../api";
 import { KINDS, KIND_LABEL, formatRupees, priceFor, type BillingKind } from "@core/billing/plans";
-import { isOpen, statusLabel, trialNoticeDue, trialNoticeText } from "@core/billing/lifecycle";
+import { isOpen, periodEndWords, statusLabel, trialNoticeDue, trialNoticeText } from "@core/billing/lifecycle";
 import { invoiceRow } from "@core/billing/invoice";
 import { billingCall, loadBilling } from "../../billing-data";
 import { Button, Loading, Notice, Screen } from "../../components";
@@ -86,7 +86,7 @@ function Subscription() {
   const line = !sub ? "" : sub.isTrial
     ? sub.trialEndsOn ? `Free until ${fmt(sub.trialEndsOn)}` : "Free trial"
     : sub.status === "pending_payment" ? "Waiting for your payment to be confirmed"
-    : `${price === null ? "Price not set" : `${formatRupees(price)} ${sub.kind === "daily" ? "a day" : sub.kind === "weekly" ? "a week" : "a month"}`}${sub.periodEndsOn && sub.status !== "cancelled" ? ` · next payment ${fmt(sub.periodEndsOn)}` : ""}${sub.status === "cancelled" && sub.periodEndsOn ? ` · service until ${fmt(sub.periodEndsOn)}` : ""}`;
+    : `${price === null ? "Price not set" : `${formatRupees(price)} ${sub.kind === "daily" ? "a day" : sub.kind === "weekly" ? "a week" : "a month"}`}${sub.periodEndsOn ? ` · ${periodEndWords(sub.status)} ${fmt(sub.periodEndsOn)}` : ""}`;
 
   return (
     <Screen title="Subscription" header="bar" back={{ href: "/profile", label: "Profile" }}>
@@ -111,7 +111,7 @@ function Subscription() {
             </View>
             <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "800", color: "#fff", letterSpacing: -0.4 }}>{title}</Text>
             <Text style={{ fontSize: 12, color: "#C9CCDB" }}>{line}</Text>
-            {sub.status === "pending_payment" ? <View style={{ marginTop: 10 }}><Button label={busy ? "Please wait…" : "Pay now"} disabled={busy} onPress={() => void payNow()} /></View> : null}
+            {sub.status === "pending_payment" ? <View style={{ marginTop: 10 }}><Button onDark label={busy ? "Please wait…" : "Pay now"} disabled={busy} onPress={() => void payNow()} /></View> : null}
             {live && sub.status !== "cancelled" && sub.status !== "pending_payment" ? (
               <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={sub.status === "paused" ? "Resume service" : "Pause service"} disabled={busy}
@@ -125,7 +125,7 @@ function Subscription() {
                 </Pressable>
               </View>
             ) : null}
-            {!live ? <View style={{ marginTop: 10 }}><Button label="Choose a plan" onPress={() => router.push("/choose-plan")} /></View> : null}
+            {!live ? <View style={{ marginTop: 10 }}><Button onDark label="Choose a plan" onPress={() => router.push("/choose-plan")} /></View> : null}
           </View>
 
           {changing && sub.kind ? (

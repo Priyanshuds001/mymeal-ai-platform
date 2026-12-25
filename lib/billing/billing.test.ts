@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { canDo, refusal } from "./access";
 import { billedDays, creditDays, extendedPeriodEnd, isFreeDay, pauseCredit, type ServiceDay } from "./credit";
 import { invoiceLines, invoiceNumber, invoiceRow, sequenceOf } from "./invoice";
-import { addDays, canMove, graceDaysLeft, isOpen, pendingExpired, statusLabel, trialEndsOn, trialNoticeDue, trialNoticeText } from "./lifecycle";
+import { addDays, canMove, graceDaysLeft, isOpen, pendingExpired, periodEndWords, statusLabel, trialEndsOn, trialNoticeDue, trialNoticeText } from "./lifecycle";
 import { formatRupees, priceFor, totalToday, type PriceRow } from "./plans";
 
 const PRICES: PriceRow[] = [
@@ -38,7 +38,7 @@ describe("AC-SUB-02, 05, 06, 11, 20 lifecycle", () => {
     expect(canMove("pending_payment", "active")).toBe(true);
     expect(canMove("active", "paused")).toBe(true);
     expect(canMove("paused", "active")).toBe(true);
-    expect(canMove("paused", "expired")).toBe(false);
+    expect(canMove("paused", "expired")).toBe(true);
     expect(canMove("cancelled", "active")).toBe(false);
     expect(canMove("expired", "active")).toBe(false);
     expect(canMove("pending_payment", "paused")).toBe(false);
@@ -80,6 +80,10 @@ describe("AC-SUB-02, 05, 06, 11, 20 lifecycle", () => {
     expect(statusLabel("paused", null, "2026-12-25", true)).toBe("Paused");
     expect(statusLabel("cancelled", null, "2026-12-25", true)).toBe("Cancelled");
     expect(statusLabel("pending_payment", null, "2026-12-25", false)).toBe("Waiting for payment");
+    // a plan that is over never says "next payment"
+    expect(periodEndWords("expired")).toBe("paid until");
+    expect(periodEndWords("cancelled")).toBe("service until");
+    expect(periodEndWords("active")).toBe("next payment");
   });
   it("adds days across a year end", () => {
     expect(addDays("2026-12-30", 3)).toBe("2027-01-02");

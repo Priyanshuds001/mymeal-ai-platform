@@ -28,7 +28,7 @@ Money rules are code, not screens: what a payment is worth, when a subscription 
 - AC-SUB-03 A household can start **one** trial. A second attempt (after cancelling, or on another sign-in) is refused with a plain sentence and offers the paid plans.
 - AC-SUB-04 **Skip** creates no subscription. The customer lands on Home, can choose a plan later from Profile, and a cook is assigned either way (FR-PAY-07). Skipping is never a dead end: Home and Profile show "Choose a plan" until one exists.
 - AC-SUB-05 A household has at most one open subscription (`pending_payment`, `active` or `paused`). The database refuses a second one, so two quick taps or two phones cannot create two.
-- AC-SUB-06 Before the trial ends, the customer is told (an in-app notice, 3 days and 1 day before) that a plan is needed. A trial that ends with no paid plan becomes `expired` (AC-SUB-19).
+- AC-SUB-06 Before the trial ends, the customer is told (an in-app notice, 3 days and 1 day before) that a plan is needed. A trial that ends with no paid plan becomes `expired` (AC-SUB-19), also while it is paused, and the family is told. A job in the database does this every day at 9:00 in India; a missed day is made up the next day, and no reminder is repeated. While no plan has a price there is nothing to choose, so trials are neither ended nor announced as ending.
 
 ### B. Paying (FR-PAY-02, NFR-09)
 - AC-SUB-07 The platform stores no card number, UPI id, CVV, bank account or token. The schema has no such columns and a test searches the migration and the code for them. The only payment-method detail kept is a **masked label** the gateway returns for display ("UPI ending ••9@upi", "Card ending 4242"), and it is never used to charge.
