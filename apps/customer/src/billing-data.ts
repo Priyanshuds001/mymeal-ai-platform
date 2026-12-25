@@ -89,6 +89,7 @@ export async function billingCall(fn: string, args: Record<string, unknown>): Pr
     if (!r.error) return { ok: true };
     console.warn(`${fn} failed`, r.error.code);
     if (r.error.code === "23505" && /trial/i.test(r.error.message ?? "")) return { ok: false, text: "You have already used your free trial. Choose a paid plan to go on." };
+    if (r.error.details === "grace") return { ok: false, text: "Your payment is due. Please renew your plan first, then pause your service." };
     return { ok: false, text: SAYS[r.error.code ?? ""] ?? "We could not save that. Nothing was changed. Please try again." };
   } catch {
     return { ok: false, text: "We could not save that. Nothing was changed. Please try again." };

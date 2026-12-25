@@ -20,7 +20,7 @@ let gateway: "open" | "paid" | "down";
 let cancelled: string[];
 const close = async () => { const r = await POST(new Request("http://x/api/billing/close-page", { method: "POST", body: "{}" })); return [r.status, (await r.json()).status]; };
 const form = (v: Record<string, string>) => { const f = new FormData(); Object.entries(v).forEach(([k, x]) => f.set(k, x)); return f; };
-const stop = (to = "cancelled", reason = "Asked") => changeHomeService({}, form({ householdId: "h", to, reason }));
+const stop = (to = "cancelled", reason = "Asked", prev = {}) => changeHomeService(prev, form({ householdId: "h", to, reason }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -74,14 +74,16 @@ describe("AC-SUB-18 the payment page is closed before a plan is cancelled", () =
     expect(m.staffRpc.mock.calls.map((c) => c[0])).toEqual(["set_service", "set_service", "delete_home"]);
   });
 
-  it("changes nothing for staff while the page cannot be closed, and tells them about money that just came in", async () => {
+  it("changes nothing for staff while the page cannot be closed, and tells them about money that just came in before they cancel", async () => {
     gateway = "down";
     expect((await stop()).error).toMatch(/could not be closed/);
     expect((await deleteHome({}, form({ householdId: "h", reason: "Moved" }))).error).toMatch(/could not be closed/);
     gateway = "paid";
     expect((await deleteHome({}, form({ householdId: "h", reason: "Moved" }))).error).toMatch(/paid a moment ago/);
+    const warned = await stop();
+    expect(warned.error).toMatch(/check that payment for a refund/);
     expect(m.staffRpc).not.toHaveBeenCalled();
-    expect((await stop()).done).toMatch(/check that payment for a refund/);
+    expect(await stop("cancelled", "Asked", warned)).toEqual({ done: "Cancelled." });
   });
 
   it("closes nothing for staff who may not cancel, or who gave no reason", async () => {
