@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { clientAddress } from "@/lib/auth/client-address";
 import { cookSignIn, type CookSignInPort, type PinCheck } from "@/lib/auth/cook-sign-in";
 import { adminClient } from "@/lib/supabase/admin";
@@ -21,10 +22,15 @@ export function OPTIONS() {
 function livePort(): CookSignInPort {
   const db = adminClient();
   return {
-    async allow(address) {
+    async allow(address, phone) {
       const { data, error } = await db.rpc("throttle_hit", { p_key: `cook-pin:${address}`, p_max: 20, p_window_sec: 600 });
       if (error) throw new Error("throttle failed");
       if ((data as { allowed?: boolean } | null)?.allowed === false) return false;
+      // a cook's own phone still gets in while strangers fill the shared limit; its key is checked here, never taken on trust
+      if (phone) {
+        const known = await db.from("cook_phones").select("user_id").eq("token_hash", createHash("sha256").update(phone).digest("hex")).maybeSingle();
+        if (known.data) return true;
+      }
       // and a ceiling for everyone together, against guesses spread over many addresses
       const all = await db.rpc("throttle_hit", { p_key: "cook-pin:all", p_max: 200, p_window_sec: 600 });
       if (all.error) throw new Error("throttle failed");

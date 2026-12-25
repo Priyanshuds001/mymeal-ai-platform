@@ -4,7 +4,7 @@ import type { CheckState } from "@/lib/admin/screens/data";
 import type { directoryView, DirectoryTab, profileView } from "@/lib/admin/screens/views";
 import { ActionForm, type Action } from "./action-form";
 import { PinField } from "./pin-field";
-import { Avatar, button, C, card, CardHead, chip, ChipLink, darkCard, fieldLabel, input, Later, Line, note, Page, small, Tag, type Tone } from "./ui";
+import { Avatar, button, C, card, CardHead, chip, ChipLink, darkCard, fieldLabel, input, Line, note, Page, small, Tag, type Tone } from "./ui";
 
 const STATE_TONE: Record<string, Tone> = { Active: "green", Paused: "blue", Suspended: "red" };
 const DOC: Record<CheckState, [Tone, string]> = { done: ["green", "Verified"], in_progress: ["amber", "In progress"], not_started: ["grey", "Not started"] };
@@ -100,13 +100,8 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions, extras
               <div style={{ fontSize: 13, color: C.onDark }}>{[view.area, `joined ${view.joined}`].filter(Boolean).join(" · ")}</div>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Later style={pillSmall}>Change photo</Later><Later style={pillSmall}>Remove photo</Later></div>
           {stat("Status", view.status)}
-          {stat("Rating", "—")}
-          {stat("On time", "—")}
           {stat("Visits this week", view.visits)}
-          {stat("Pay this week", "—")}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Later style={button.plain}>Message</Later><Later style={button.plain}>Pause</Later></div>
         </div>
         <div style={{ flex: "2 1 540px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={card}>
@@ -205,13 +200,6 @@ export function AddCookScreen({ add }: { add: Action }) {
       <ActionForm action={add} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={card}>
           <CardHead title="New cook" />
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <span style={{ width: 84, height: 84, borderRadius: 42, background: C.rule, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 28 }}>+</span>
-            <div>
-              <Later style={button.plain}>Add a photo</Later>
-              <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>Shown to homes and in the cook app. Optional.</div>
-            </div>
-          </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 14 }}>
             <label style={field}><span style={fieldLabel}>Name</span><input name="name" required maxLength={40} autoComplete="off" style={input} /></label>
             <label style={field}><span style={fieldLabel}>Phone number</span><input name="phone" type="tel" placeholder="+91" autoComplete="off" style={input} /></label>

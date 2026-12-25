@@ -5,7 +5,7 @@ import { nativeGate } from "@core/auth/native-guard";
 import { normalizeIndianMobile } from "@core/auth/phone";
 import { AuthBanner, AuthButton, OrDivider, PhoneField, SwitchLine } from "../auth-ui";
 import { Icon } from "../icons";
-import { continueWithGoogle, outcomeMessage, requestCode } from "../phone-auth";
+import { GOOGLE_READY, continueWithGoogle, outcomeMessage, requestCode } from "../phone-auth";
 import { useSession } from "../session";
 import { colors, ui } from "../theme";
 import { Text } from "../ui";
@@ -72,8 +72,7 @@ export default function SignUp() {
         <View style={{ marginTop: 12 }}>
           <AuthButton label="Send code" tone="green" disabled={busy} onPress={() => void send()} />
         </View>
-        <OrDivider />
-        <AuthButton label="Continue with Google" tone="white" onPress={() => void google()} />
+        {GOOGLE_READY ? <><OrDivider /><AuthButton label="Continue with Google" tone="white" onPress={() => void google()} /></> : null}
         <SwitchLine text="Already have an account?" action="Sign in" onPress={() => router.push("/sign-in")} />
         <Text style={{ fontSize: 11, color: colors.muted, textAlign: "center", marginTop: 6 }}>By continuing you agree to the Terms and the Privacy Policy.</Text>
       </ScrollView>

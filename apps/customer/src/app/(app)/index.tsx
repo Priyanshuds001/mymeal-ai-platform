@@ -128,6 +128,22 @@ function Home() {
         {head.after}
       </Text>
 
+      {data?.needsAddress && loaded ? (
+        <View style={[card, { marginTop: 20 }]}>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>Add your address</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>Your cook needs it to find your home. They see it only after they accept.</Text>
+          <Button label="Add address" onPress={() => router.push("/address")} />
+        </View>
+      ) : null}
+
+      {data?.nextWeek ? (
+        <View style={[card, { marginTop: 20 }]}>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{data.nextWeek.ended ? "Your week is over" : "Your week is almost over"}</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>{data.nextWeek.todo === "make" ? "Make your next week so your cook can keep coming." : "Your next week is ready. Confirm it so your cook can keep coming."}</Text>
+          <Button label={data.nextWeek.todo === "make" ? "Make next week" : "See next week"} onPress={() => (data.nextWeek?.todo === "make" ? router.push({ pathname: "/start-date", params: { from: data.nextWeek.from } }) : router.push("/plan"))} />
+        </View>
+      ) : null}
+
       {data && !loaded ? (
         <View style={[card, { marginTop: 20 }]}>
           <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>Your plan is not ready yet</Text>

@@ -9,7 +9,6 @@ import { colors } from "./theme";
 
 /** Pieces shared by the daily work boards, 41 to 48. */
 
-export const EXAMPLE = "Example only. These are not your visits and nothing here is saved.";
 
 export function Header({ title, right }: { title: string; right?: ReactNode }) {
   return (

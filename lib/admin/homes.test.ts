@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deleteHome, eraseHome, homePage, recordConsentFor, type HomeInput } from "./homes";
+import { deleteHome, homePage, recordConsentFor, type HomeInput } from "./homes";
 import type { SessionUser } from "../auth/types";
 
 const as = (adminRole: SessionUser["adminRole"]): SessionUser => ({ role: "admin", adminRole, active: true });
@@ -57,13 +57,5 @@ describe("delete home (AC-ADM-38)", () => {
   it("needs the right and a reason", () => {
     expect(deleteHome(ai, "h1", "x").ok).toBe(false);
     expect(deleteHome(ops, "h1", "   ").ok).toBe(false);
-  });
-});
-
-describe("erase all data is not available yet (AC-ADM-38)", () => {
-  it("refuses for everyone, even with the home name typed, until the privacy spec exists", () => {
-    const r = eraseHome(as("super_admin"), "h1", "Kulkarni", "Kulkarni");
-    expect(r).toEqual({ ok: false, error: "Erase is not available yet" });
-    expect(eraseHome(ops, "h1", "Kulkarni", "wrong").ok).toBe(false);
   });
 });

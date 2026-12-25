@@ -50,11 +50,11 @@ describe("complaint helpers", () => {
 });
 
 describe("AC-ACC-25, 26, 28, 29 the privacy wording", () => {
-  it("has the three switches of the design", () => {
-    expect(PRIVACY_CHOICES.map((c) => c.title)).toEqual(["Use my health data", "Keep my meal photos", "Share allergy notes with my cook"]);
+  it("has the switches that do something (photos wait for the assistant)", () => {
+    expect(PRIVACY_CHOICES.map((c) => c.title)).toEqual(["Use my health data", "Share allergy notes with my cook"]);
   });
   it("says the avoid list is always shared with the cook", () => {
-    expect(PRIVACY_CHOICES[2].note).toMatch(/avoid list/i);
+    expect(PRIVACY_CHOICES[1].note).toMatch(/avoid list/i);
   });
   it("uses a 14 day waiting period and names the date", () => {
     expect(DELETE_WAIT_DAYS).toBe(14);

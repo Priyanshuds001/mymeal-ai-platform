@@ -75,4 +75,4 @@ const HEALTH_FIELDS: ReadonlySet<string> = new Set([
 
 export const needsDietitianReview = (field: string): boolean => HEALTH_FIELDS.has(field);
 
-export const REVIEW_NOTE = "A person will check this before your plan is confirmed.";
+export const REVIEW_NOTE = "If you change these, we check your coming meals again before they are cooked.";

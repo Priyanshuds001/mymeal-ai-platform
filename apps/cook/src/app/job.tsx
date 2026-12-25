@@ -46,7 +46,7 @@ export default function Job() {
       <Dark>
         <Text style={{ fontSize: 12, color: "#B9BDD0" }}>Chosen for you by our team</Text>
         <Text style={{ fontSize: 22, fontWeight: "800", color: "#fff" }}>#{job.code}{job.area ? ` · ${job.area}` : ""}</Text>
-        <Text style={{ fontSize: 12, color: "#B9BDD0" }}>{job.people} people · starts {dayLabel(job.start)}</Text>
+        <Text style={{ fontSize: 12, color: "#B9BDD0" }}>{job.people} {job.people === 1 ? "person" : "people"} · starts {dayLabel(job.start)}</Text>
       </Dark>
       {declining ? <Card><Small>Why can you not take it?</Small><Chips items={REASONS} chosen={[reason]} onPress={setReason} /></Card> : null}
       <Card><Facts rows={[["Meals", `${job.meals.length * 7} a week, ${job.meals.length} a day`], ["Visits", `${clock(job.visitStart)} to ${clock(job.visitEnd)}`], ["Per visit", "Set by the admin"]]} /></Card>

@@ -5,8 +5,8 @@
 export type PinCheck = { ok: true; userId: string; knownPhone?: boolean } | { ok: false; reason: "wrong" | "locked" | "admin_reset" | "inactive" };
 
 export interface CookSignInPort {
-  /** False when this address has tried too often. */
-  allow(address: string): Promise<boolean>;
+  /** False when this address has tried too often, or everyone together has. A phone we know is not held back by the others. */
+  allow(address: string, phone: string | null): Promise<boolean>;
   /** `phone` is the key a phone got after an earlier sign-in, or null. */
   checkPin(name: string, pin: string, phone: string | null): Promise<PinCheck>;
   /** A key for this phone, so someone else locking the name does not shut the cook out (AC-SF2-07). Null if none was made. */
@@ -22,8 +22,9 @@ export type CookSignInResult =
 export async function cookSignIn(port: CookSignInPort, body: unknown, address: string): Promise<CookSignInResult> {
   const { name, pin, device } = (typeof body === "object" && body !== null ? body : {}) as { name?: unknown; pin?: unknown; device?: unknown };
   if (typeof name !== "string" || typeof pin !== "string" || !name.trim() || name.trim().length > 40 || !/^\d{4}$/.test(pin)) return { status: "bad_request" };
-  if (!(await port.allow(address))) return { status: "too_many" };
-  const check = await port.checkPin(name.trim(), pin, typeof device === "string" && /^[0-9a-f]{64}$/.test(device) ? device : null);
+  const phone = typeof device === "string" && /^[0-9a-f]{64}$/.test(device) ? device : null;
+  if (!(await port.allow(address, phone))) return { status: "too_many" };
+  const check = await port.checkPin(name.trim(), pin, phone);
   if (!check.ok) return { status: check.reason };
   const tokenHash = await port.makeToken(check.userId);
   if (!tokenHash) return { status: "not_ready" };

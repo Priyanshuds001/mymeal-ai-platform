@@ -64,13 +64,7 @@ export function Shell({ active, pages, signOut, children }: { active: string; pa
           <details key={g.name} className="menu" open={g.items.some(([, href]) => href === active)}>
             <summary>{g.name}</summary>
             <div style={{ display: "flex", flexDirection: "column", gap: 1, paddingLeft: 8 }}>
-              {g.items.map(([label, href]) =>
-                href ? (
-                  <Link key={label} href={href} style={href === active ? current : item} aria-current={href === active ? "page" : undefined}>{label}</Link>
-                ) : (
-                  <button key={label} type="button" disabled title="Not available yet" style={item}>{label}</button>
-                ),
-              )}
+              {g.items.map(([label, href]) => (href ? <Link key={label} href={href} style={href === active ? current : item} aria-current={href === active ? "page" : undefined}>{label}</Link> : null))}
             </div>
           </details>
         ))}

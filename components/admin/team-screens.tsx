@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { ActionForm, type Action } from "./action-form";
-import { Avatar, button, C, card, CardHead, input, Later, Line, note, Page, small, Tag, type Tone } from "./ui";
+import { Avatar, button, C, card, CardHead, input, Line, note, Page, small, Tag, type Tone } from "./ui";
 
 const muted: CSSProperties = { color: C.muted, fontSize: 14 };
 const inline: CSSProperties = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
@@ -103,9 +103,9 @@ export function TeamScreen({ staff, invites, roles, abilities, act }: {
 
 export interface OutLine { key: string; item: string; homes: string; swap: string; check: string; answer: { label: string; tone: Tone } }
 
-export function UnavailableScreen({ rows, tiles, preview }: { rows: OutLine[]; tiles: { label: string; value: string; sub: string }[]; preview: string | null }) {
+export function UnavailableScreen({ rows, tiles }: { rows: OutLine[]; tiles: { label: string; value: string; sub: string }[] }) {
   return (
-    <Page title="Unavailable items" sub="Tell customers by WhatsApp when something is not available and what to use instead.">
+    <Page title="Unavailable items" sub="What homes could not buy, and the safe swap they were offered.">
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {tiles.map((t) => (
           <div key={t.label} style={{ ...card, flex: "1 1 136px", borderRadius: 18, padding: 16 }}>
@@ -119,7 +119,7 @@ export function UnavailableScreen({ rows, tiles, preview }: { rows: OutLine[]; t
         <CardHead title="Unavailable items" />
         <div className="scroll">
           <table className="t">
-            <thead><tr><th>Item</th><th>Homes affected</th><th>Safe swap</th><th>WhatsApp</th><th aria-label="Send" /></tr></thead>
+            <thead><tr><th>Item</th><th>Homes affected</th><th>Safe swap</th><th>Answer</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.key}>
@@ -127,10 +127,9 @@ export function UnavailableScreen({ rows, tiles, preview }: { rows: OutLine[]; t
                   <td>{r.homes}</td>
                   <td><b>{r.swap}</b><div style={{ fontSize: 12, color: C.muted }}>{r.check}</div></td>
                   <td><Tag tone={r.answer.tone}>{r.answer.label}</Tag></td>
-                  <td><Later style={{ ...button.plain, ...small }}>Send on WhatsApp</Later></td>
                 </tr>
               ))}
-              {rows.length === 0 ? <tr><td colSpan={5} style={muted}>Nothing is marked unavailable.</td></tr> : null}
+              {rows.length === 0 ? <tr><td colSpan={4} style={muted}>Nothing is marked unavailable.</td></tr> : null}
             </tbody>
           </table>
         </div>
@@ -138,15 +137,10 @@ export function UnavailableScreen({ rows, tiles, preview }: { rows: OutLine[]; t
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
         <div style={{ ...card, flex: "1 1 320px" }}>
-          <CardHead title="WhatsApp message" />
-          {preview ? <div style={{ background: "#EAF4D9", borderRadius: 14, padding: 14, fontSize: 14 }}>{preview}</div> : <div style={muted}>A preview shows here when a swap is waiting.</div>}
-          <div style={note}>WhatsApp is not connected yet, so nothing is sent from here. Homes see the same question in their app.</div>
-        </div>
-        <div style={{ ...card, flex: "1 1 320px" }}>
           <CardHead title="How it works" />
-          <Line label="Reply YES">The swap is added to the plan and the list</Line>
-          <Line label="Reply NO">The home keeps the item</Line>
-          <Line label="No WhatsApp">The home answers in the app</Line>
+          <Line label="The home uses the swap">It is added to their list and the cook is told</Line>
+          <Line label="The home says no">The home keeps the item</Line>
+          <Line label="Where they answer">In the customer app, on Groceries</Line>
         </div>
       </div>
     </Page>

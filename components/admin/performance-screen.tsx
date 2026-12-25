@@ -26,7 +26,7 @@ export function PerformanceScreen({ tiles, rows, attention, send }: {
           <CardHead title="All cooks" action={<span style={{ ...button.dark, ...small }}>Last 30 days</span>} />
           <div className="scroll">
             <table className="t">
-              <thead><tr><th>Cook</th><th>On time</th><th>Rating</th><th>Declined</th><th>Hygiene</th><th>Issues</th><th>Flag</th></tr></thead>
+              <thead><tr><th>Cook</th><th>On time</th><th>Rating</th><th>Declined</th><th>Issues</th><th>Flag</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
@@ -39,16 +39,15 @@ export function PerformanceScreen({ tiles, rows, attention, send }: {
                     <td>{r.onTime}</td>
                     <td>{r.rating}</td>
                     <td>{r.declined}</td>
-                    <td>—</td>
                     <td>{r.issues}</td>
                     <td>{r.flag ? <Tag tone={FLAG_TONE[r.flag]}>{r.flag}</Tag> : "-"}</td>
                   </tr>
                 ))}
-                {rows.length === 0 ? <tr><td colSpan={7} style={{ color: C.muted }}>No approved cooks yet.</td></tr> : null}
+                {rows.length === 0 ? <tr><td colSpan={6} style={{ color: C.muted }}>No approved cooks yet.</td></tr> : null}
               </tbody>
             </table>
           </div>
-          <div style={note}>A cook with fewer than 5 visits has no flag unless there is a safety complaint. Hygiene checks are not sent by the cook app yet.</div>
+          <div style={note}>A cook with fewer than 5 visits has no flag unless there is a safety complaint.</div>
         </div>
         <div style={{ ...card, flex: "1 1 300px", minWidth: 0 }}>
           <CardHead title="Needs attention" />

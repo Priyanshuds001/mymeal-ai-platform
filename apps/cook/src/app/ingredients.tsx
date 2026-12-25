@@ -74,7 +74,7 @@ export default function Ingredients() {
         ))}
       </Card>
       <LinkCard title="Stock list" note="Refilled and newly bought items" pill={bought ? `${bought.items.length} item${bought.items.length === 1 ? "" : "s"}` : "Open"} tone="green" onPress={() => router.push("/ready-items")} />
-      <Warning tone="amber" bold="Need to swap something?" text="Ask the admin team before you use anything else. Suggested substitutes are not switched on yet." />
+      <Warning tone="amber" bold="Need to swap something?" text="Ask the admin team before you use anything else." />
     </Page>
   );
 }

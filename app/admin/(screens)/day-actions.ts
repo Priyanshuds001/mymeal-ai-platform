@@ -126,12 +126,21 @@ export async function matchAllergy(_: ActionState, form: FormData): Promise<Acti
   return save("admin_match_allergy", { p_allergy_id: text(form, "allergyId"), p_allergens: many("allergen"), p_ingredients: many("ingredient"), p_reason: text(form, "reason") }, "Matched.");
 }
 
+const AVATARS = "avatars:";
+
 /** Stored photos cannot be deleted by the database, so they are removed here and then taken off the list (spec 022). */
 async function removeStored(requestId: string, paths: string[]): Promise<ActionState> {
   const s = await signedIn();
   if (paths.length) {
-    const { error } = await s.db.storage.from("cook-files").remove(paths);
-    if (error) return { error: "The data was erased, but the photos were not removed. Use Remove photos to try again." };
+    // a profile photo is in its own bucket, which only its owner and the server reach
+    const own = paths.filter((p) => p.startsWith(AVATARS)).map((p) => p.slice(AVATARS.length));
+    const cook = paths.filter((p) => !p.startsWith(AVATARS));
+    if (own.length && s.me.session.adminRole !== "super_admin") return { error: "Only a super admin can remove these photos." };
+    const errors = [
+      cook.length ? (await s.db.storage.from("cook-files").remove(cook)).error : null,
+      own.length ? (await adminClient().storage.from("avatars").remove(own)).error : null,
+    ];
+    if (errors.some(Boolean)) return { error: "The data was erased, but the photos were not removed. Use Remove photos to try again." };
     await s.db.rpc("admin_files_removed", { p_request: requestId });
   }
   revalidatePath("/admin", "layout");

@@ -1,6 +1,8 @@
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { nextFastDate } from "@core/account/fasting";
 import { fastingLine, pantryChip } from "@core/consumption/home";
+import { indiaToday } from "@core/plan-review/cutoff";
+import { nextWeek, type WeekRow } from "@core/plan-review/next-week";
 import { isHeld } from "@core/plan-review/recheck";
 import { recheckOnServer } from "./api";
 import { loadDay } from "./consumption-data";
@@ -29,13 +31,22 @@ export async function loadHome() {
   });
 
   let myName: string | null = null;
-  const [day, acceptR, cookR, pantryR, fasting] = await Promise.all([
+  const [day, acceptR, cookR, pantryR, addressR, weeksR, fasting] = await Promise.all([
     dayLoad,
     supabase.from("meal_accepts").select("meal_id"),
     supabase.rpc("my_cook"),
     dayLoad.then(async (d) => {
       const home = d.base.ctx.householdId;
       return home ? await supabase.rpc("my_pantry", { p_household: home }) : { data: [], error: null };
+    }),
+    dayLoad.then(async (d) => {
+      const home = d.base.ctx.householdId;
+      return home ? await supabase.from("household_addresses").select("household_id").eq("household_id", home) : null;
+    }),
+    dayLoad.then(async (d) => {
+      const home = d.base.ctx.householdId;
+      return home ? await supabase.from("meal_plans").select("id,status,start_date,end_date").eq("household_id", home)
+        .in("status", ["validated", "pending_dietitian_review", "confirmed", "in_progress", "completed"]).order("end_date", { ascending: false }).limit(20) : null;
     }),
     (async () => {
       try {
@@ -64,6 +75,10 @@ export async function loadHome() {
     pantryLine: pantryR.error ? null : pantryChip((pantryR.data ?? []) as { level: string }[]),
     /** True when the cook could not be read, so the chip does not claim no cook is assigned. */
     cookUnknown: !!cookR.error,
+    /** Nobody can cook at a home with no address, and sign-up does not ask for one. False when it could not be read. */
+    needsAddress: !!addressR && !addressR.error && addressR.data?.length === 0,
+    /** The confirmed week is running out: what to do so that cooking goes on. */
+    nextWeek: weeksR?.data ? nextWeek(weeksR.data as WeekRow[], indiaToday(new Date())) : null,
     fasting: fastingLine(fasting),
   };
 }

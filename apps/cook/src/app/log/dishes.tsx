@@ -201,7 +201,7 @@ export default function Dishes() {
           ) : null}
           <Text style={{ fontSize: 11, fontWeight: "800", color: colors.muted, textTransform: "uppercase", marginTop: 14 }}>What you are making{picked ? ` · from the plan` : ""}</Text>
           {log.made.map(dishCard)}
-          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Everyone in the {visit.householdName} home is listed, so you can say who each dish was made for.{visit.fasting.length ? ` Fasting today: ${visit.fasting.map((f) => f.name).join(", ")}.` : ""}</Text>
+          <Text style={{ fontSize: 11, color: colors.muted, marginTop: 8 }}>Everyone in this home is listed, so you can say who each dish was made for.{visit.fasting.length ? ` Fasting today: ${visit.fasting.map((f) => f.name).join(", ")}.` : ""}</Text>
           {log.made.length ? <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text, marginTop: 8 }}>{log.made.map((m) => `${m.name} × ${m.amount}`).join(", ")}</Text> : null}
         </>
       ) : null}

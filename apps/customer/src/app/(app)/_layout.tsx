@@ -42,12 +42,11 @@ export default function AppLayout() {
       </View>
     );
   }
-  // Expo Router shows only the screens declared here. The five tabs show in the bar; every other screen is reached by a link and has no bar.
+  // Expo Router shows only the screens declared here. The four tabs show in the bar; every other screen is reached by a link and has no bar.
   return (
     <Tabs backBehavior="history" tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="today" />
-      <Tabs.Screen name="assistant" />
       <Tabs.Screen name="nutrition" />
       <Tabs.Screen name="my-plan" />
       {SECONDARY.map((name) => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}

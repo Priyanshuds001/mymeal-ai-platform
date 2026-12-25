@@ -72,8 +72,3 @@ export const Line = ({ label, children }: { label: string; children: ReactNode }
 export const ChipLink = ({ href, on, children }: { href: string; on: boolean; children: ReactNode }) => (
   <Link href={href} style={chip(on)} aria-current={on ? "true" : undefined}>{children}</Link>
 );
-
-/** A control the design shows that nothing behind it can do yet. */
-export const Later = ({ style, children }: { style: CSSProperties; children: ReactNode }) => (
-  <button type="button" disabled title="Not available yet" style={style}>{children}</button>
-);

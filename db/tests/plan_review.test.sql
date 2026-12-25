@@ -52,8 +52,9 @@ BEGIN
   -- ===== direct writes are closed (AC-PLN-31) =====
   PERFORM set_config('request.jwt.claims', json_build_object('sub', cust1, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
-  UPDATE mymeal.meals SET recipe_id = r2 WHERE id = m2;       GET DIAGNOSTICS c = ROW_COUNT;
-  IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-31 customer edited a meal directly'; END IF; n := n + 1;
+  denied := false;
+  BEGIN UPDATE mymeal.meals SET recipe_id = r2 WHERE id = m2; GET DIAGNOSTICS c = ROW_COUNT; denied := c = 0; EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
+  IF NOT denied THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-31 customer edited a meal directly'; END IF; n := n + 1;
   denied := false;
   BEGIN UPDATE mymeal.meal_plans SET status = 'confirmed' WHERE id = pb;
   EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
@@ -210,9 +211,9 @@ BEGIN
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO c FROM mymeal.meal_plans; IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-21 cook read the plan table %', c; END IF; n := n + 1;
   SELECT count(*) INTO c FROM mymeal.meals;      IF c <> 2 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-21 cook meals after confirm %', c; END IF; n := n + 1;
-  UPDATE mymeal.meals SET recipe_id = r2 WHERE id = mb2;
-  GET DIAGNOSTICS c = ROW_COUNT;
-  IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-31 cook changed a recipe'; END IF; n := n + 1;
+  denied := false;
+  BEGIN UPDATE mymeal.meals SET recipe_id = r2 WHERE id = mb2; GET DIAGNOSTICS c = ROW_COUNT; denied := c = 0; EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
+  IF NOT denied THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-31 cook changed a recipe'; END IF; n := n + 1;
   RESET ROLE;
 
   -- ===== skipped meals stay skipped for the cook (AC-PLN-32) =====
@@ -221,12 +222,12 @@ BEGIN
   PERFORM mymeal.skip_meal(mb1);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', cook, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
-  UPDATE mymeal.meals SET status = 'preparing' WHERE id = mb1;
-  GET DIAGNOSTICS c = ROW_COUNT;
-  IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-32 cook prepared a skipped meal'; END IF; n := n + 1;
-  UPDATE mymeal.meals SET status = 'skipped' WHERE id = mb2;
-  GET DIAGNOSTICS c = ROW_COUNT;
-  IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-32 cook skipped a meal'; END IF; n := n + 1;
+  denied := false;
+  BEGIN UPDATE mymeal.meals SET status = 'preparing' WHERE id = mb1; GET DIAGNOSTICS c = ROW_COUNT; denied := c = 0; EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
+  IF NOT denied THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-32 cook prepared a skipped meal'; END IF; n := n + 1;
+  denied := false;
+  BEGIN UPDATE mymeal.meals SET status = 'skipped' WHERE id = mb2; GET DIAGNOSTICS c = ROW_COUNT; denied := c = 0; EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
+  IF NOT denied THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-32 cook skipped a meal'; END IF; n := n + 1;
   RESET ROLE;
 
   -- ===== portions (AC-PLN-13) =====

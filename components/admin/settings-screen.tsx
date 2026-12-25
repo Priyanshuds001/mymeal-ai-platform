@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { areaStatus, type AreaState, type SettingsTab } from "@/lib/admin/settings";
 import { formatRupees, KIND_LABEL, KINDS, type BillingKind } from "@/lib/billing/plans";
 import { ActionForm, type Action } from "./action-form";
-import { Avatar, button, C, card, CardHead, fieldLabel, input, Later, Line, note, Page, small, Tag } from "./ui";
+import { Avatar, button, C, card, CardHead, fieldLabel, input, Line, note, Page, small, Tag } from "./ui";
 
 export interface SettingsData {
   areas: { id: string; name: string; pins: string[]; capacity: number; status: AreaState; cooks: number }[];
@@ -50,7 +50,7 @@ export function SettingsScreen({ tab, data, editing, consentVersion, onSave, onA
   const [title, sub] = TITLES[tab];
   return (
     <Page title={title} sub={sub}
-      actions={tab === "areas" ? <button type="submit" form="settings" style={button.dark}>Save changes</button> : <Later style={button.dark}>Save changes</Later>}>
+      actions={tab === "areas" ? <button type="submit" form="settings" style={button.dark}>Save changes</button> : null}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         <nav aria-label="Settings sections" style={{ ...card, flex: "0 1 220px", padding: 14, display: "flex", flexDirection: "column", gap: 4 }}>
           {TABS.map(([label, href, key]) => (
@@ -200,15 +200,12 @@ function Notifications({ late }: { late: number }) {
         <div style={note}>WhatsApp, SMS and email are not connected.</div>
       </section>
       <section style={card}>
-        <CardHead title="WhatsApp messages" action={<Later style={{ ...button.primary, ...small }}>Add a message</Later>} />
+        <CardHead title="WhatsApp messages" />
         <div style={{ color: C.muted, fontSize: 14 }}>Not available until WhatsApp is connected.</div>
       </section>
       <section style={card}>
         <CardHead title="Timing and escalation" />
-        <Line label="Quiet hours (no messages)">Not available yet</Line>
         <Line label="Late alert to the admin team after"><Link href="/admin/settings#rules" style={{ color: C.ink, textDecoration: "underline" }}>{late} min</Link></Line>
-        <Line label="Call the cook if a meal has not started by">Not available yet</Line>
-        <Line label="Reminder to cooks to log a meal after">Not available yet</Line>
       </section>
     </>
   );
@@ -220,7 +217,7 @@ function Languages() {
   return (
     <>
       <section style={card}>
-        <CardHead title="Languages" action={<Later style={{ ...button.primary, ...small }}>Add a language</Later>} />
+        <CardHead title="Languages" />
         <Table head={["Language", "Customer app", "Cook app", "WhatsApp and voice notes", "Translated"]}>
           {LANGUAGES.map(([name, own, live]) => (
             <tr key={name}>
@@ -243,12 +240,7 @@ function Languages() {
         <CardHead title="Defaults" />
         <Line label="Default language for new customers">English</Line>
         <Line label="Default language for new cooks">English</Line>
-        <Line label="AI assistant and plans answer in">English</Line>
-        <Line label="Voice notes understood">Not available yet</Line>
-      </section>
-      <section style={card}>
-        <CardHead title="Missing translations" action={<Later style={plainSmall}>Export for translators</Later>} />
-        <div style={{ color: C.muted, fontSize: 14 }}>Not available yet.</div>
+        <Line label="Plans are written in">English</Line>
       </section>
     </>
   );
@@ -265,15 +257,14 @@ function Terms({ data, consentVersion }: { data: SettingsData; consentVersion: s
   return (
     <>
       <section style={card}>
-        <CardHead title="Documents" action={<Later style={{ ...button.primary, ...small }}>Publish a new version</Later>} />
-        <Table head={["Document", "Version", "Applies to", "Accepted", ""]}>
+        <CardHead title="Documents" />
+        <Table head={["Document", "Version", "Applies to", "Accepted"]}>
           {DOCUMENTS.map(([name, who, exists]) => (
             <tr key={name}>
               <td>{name}</td>
               <td>{exists ? consentVersion : "Not written yet"}</td>
               <td>{who}</td>
               <td>{exists && people ? `${Math.round((accepted * 100) / people)}%` : "—"}</td>
-              <td><Later style={plainSmall}>Edit</Later></td>
             </tr>
           ))}
         </Table>
@@ -288,19 +279,18 @@ function Terms({ data, consentVersion }: { data: SettingsData; consentVersion: s
       </section>
       <section style={card}>
         <CardHead title="Data requests" action={<Tag tone={data.requests.length ? "amber" : "grey"}>{data.requests.length} open</Tag>} />
-        <Table head={["Home", "Request", "Asked", "Status", ""]}>
+        <Table head={["Home", "Request", "Asked", "Status"]}>
           {data.requests.map((r) => (
             <tr key={`${r.code}-${r.kind}`}>
               <td>#{r.code} {r.home}</td>
               <td>{r.kind === "export" ? "Export my data" : "Erase all data"}</td>
               <td>{asked(r.askedAt)}</td>
               <td><Tag tone="amber">Open</Tag></td>
-              <td><Later style={plainSmall}>{r.kind === "export" ? "Send file" : "Review"}</Later></td>
             </tr>
           ))}
-          {data.requests.length === 0 ? <tr><td colSpan={5} style={{ color: C.muted }}>No open request.</td></tr> : null}
+          {data.requests.length === 0 ? <tr><td colSpan={4} style={{ color: C.muted }}>No open request.</td></tr> : null}
         </Table>
-        <div style={note}>Sending a file and erasing are not available until the data policy is given.</div>
+        <div style={note}>Customers download their own file in the app. Erasing is under <Link href="/admin/customers" style={{ color: C.ink, textDecoration: "underline" }}>Customers, Data requests</Link>.</div>
       </section>
     </>
   );

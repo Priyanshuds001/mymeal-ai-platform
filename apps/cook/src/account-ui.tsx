@@ -8,7 +8,6 @@ import { colors } from "./theme";
 
 /** Pieces shared by the jobs, pay and account boards, 49 to 59 and 69. */
 
-export const EXAMPLE = "Example only. Nothing here is your real data and nothing is saved.";
 
 /** The header of the tabbed boards: profile, a small line over the title, and one action. */
 export function TabHeader({ small, title, icon, label, onPress, tone = "white" }: { small: string; title: string; icon: IconName; label: string; onPress: () => void; tone?: "white" | "yellow" }) {

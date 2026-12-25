@@ -92,9 +92,3 @@ export function deleteHome(user: SessionUser, householdId: string, reason: strin
   if (why === "") return { ok: false, error: "Give a reason" };
   return { ok: true, effects: { service: "cancelled", cancelFutureVisits: true }, audit: { action: "delete_home", householdId, reason: why } };
 }
-
-/** Built only after the privacy spec defines what must be kept (AC-ADM-38). Until then it refuses, whoever asks and whatever is typed. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function eraseHome(_user: SessionUser, _householdId: string, _homeName: string, _typed: string): { ok: false; error: string } {
-  return { ok: false, error: "Erase is not available yet" };
-}

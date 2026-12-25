@@ -56,7 +56,7 @@ export const useSwap = (swapId: string) => call("apply_grocery_swap", { p_swap: 
 export async function askForSwap(itemId: string): Promise<Result<"offered" | string>> {
   const r = await callServer<{ status: "ok" | "none" | "not_found" | "try_again" | "save_failed" | "sign_in"; message?: string }>("/api/groceries/swap", { itemId });
   if (r.status === "ok") return { ok: true, value: "offered" };
-  if (r.status === "none") return { ok: true, value: r.message ?? "No safe swap found. Your cook and our team will be told." };
+  if (r.status === "none") return { ok: true, value: r.message ?? "No safe swap found. Please tell your cook." };
   return { ok: false, text: "We could not look for a swap. Nothing was changed. Please try again." };
 }
 

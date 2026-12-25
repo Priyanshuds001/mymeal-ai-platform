@@ -82,7 +82,7 @@ describe("admin screens match the design boards", () => {
 
   it("Cooks and verification", () => {
     const out = html(<VerificationScreen view={verificationView(SAMPLE, { tab: "new", selected: null })} canReopen={false} setCheck={noop} review={noop} />);
-    has(out, "Check each new cook before they can be assigned to a home.", "Trial visit", "Applications", "Police verification", "Food handling certificate", "Two references", "Approve cook", "Ask for more", "Reject", "Approve unlocks after every check is done.");
+    has(out, "Check each new cook before they can be assigned to a home.", "Trial visit", "Applications", "Police verification", "Food handling certificate", "Two references", "Approve cook", "Reject", "Approve unlocks after every check is done.");
   });
 
   it("Cook directory, profile and Add a cook", () => {

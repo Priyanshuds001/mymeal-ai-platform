@@ -67,6 +67,13 @@ BEGIN
   n := n + 6;
 
   -- ===== AC-RLS-02 / 03 / 04 cook access =====
+  -- a cook who was only asked reads none of the home's meals (0127); the job card tells them what they need
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', cook1, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO c FROM mymeal.meals; IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 a cook only asked reads % meals', c; END IF;
+  SELECT count(*) INTO c FROM mymeal.household_addresses; IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-04 address visible before accept'; END IF;
+  RESET ROLE;
+  UPDATE mymeal.assignments SET status = 'accepted' WHERE id = a1;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', cook1, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO c FROM mymeal.meals;     IF c <> 1 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-02 cook1 meals %', c; END IF;
@@ -79,10 +86,7 @@ BEGIN
   SELECT count(*) INTO c FROM mymeal.nutrition_targets;  IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-03 cook reads targets'; END IF;
   SELECT count(*) INTO c FROM mymeal.allergies;          IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-03 cook reads allergies'; END IF;
   SELECT count(*) INTO c FROM mymeal.food_preferences;   IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-03 cook reads preferences'; END IF;
-  -- AC-RLS-04 address hidden while only "requested"
-  SELECT count(*) INTO c FROM mymeal.household_addresses; IF c <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-04 address visible before accept'; END IF;
   RESET ROLE;
-  UPDATE mymeal.assignments SET status = 'accepted' WHERE id = a1;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', cook1, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO c FROM mymeal.household_addresses; IF c <> 1 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-04 address hidden after accept'; END IF;
@@ -126,7 +130,11 @@ BEGIN
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ops, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
-  INSERT INTO mymeal.assignments (household_id, cook_id, plan_id, status) VALUES (h1, cook2, pl1, 'requested');
+  -- since 0127 staff book through the functions only, which write the audit log
+  denied := false;
+  BEGIN INSERT INTO mymeal.assignments (household_id, cook_id, plan_id, status) VALUES (h1, cook2, pl1, 'requested');
+  EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
+  IF NOT denied THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-05 an admin booked a cook without the audit log'; END IF;
   SELECT count(*) INTO c FROM mymeal.change_requests; IF c <> 1 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-05 admin cannot see change request'; END IF;
   RESET ROLE;
   n := n + 5;
@@ -156,8 +164,13 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', diet, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO c FROM mymeal.meal_plans WHERE medical_flag; IF c <> 2 THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-RLS-07 dietitian sees % flagged plans', c; END IF;
-  INSERT INTO mymeal.dietitian_reviews (plan_id, reviewer_id, decision, notes) VALUES (pl2, diet, 'approved', 'ok');
+  -- since 0127 a decision is written by the review function only, not into the table
+  denied := false;
+  BEGIN INSERT INTO mymeal.dietitian_reviews (plan_id, reviewer_id, decision, notes) VALUES (pl2, diet, 'approved', 'ok');
+  EXCEPTION WHEN insufficient_privilege THEN denied := true; END;
   RESET ROLE;
+  IF NOT denied THEN RAISE EXCEPTION 'FAIL AC-RLS-09 a review was written past the function'; END IF;
+  INSERT INTO mymeal.dietitian_reviews (plan_id, reviewer_id, decision, notes) VALUES (pl2, diet, 'approved', 'ok');
   UPDATE mymeal.meal_plans SET status = 'confirmed' WHERE id = pl2;
   INSERT INTO mymeal.assignments (household_id, cook_id, plan_id, status) VALUES (h1, cook2, pl2, 'requested');
   n := n + 7;

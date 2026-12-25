@@ -70,7 +70,7 @@ BEGIN
   IF c <> 3 THEN RAISE EXCEPTION 'FAIL AC-ADM-02 expected 3 audit rows, got %', c; END IF;  n := n + 1;
 
   t := pg_temp.as_user(ops, format('update mymeal.cook_profiles set verification_status = %L where user_id = %L', 'approved', ckQ));
-  IF t <> '23514' THEN RAISE EXCEPTION 'FAIL AC-ADM-04 a direct update skipped the steps (%)', t; END IF;  n := n + 1;
+  IF t <> '42501' THEN RAISE EXCEPTION 'FAIL AC-ADM-04 a direct update skipped the steps (%)', t; END IF;  n := n + 1;
   t := pg_temp.as_user(ops, format('select mymeal.review_cook(%L, %L)', ckQ, 'rejected'));
   IF t <> '22023' THEN RAISE EXCEPTION 'FAIL AC-ADM-05 rejected without a reason (%)', t; END IF;  n := n + 1;
   t := pg_temp.as_user(ops, format('select mymeal.review_cook(%L, %L, %L)', ckQ, 'rejected', 'ID does not match'));

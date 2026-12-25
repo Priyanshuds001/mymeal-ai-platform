@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { indiaToday, mealDate } from "@core/plan-review/cutoff";
 import { makePlanWords } from "@core/plan-review/error-words";
@@ -32,9 +32,11 @@ async function loadMeals() {
  */
 function StartDate() {
   const router = useRouter();
+  // the day after the confirmed week, when the customer came to make the next one
+  const { from: asked } = useLocalSearchParams<{ from?: string }>();
   const { data: wanted, error, loading, reload } = useLoad(loadMeals);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
-  const [pickedFrom, setFrom] = useState<string | null>(() => heldQuestions()?.from ?? null);
+  const [pickedFrom, setFrom] = useState<string | null>(() => heldQuestions()?.from ?? asked ?? null);
   const [until, setUntil] = useState<string | null>(() => heldQuestions()?.until ?? null);
   const [editing, setEditing] = useState<"from" | "until">("from");
   const [busy, setBusy] = useState(false);
@@ -80,10 +82,10 @@ function StartDate() {
         <>
           <View style={{ backgroundColor: colors.limeTint, borderRadius: 20, padding: 14, marginTop: 14 }}>
             <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>
-              {todays.length ? `We can start today, with ${list(todays)}.` : `It is too late for today. The earliest start is ${short(earliest)}.`}
+              {asked && from > earliest ? `Your next week starts on ${short(from)}.` : todays.length ? `We can start today, with ${list(todays)}.` : `It is too late for today. The earliest start is ${short(earliest)}.`}
             </Text>
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
-              Our team still has to assign your cook. Meals today and tomorrow may be past their 6 pm change time, so they are cooked as planned.
+              {asked ? "" : "Our team still has to assign your cook. "}Meals today and tomorrow may be past their 6 pm change time, so they are cooked as planned.
             </Text>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 }}>

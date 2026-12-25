@@ -25,6 +25,7 @@ import { cookFigures, flagFor, needsAttention, totals, type CookStats } from "@/
 import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
+import { ticketNumber } from "@/lib/support/support";
 import { allowedPages, blockedWhat, complaintRows, noPlanNeed, todayVisits, visitLabel, visitNeeds } from "@/lib/admin/screens/day";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
 import { loadAdminData, loadPlanned } from "@/lib/admin/screens/port";
@@ -82,7 +83,7 @@ async function read<T>(s: Session, fn: string, args?: Record<string, unknown>): 
   return data as T;
 }
 
-type QueueComplaint = Complaint & { code: string; home: string; area: string | null; cook: string | null; detail: string | null; phone: string | null; fromCook: boolean | null };
+type QueueComplaint = Complaint & { ticketNo: number; code: string; home: string; area: string | null; cook: string | null; detail: string | null; phone: string | null; fromCook: boolean | null };
 interface AdminQueue {
   complaints: QueueComplaint[];
   reports: { id: string; no: number; cook: string | null; phone: string | null; code: string | null; topic: string; detail: string; createdAt: string }[];
@@ -93,7 +94,8 @@ interface AdminQueue {
 }
 
 const TYPES: Record<string, string> = { allergy_safety: "Allergy concern", food_quality: "Quality", cook_behaviour: "Cook behaviour", late_or_missed: "Late or missed", billing: "Billing", other: "Other" };
-const ref = (id: string) => `#C-${id.slice(0, 4).toUpperCase()}`;
+/** The number the customer sees under My tickets, so both sides can quote it. */
+const ref = (c: QueueComplaint) => ticketNumber(c.ticketNo);
 const when = (iso: string) => `${dayMonth(indiaDate(iso))}, ${indiaTime(iso)}`;
 
 /** Overview and Operations today are the same figures laid out two ways. */
@@ -115,7 +117,7 @@ async function day(s: Session, screen: string) {
     refreshedAt: now.toISOString(),
     visits: todayVisits(data, s.today),
     openAssignments: data.homes
-      .filter((h) => h.meals.length && !data.assignments.some((a) => a.householdId === h.id && (isLiveOn(a, s.today) || a.startDate > s.today) && a.cookId))
+      .filter((h) => h.meals.length && !data.assignments.some((a) => a.householdId === h.id && (a.status === "paused" || isLiveOn(a, s.today) || a.startDate > s.today) && a.cookId))
       .map((h) => ({ householdId: h.id })),
     changeRequests: q.changeRequests,
     plansWaiting: q.plansWaiting,
@@ -139,7 +141,7 @@ async function day(s: Session, screen: string) {
     { count: board.plansWaiting.length, title: "AI plans flagged for extra checks", sub: "Waiting for a review", href: mayReview ? "/admin/plans" : "", action: "Review plans" },
   ];
   const onShift = board.cooksOnShift.length;
-  const approved = data.cooks.filter((c) => c.status === "approved" && c.active && !c.removed).length;
+  const approved = data.cooks.filter((c) => (c.status === "approved" && c.active && !c.removed) || board.cooksOnShift.includes(c.id)).length;
 
   if (screen === "overview") {
     const [o, cooks, paying] = await Promise.all([
@@ -203,10 +205,10 @@ async function complaints(s: Session, tab: "open" | "safety", selected: string) 
       tab={tab}
       open={all.length}
       safety={all.filter((r) => r.priority === "safety").length}
-      rows={rows.map((r) => ({ id: r.id, ref: ref(r.id), type: TYPES[r.type], home: `#${r.code}`, issue: r.detail?.slice(0, 40) || TYPES[r.type], priority: r.priority === "safety" ? "Safety" : "Normal", sla: r.sla }))}
+      rows={rows.map((r) => ({ id: r.id, ref: ref(r), type: TYPES[r.type], home: `#${r.code}`, issue: r.detail?.slice(0, 40) || TYPES[r.type], priority: r.priority === "safety" ? "Safety" : "Normal", sla: r.sla }))}
       detail={c ? {
         id: c.id,
-        heading: `${ref(c.id)} · opened ${when(c.openedAt)}`,
+        heading: `${ref(c)} · opened ${when(c.openedAt)}`,
         title: TYPES[c.type],
         safety: c.priority === "safety",
         lines: [
@@ -333,7 +335,6 @@ async function payouts(s: Session, asked: string) {
         { label: "Week", value: label, sub: ended ? "Week ended" : "Week still running" },
         { label: "To pay", value: unpriced ? "—" : rupees(toPay), sub: unpriced ? "Set the pay rate first" : `${d.rows.length} ${d.rows.length === 1 ? "cook" : "cooks"}, ${paid} paid` },
         { label: "Visits", value: String(d.rows.reduce((n, r) => n + r.visits, 0)), sub: "marked served" },
-        { label: "Held", value: "—", sub: "Holds are not built yet" },
       ]}
       rows={d.rows.map((r) => ({
         cookId: r.cookId,
@@ -408,25 +409,22 @@ async function unavailable(s: Session) {
       homes: `${g.length} ${g.length === 1 ? "home" : "homes"}${areas ? `: ${areas}` : ""}`,
       swap: g[0].swap_name ? `${g[0].swap_name}${g[0].swap_grams ? `, ${Math.round(g[0].swap_grams)} g` : ""}` : "No swap offered",
       check: g[0].swap_name ? "Passed the safety check for each home listed" : "The home has not been offered one",
-      answer: answers.length ? { label: `${answers.length} answered`, tone: "green" as const } : { label: "Not sent", tone: "grey" as const },
+      answer: answers.length ? { label: `${answers.length} answered`, tone: "green" as const } : { label: "Not answered", tone: "grey" as const },
     };
   });
-  const first = list.find((r) => r.swap_name);
   return (
     <UnavailableScreen
       rows={rows}
-      preview={first ? `Hello, ${first.ingredient.toLowerCase()} is not available this week. We suggest ${first.swap_name!.toLowerCase()} instead. Reply YES to use it or NO to keep ${first.ingredient.toLowerCase()}.` : null}
       tiles={[
         { label: "Items unavailable now", value: String(new Set(list.map((r) => r.ingredient)).size), sub: "in confirmed plans" },
         { label: "Homes affected", value: String(new Set(list.map((r) => r.household_id)).size), sub: "with something missing" },
-        { label: "Sent today", value: "—", sub: "WhatsApp is not connected" },
         { label: "Swaps waiting", value: String(list.filter((r) => r.swap_id && !r.answer).length), sub: "for the home's answer" },
       ]}
     />
   );
 }
 
-const ROLE_LABEL: Record<string, string> = { super_admin: "Super admin", operations: "Operations", support: "Support", ai_quality: "AI quality" };
+const ROLE_LABEL: Record<string, string> = { super_admin: "Super admin", operations: "Operations", support: "Support", ai_quality: "AI quality (reviews plans)" };
 
 async function team(s: Session) {
   const d = await read<{
@@ -450,7 +448,6 @@ async function team(s: Session) {
         { label: "Assign cooks", roles: has("assign_cooks") },
         { label: "See health profiles (logged)", roles: has("reveal_health", "read_health") },
         { label: "Review flagged AI plans", roles: has("read_health") },
-        { label: "Send WhatsApp messages to customers", roles: has("whatsapp") },
         { label: "Release cook payouts", roles: ADMIN_ROLES.map((r) => r === "super_admin") },
         { label: "Change AI configuration", roles: has("ai_config") },
         { label: "Manage admin team", roles: has("manage_team") },
@@ -470,7 +467,6 @@ async function performance(s: Session) {
         { label: "On time", value: percent(sum.onTime), sub: "last 30 days" },
         { label: "Average rating", value: sum.rating === null ? "—" : sum.rating.toFixed(1), sub: `from ${sum.ratings} ${sum.ratings === 1 ? "rating" : "ratings"}` },
         { label: "Requests declined", value: percent(sum.declined), sub: "target under 10%" },
-        { label: "Hygiene checks passed", value: "—", sub: "not sent by the cook app yet" },
       ]}
       rows={cooks.map((c) => {
         const f = cookFigures(c);
