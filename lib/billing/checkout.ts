@@ -4,14 +4,18 @@ import { closePaymentPage, createPaymentLink, type Fetch, type GatewayEnv } from
 export interface CheckoutDb {
   /** The page this home opened last, and whether its checkout still waits for the money. */
   last(): Promise<{ linkId: string; waiting: boolean } | null>;
-  begin(): Promise<{ ok: true; subscriptionId: string; amountPaise: number } | { ok: false; status: "not_available" | "plan_open" | "save_failed" }>;
+  /** `closesAt` (seconds) is set for a renewal, whose page must close before the plan can end. */
+  begin(): Promise<{ ok: true; subscriptionId: string; amountPaise: number; closesAt?: number } | { ok: false; status: Refusal }>;
   /** Remembers the new page and gives back the one it replaced. Refused when the checkout ended or now expects another amount. */
   save(subscriptionId: string, linkId: string, amountPaise: number): Promise<{ ok: true; replaced: string | null } | { ok: false }>;
 }
 
+/** `not_due`: too early or too late to renew, or no paid plan. `paused`: resume first. */
+export type Refusal = "not_available" | "plan_open" | "save_failed" | "not_due" | "paused";
+
 export type CheckoutReply =
   | { status: "ok"; url: string; subscriptionId: string }
-  | { status: "not_available" | "plan_open" | "save_failed" | "gateway_error" | "payment_received" };
+  | { status: Refusal | "gateway_error" | "payment_received" };
 
 /**
  * Opens a payment page and leaves no older one open (AC-SUB-12), so a family cannot pay for a plan they no longer chose, or twice.
@@ -29,7 +33,7 @@ export async function openCheckout(db: CheckoutDb, env: GatewayEnv, description:
   const checkout = await db.begin();
   if (!checkout.ok) return { status: checkout.status };
 
-  const link = await createPaymentLink({ amountPaise: checkout.amountPaise, subscriptionId: checkout.subscriptionId, description }, env, fetcher);
+  const link = await createPaymentLink({ amountPaise: checkout.amountPaise, subscriptionId: checkout.subscriptionId, description, closesAt: checkout.closesAt }, env, fetcher);
   if (!link.ok) return { status: "gateway_error" };
 
   const saved = await db.save(checkout.subscriptionId, link.id, checkout.amountPaise);

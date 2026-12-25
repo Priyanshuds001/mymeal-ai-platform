@@ -39,6 +39,12 @@ Money rules are code, not screens: what a payment is worth, when a subscription 
 - AC-SUB-12 Paying twice for the same open subscription is prevented by an idempotency key per order; if the gateway reports a duplicate capture, the second is marked for refund review (the refund itself is FR-PAY-04, P2) and the customer is not shown a second active period.
 - AC-SUB-13 A captured payment issues an **invoice** with the next number in a gap-free `INV-nnnn` sequence, the household, the period, the amount, and the tax lines the business needs (Needs from you). The customer sees it under Invoices and can download it. An invoice is never edited; a correction is a new document.
 
+### B2. Renewing a paid plan (approved by the product owner on 25 Dec 2026)
+- AC-SUB-25 **Renew** shows on the Subscription screen from 3 days before the last paid day until the grace days run out, with the plan, the price and the new last paid day. Not on a trial, and a paused plan is resumed first.
+- AC-SUB-26 The price and plan are the ones on record when the payment page opened, also if either changes before the family pays. Only one page is open per home (AC-SUB-12), and it closes before the plan can end. A failed try never shortens the grace days. A family that pauses with the page open and then pays keeps the days and stays paused.
+- AC-SUB-27 The new days follow the last paid day, whether paid early or in the grace days. Only when they would all be over already (a late daily plan) do they start on the payment day. A plan change asked for earlier takes effect with this payment (AC-SUB-17).
+- AC-SUB-28 The family is reminded in the app 3 days and 1 day before the last paid day, then every day of the grace days. A daily plan is reminded once a day. A missed day is made up and nothing is repeated. Nobody is asked to renew a plan that has no price.
+
 ### C. Managing the subscription (FR-PAY-03)
 - AC-SUB-14 **Subscription** shows the plan, status (Active, On trial, Paused, Cancelled), the amount and billing kind, the next payment date, the payment method label, and Invoices (number, date, amount, Paid), as in the design. A household with no subscription sees "No plan yet" and Choose a plan.
 - AC-SUB-15 **Proration rules** (defaults, Open questions): the unit is a calendar day of service.

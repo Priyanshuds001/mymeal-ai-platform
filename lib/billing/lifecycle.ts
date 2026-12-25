@@ -61,8 +61,8 @@ export function statusLabel(status: SubStatus, trialEndsIso: string | null, toda
   return "Waiting for payment";
 }
 
-/** The words before the last paid day (AC-SUB-14). A plan that is over never promises another payment. */
-export function periodEndWords(status: SubStatus): string {
-  if (status === "expired") return "paid until";
+/** The words before the last paid day (AC-SUB-14). A plan that is over, or late with its payment, never promises another payment. */
+export function periodEndWords(status: SubStatus, late = false): string {
+  if (status === "expired" || late) return "paid until";
   return status === "cancelled" ? "service until" : "next payment";
 }

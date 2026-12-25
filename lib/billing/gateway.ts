@@ -87,7 +87,7 @@ const LINK_HOURS = 23;
  * rides in the gateway's notes so the signed webhook can say which subscription was paid. The customer pays on the gateway's page.
  */
 export async function createPaymentLink(
-  input: { amountPaise: number; subscriptionId: string; description: string; callbackUrl?: string },
+  input: { amountPaise: number; subscriptionId: string; description: string; callbackUrl?: string; closesAt?: number },
   env: GatewayEnv | null,
   fetcher: Fetch = fetch as unknown as Fetch,
 ): Promise<CreateLinkResult> {
@@ -101,7 +101,7 @@ export async function createPaymentLink(
         amount: input.amountPaise,
         currency: "INR",
         accept_partial: false,
-        expire_by: Math.floor(Date.now() / 1000) + LINK_HOURS * 3600, // seconds, as the gateway expects
+        expire_by: input.closesAt ?? Math.floor(Date.now() / 1000) + LINK_HOURS * 3600, // seconds, as the gateway expects
         reference_id: randomUUID(), // new each time: the gateway refuses one it has seen, so tapping Pay again would fail
         description: input.description,
         ...(input.callbackUrl ? { callback_url: input.callbackUrl, callback_method: "get" } : {}),

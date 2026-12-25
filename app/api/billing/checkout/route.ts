@@ -10,6 +10,9 @@ import { adminClient } from "@/lib/supabase/admin";
  * names an amount is ignored because there is no field to read one from. The reply is a hosted payment page to open; the money is only
  * counted when the gateway's signed webhook says so, never from anything the phone reports.
  *
+ * `{ renew: true }` instead of a kind pays for the next days of the plan the family already has (AC-SUB-25): `begin_renewal` picks the plan,
+ * the price and when the page closes.
+ *
  * CORS is open because the token, not a cookie, is the only credential.
  */
 const CORS = {
@@ -30,12 +33,15 @@ export async function POST(request: Request) {
     if (!who.ok) return reply(who.status, { status: who.status === 401 ? "sign_in" : "forbidden" });
 
     let kind: unknown;
+    let renew = false;
     try {
-      kind = ((await request.json()) as { kind?: unknown }).kind;
+      const body = (await request.json()) as { kind?: unknown; renew?: unknown };
+      kind = body.kind;
+      renew = body.renew === true;
     } catch {
       return reply(400, { status: "bad_request" });
     }
-    if (typeof kind !== "string" || !(KINDS as readonly string[]).includes(kind)) return reply(400, { status: "bad_request" });
+    if (!renew && (typeof kind !== "string" || !(KINDS as readonly string[]).includes(kind))) return reply(400, { status: "bad_request" });
 
     // say so before anything is created: with no gateway keys nothing is charged and no pending plan is left behind
     const env = gatewayEnv();
@@ -54,6 +60,13 @@ export async function POST(request: Request) {
           return data && { linkId: data.link_id, waiting: data.waiting };
         },
         begin: async () => {
+          if (renew) {
+            const { data, error } = await who.client.rpc("begin_renewal", { p_household: home.id }).maybeSingle<{ subscription_id: string; amount_paise: number; closes_at: string }>();
+            if (error) return { ok: false, status: error.code === "23514" ? "not_available" : error.details === "paused" ? "paused" : error.code === "55000" || error.code === "P0002" ? "not_due" : "save_failed" };
+            const closesAt = Math.floor(Date.parse(data?.closes_at ?? "") / 1000);
+            if (!data || !Number.isInteger(data.amount_paise) || !Number.isInteger(closesAt)) return { ok: false, status: "save_failed" };
+            return { ok: true, subscriptionId: data.subscription_id, amountPaise: data.amount_paise, closesAt };
+          }
           const { data, error } = await who.client.rpc("begin_checkout", { p_household: home.id, p_kind: kind });
           if (error) return { ok: false, status: error.code === "23514" ? "not_available" : error.code === "23505" ? "plan_open" : "save_failed" };
           const row = Array.isArray(data) ? data[0] : data;
@@ -66,7 +79,7 @@ export async function POST(request: Request) {
         },
       },
       env,
-      `MyMeal AI ${KIND_LABEL[kind as BillingKind].toLowerCase()} plan`,
+      renew ? "MyMeal AI plan renewal" : `MyMeal AI ${KIND_LABEL[kind as BillingKind].toLowerCase()} plan`,
     );
     return reply(result.status === "save_failed" ? 500 : 200, { ...result });
   } catch {

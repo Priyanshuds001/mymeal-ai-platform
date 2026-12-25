@@ -13,7 +13,7 @@ BEGIN
       ('trial 5 left','active',true,5,NULL::int), ('trial 3 left','active',true,3,NULL), ('trial 2 left','active',true,2,NULL), ('trial 1 left','active',true,1,NULL),
       ('trial last day','active',true,0,NULL), ('trial over','active',true,-1,NULL), ('paused trial over','paused',true,-1,NULL), ('trial cancelled','cancelled',true,1,NULL),
       ('paid running','active',false,2,NULL), ('paid in grace','active',false,-3,NULL), ('paid lapsed','active',false,-4,NULL),
-      ('failed in grace','active',false,-9,0), ('failed grace over','active',false,-1,-1), ('paid paused','paused',false,-20,NULL),
+      ('failed in grace','active',false,-9,0), ('failed grace over','active',false,-4,-1), ('paid paused','paused',false,-20,NULL),
       ('checkout new','pending_payment',false,NULL,NULL), ('checkout old','pending_payment',false,NULL,NULL), ('checkout old paid','pending_payment',false,NULL,NULL)
     ) x(name, status, trial, ends, grace) LOOP
     own := gen_random_uuid(); h := gen_random_uuid(); s := gen_random_uuid();
@@ -51,7 +51,8 @@ BEGIN
     t := CASE r.name WHEN 'trial 3 left' THEN 'Your free trial ends in 3 days. Choose a plan to keep your meals coming.' WHEN 'trial 2 left' THEN 'Your free trial ends in 2 days. Choose a plan to keep your meals coming.'
       WHEN 'trial 1 left' THEN 'Your free trial ends tomorrow. Choose a plan to keep your meals coming.' WHEN 'trial last day' THEN 'Your free trial ends today. Choose a plan to keep your meals coming.'
       WHEN 'trial over' THEN 'Your free trial has ended. Choose a plan to keep your meals coming.' WHEN 'paused trial over' THEN 'Your free trial has ended. Choose a plan to keep your meals coming.'
-      WHEN 'paid lapsed' THEN 'Your plan has ended. Choose a plan to start again.' WHEN 'failed grace over' THEN 'Your plan has ended. Choose a plan to start again.' END || ' [payment subscription]';
+      WHEN 'paid running' THEN 'Your paid days end in 2 days. Renew to keep your meals coming.' WHEN 'paid in grace' THEN 'Your paid days have ended. Renew by ' || to_char(today, 'FMDD Mon') || ' to keep your meals coming.'
+      WHEN 'failed in grace' THEN 'Your paid days have ended. Renew by ' || to_char(today, 'FMDD Mon') || ' to keep your meals coming.' WHEN 'paid lapsed' THEN 'Your plan has ended. Choose a plan to start again.' WHEN 'failed grace over' THEN 'Your plan has ended. Choose a plan to start again.' END || ' [payment subscription]';
     IF r.msg IS DISTINCT FROM t THEN RAISE EXCEPTION 'FAIL AC-SUB-06 %: told "%"', r.name, r.msg; END IF; n := n + 1;
   END LOOP;
 
@@ -87,7 +88,7 @@ BEGIN
   UPDATE mymeal.subscriptions SET period_ends_on = today + 26, grace_until = today - 1 WHERE id = s;
   PERFORM mymeal.daily_billing();
   IF (SELECT status FROM mymeal.subscriptions WHERE id = s) <> 'active' THEN RAISE EXCEPTION 'FAIL a paid plan was ended'; END IF; n := n + 1;
-  IF NOT mymeal.meals_paid(h, today + 26) OR mymeal.meals_paid(h, today + 27) THEN RAISE EXCEPTION 'FAIL paid days are not counted to the last one'; END IF; n := n + 1;
+  IF NOT mymeal.meals_paid(h, today + 29) OR mymeal.meals_paid(h, today + 30) THEN RAISE EXCEPTION 'FAIL paid days and grace days are not counted to the last one'; END IF; n := n + 1;
   -- a plan that has ended no longer asks to be paid by a past date
   IF (SELECT grace_until FROM mymeal.subscriptions WHERE id = (ids -> 'failed grace over' ->> 0)::uuid) IS NOT NULL THEN RAISE EXCEPTION 'FAIL an ended plan keeps its pay-by date'; END IF; n := n + 1;
 

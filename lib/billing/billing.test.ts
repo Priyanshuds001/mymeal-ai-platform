@@ -84,6 +84,7 @@ describe("AC-SUB-02, 05, 06, 11, 20 lifecycle", () => {
     expect(periodEndWords("expired")).toBe("paid until");
     expect(periodEndWords("cancelled")).toBe("service until");
     expect(periodEndWords("active")).toBe("next payment");
+    expect(periodEndWords("active", true)).toBe("paid until");
   });
   it("adds days across a year end", () => {
     expect(addDays("2026-12-30", 3)).toBe("2027-01-02");

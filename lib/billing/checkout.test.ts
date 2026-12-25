@@ -88,6 +88,16 @@ describe("AC-SUB-12 one open payment page", () => {
     expect(w.open()).toHaveLength(1);
   });
 
+  it("closes a renewal page when the database says, and a first checkout after 23 hours", async () => {
+    const w = world();
+    const closes: number[] = [];
+    const spy: Fetch = async (url, init) => { if (url.endsWith("payment_links")) closes.push(JSON.parse(init.body!).expire_by); return w.fetcher(url, init); };
+    await openCheckout({ ...w.db, begin: async () => ({ ok: true, subscriptionId: "sub", amountPaise: 150000, closesAt: 1798400000 }) }, ENV, "MyMeal AI plan renewal", spy);
+    await openCheckout(w.db, ENV, "MyMeal AI weekly plan", spy);
+    expect(closes[0]).toBe(1798400000);
+    expect(Math.round((closes[1] - Date.now() / 1000) / 3600)).toBe(23);
+  });
+
   it("passes on why a checkout was refused, and opens no page", async () => {
     const w = world();
     expect(await w.tap({ ...w.db, begin: async () => ({ ok: false, status: "plan_open" }) })).toEqual({ status: "plan_open" });

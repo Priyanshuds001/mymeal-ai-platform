@@ -32,7 +32,7 @@ export async function loadBilling() {
 
   const [prices, settings, subs, invoices] = await Promise.all([
     supabase.from("plan_prices").select("kind,price_paise,active"),
-    supabase.from("billing_settings").select("trial_days").maybeSingle(),
+    supabase.from("billing_settings").select("trial_days,grace_days").maybeSingle(),
     householdId
       ? supabase.from("subscriptions").select("id,status,plan_kind,next_plan_kind,is_trial,trial_ends_on,period_ends_on,payment_label,grace_until").eq("household_id", householdId).order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
@@ -66,6 +66,7 @@ export async function loadBilling() {
     today: new Date(plan.ctx.now().getTime() + 330 * 60000).toISOString().slice(0, 10), // India date
     prices: pricesList,
     trialDays: Number((settings.data as { trial_days?: number } | null)?.trial_days ?? 7),
+    graceDays: Number((settings.data as { grace_days?: number } | null)?.grace_days ?? 3),
     /** The newest subscription, whatever its state; null when the household never chose a plan (skipped). */
     current: all[0] ?? null,
     trialUsed: all.some((s) => s.isTrial),
