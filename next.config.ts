@@ -5,7 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // no framing, no type guessing, and no address (family link tokens included) sent to other sites
+  // No framing, no type guessing, and no address sent to other sites. Not "no-referrer": with it the browser sends `Origin: null` on a
+  // form pressed before the page has loaded, and Next.js refuses that form. The family link page sets "no-referrer" for itself.
   async headers() {
     return [{
       source: "/:path*",
@@ -13,7 +14,7 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
-        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Referrer-Policy", value: "same-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
       ],

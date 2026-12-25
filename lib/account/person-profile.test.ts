@@ -15,6 +15,20 @@ const home = (m: MemberAnswers[]): HouseholdAnswers => ({
 });
 
 describe("buildPersonProfile", () => {
+  it("AC-AI-30 a child under 2 has no plan and no meals, so nothing says a plan will be checked", () => {
+    const of = (ageYears: number) => buildPersonProfile(home([{ ...rohan, relation: "child", ageYears, goal: "healthy_growth", conditions: [], medicines: [] }]), "m2", "2026-12-22")!;
+    expect(of(1)).toMatchObject({ noPlan: true, checkNote: null });
+    expect(of(1).meals.map((m) => m.value)).toEqual(["No", "No", "No", "No"]);
+    expect(of(1).body.find((r) => r.label === "Daily target")?.value).toBe("No meal plan under age 2");
+    expect(of(2)).toMatchObject({ noPlan: false, checkNote: "Plan has extra checks" });
+  });
+
+  it("AC-ONB-39 says when a child has only a typed age", () => {
+    const of = (over: Partial<MemberAnswers>) => buildPersonProfile(home([{ ...rohan, relation: "child", goal: "healthy_growth", ...over }]), "m2", "2026-12-22")!.needsBirthDate;
+    expect(of({ ageYears: 8 })).toBe(true);
+    expect(of({ ageYears: undefined, birthDate: "2018-05-10" })).toBe(false);
+  });
+
   // AC-NAT-07 and the Person profile board: one person's answers in the design's sections, in plain words
   it("shows body, food, tastes, meals at home and fasting in plain words", () => {
     const p = buildPersonProfile(home([rohan]), "m2", "2026-12-22")!;

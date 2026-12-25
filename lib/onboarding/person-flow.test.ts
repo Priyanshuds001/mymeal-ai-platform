@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { holder, household, TODAY } from "./fixtures";
-import { loadPerson, partOfErrors, runPerson, type PersonContext } from "./person-flow";
+import { loadPerson, partOfErrors, runFasting, runPerson, type PersonContext } from "./person-flow";
 import type { HouseholdAnswers } from "./types";
 
 type Call = { householdId: string; memberId?: string; get: (k: string) => unknown };
@@ -16,6 +16,10 @@ function ctx(opts: { answers?: HouseholdAnswers | null; person?: unknown; flush?
       person: async (householdId: string, form: { get(k: string): unknown }, memberId?: string) => {
         calls.push({ householdId, memberId, get: (k) => form.get(k) });
         return (opts.person ?? { ok: true, memberId: "new1" }) as never;
+      },
+      fasting: async (householdId: string, form: { get(k: string): unknown }, memberId: string) => {
+        calls.push({ householdId, memberId, get: (k) => form.get(k) });
+        return (opts.person ?? { ok: true, memberId }) as never;
       },
     } as never,
     finish: async () => {
@@ -42,6 +46,14 @@ describe("opening the person form (AC-NAT-07)", () => {
     expect(r.values.heightCm).toEqual(["128"]);
     expect(r.values.activity).toEqual(["moderate"]);
     expect(r.values.consent).toEqual(["on"]);
+  });
+
+  it("AC-ONB-38 shows a saved date of birth as day/month/year, with no age beside it", async () => {
+    const h = household([holder({ id: "m1" }), holder({ ...aarav, ageYears: undefined, birthDate: "2018-05-10" })]);
+    const r = await loadPerson(ctx({ answers: h }).c, "m2");
+    expect(r.values.birthDate).toEqual(["10/05/2018"]);
+    expect(r.values.ageYears).toEqual([]);
+    expect(partOfErrors({ birthDate: "x" })).toBe(1);
   });
 
   it("cannot open the account holder or a stranger here", async () => {
@@ -81,6 +93,19 @@ describe("saving a person (AC-NAT-09)", () => {
     expect(r.ok ? {} : r.errors).toEqual({ form: "We could not save that. Nothing was changed. Please try again." });
     const stale = await runPerson(ctx({ flush: { ok: false, error: "stale" } }).c, "m2", {});
     expect(stale.ok ? "" : stale.errors.form).toMatch(/another window/);
+  });
+});
+
+describe("saving only the fasting days", () => {
+  it("sends the fasting form for that person and saves once", async () => {
+    const t = ctx();
+    expect(await runFasting(t.c, "m2", { fastMode: ["weekly"] })).toEqual({ ok: true, memberId: "m2" });
+    expect(t.calls[0]).toMatchObject({ householdId: "h1", memberId: "m2" });
+    expect(t.calls[0].get("fastMode")).toBe("weekly");
+    expect(t.finishes()).toBe(1);
+  });
+  it("passes a refusal on", async () => {
+    expect(await runFasting(ctx({ person: { ok: false, errors: { form: "x" } } }).c, "m2", {})).toEqual({ ok: false, errors: { form: "x" } });
   });
 });
 

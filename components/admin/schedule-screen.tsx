@@ -5,7 +5,7 @@ import { capital } from "@/lib/admin/screens/format";
 import { ActionForm, type Action } from "./action-form";
 import { button, C, card, CardHead, Line, Page, Tag, tagStyle } from "./ui";
 
-const cellStyle = (tone: "green" | "red" | "grey"): CSSProperties => ({ ...tagStyle(tone), display: "inline-block", fontWeight: 700 });
+const cellStyle = (tone: "green" | "red" | "grey" | "amber"): CSSProperties => ({ ...tagStyle(tone), display: "inline-block", fontWeight: 700 });
 const empty: CSSProperties = { display: "inline-block", border: "1.5px dashed #B3B8CB", borderRadius: 10, padding: "3px 10px", fontSize: 12, color: C.muted };
 const nav: CSSProperties = { ...button.plain, height: 36 };
 
@@ -13,7 +13,7 @@ function Cell({ row, cell, weekStart }: { row: ScheduleRowView; cell: ScheduleCe
   if (cell.state === "unassigned") {
     return <Link href={`/admin/schedule?week=${weekStart}&assign=1&home=${row.householdId}&meal=${row.meal}&day=${cell.date}`} style={empty}>Assign</Link>;
   }
-  const tone = cell.state === "logged" ? "green" : cell.state === "missed" ? "red" : "grey";
+  const tone = cell.state === "logged" ? "green" : cell.state === "missed" ? "red" : cell.state === "waiting" || cell.state === "held" ? "amber" : "grey";
   return <Link href={`/admin/schedule?week=${weekStart}&home=${row.householdId}&meal=${row.meal}&day=${cell.date}`} scroll={false} style={cellStyle(tone)}>{cell.label}</Link>;
 }
 
@@ -32,7 +32,7 @@ export function ScheduleScreen({ view, panel, changeDay, dialog }: {
         <Link href={`/admin/schedule?week=${view.next}`} style={nav}>Next week ›</Link>
         <Link href="/admin/schedule" style={{ ...button.dark, height: 36 }}>This week</Link>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 12, color: C.muted }}><Tag tone="green">✓ logged</Tag> <Tag tone="red">Missed</Tag> <Tag>Upcoming</Tag></span>
+        <span style={{ fontSize: 12, color: C.muted }}><Tag tone="green">✓ logged</Tag> <Tag tone="red">Missed</Tag> <Tag tone="amber">Asked, no reply yet, or on hold</Tag> <Tag>Upcoming</Tag></span>
       </div>
       <div style={card}>
         <div className="scroll">

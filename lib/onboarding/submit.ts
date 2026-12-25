@@ -1,5 +1,6 @@
-import { parseAbout, parseDay, parseFood, parsePerson, parseTastes, type FormLike } from "./form";
+import { parseAbout, parseDay, parseFasting, parseFood, parsePerson, parseTastes, type FormLike } from "./form";
 import type { OnboardingPort } from "./ports";
+import { ADULT_AGE, ageOf } from "./member";
 import { createOnboardingService, indiaToday } from "./service";
 import { validateStep1, validateStep2, validateStep3 } from "./steps";
 import type { HouseholdAnswers, MemberAnswers, StepResult } from "./types";
@@ -161,7 +162,16 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
         relation: p.relation ?? "other",
         consentGiven: p.consent,
       };
-      const errors: Errors = { ...errorsOf(validateStep1(candidate, today())), ...errorsOf(validateStep3(candidate)) };
+      const errors: Errors = { ...errorsOf(validateStep1(candidate, today(), existing)), ...errorsOf(validateStep3(candidate)) };
+      // AC-ONB-38: a typed age never goes up, and a child's rules change with age, so anyone under 18 needs a date of birth
+      const age = ageOf(candidate, today());
+      if (candidate.birthDate !== undefined) {
+        if (errors.age) errors.birthDate = "Enter a real date of birth, as day/month/year";
+        delete errors.age;
+      } else if (age === null ? candidate.relation === "child" && candidate.ageYears === undefined : age < ADULT_AGE) {
+        errors.birthDate = "Enter their date of birth. We need it for anyone under 18, so their age stays right";
+        delete errors.age;
+      }
       if (!p.name) errors.name = "Enter a name";
       if (!p.relation) errors.relation = "Choose who this is";
       if (!candidate.activity) errors.activity = "Choose how active they are";
@@ -175,13 +185,23 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
         if (!shell.ok) return fail(shell.reason === "invalid" ? shell.errors : { form: NOT_FOUND });
       }
       await settleConsent(householdId, id, true);
-      const failed = await save(householdId, candidate, { ...p.member, targetWeightKg: p.member.targetWeightKg ?? p.member.weightKg, name: p.name });
+      // a baby under 10 kg (AC-ONB-37) has no target weight to fill in: targets start at 10 kg
+      const target = p.member.targetWeightKg ?? ((p.member.weightKg ?? 0) >= 10 ? p.member.weightKg : undefined);
+      const failed = await save(householdId, candidate, { ...p.member, targetWeightKg: target, name: p.name });
       if (failed) {
         // do not leave a half-made person behind
         if (!existing) await service.removeMember(householdId, id);
         return fail(failed);
       }
       return { ok: true, memberId: id };
+    },
+
+    /** Only the fasting days of a person already in the home. Nothing else on their form is read, so nothing else can refuse it. */
+    async fasting(householdId: string, form: FormLike, memberId: string): Promise<PersonOutcome> {
+      const existing = (await port.load(householdId))?.members.find((m) => m.id === memberId);
+      if (!existing || existing.isAccountHolder) return fail({ form: "We could not find this person" });
+      const failed = await save(householdId, existing, { fasting: parseFasting(form) });
+      return failed ? fail(failed) : { ok: true, memberId };
     },
 
     remove: (householdId: string, memberId: string) => service.removeMember(householdId, memberId),

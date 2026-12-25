@@ -5,8 +5,15 @@
 const WORDS: Record<string, string> = {
   after_cutoff: "It is too late to change this meal. Changes close at 6 pm the evening before.",
   already_skipped: "This meal is already skipped.",
+  not_skipped: "This meal is not one you skipped, so there is nothing to undo.",
+  service_paused: "Service is paused on that day, so this meal stays off.",
+  service_ended: "Your service has ended, so this meal stays off. Please contact support to start again.",
+  needs_check: "This meal needs a new safety check first, so it stays skipped. Please contact support.",
+  breaks_fast: "Someone is fasting that day and this dish does not fit the fast, so it stays skipped.",
   plan_closed: "This plan was closed by our team.",
-  waiting_for_review: "Our team is still checking this plan, so meals cannot be swapped yet.",
+  waiting_for_review: "Our team is still checking this plan, so meals cannot be changed yet.",
+  confirm_first: "Our team has approved this plan. Confirm your week first, then you can change meals. A change means a new check by our team.",
+  plan_outdated: "Someone's health details changed after this plan was made, so it can no longer be used. Please make a new plan.",
   plan_started: "This plan has started. Please contact support to change it.",
   no_such_meal: "We could not find that meal.",
   no_such_plan: "We could not find that plan.",
@@ -38,4 +45,6 @@ const MAKE: Record<string, string> = {
 };
 
 export const planWords = (code: string): string => (Object.hasOwn(WORDS, code) ? WORDS[code] : "Something went wrong. Nothing was changed.");
+/** The answer to a tap already says what the page says, so the page should not say it twice. */
+export const sameWords = (onPage: string | null, answer: { text: string } | null): boolean => onPage !== null && answer?.text === onPage;
 export const makePlanWords = (status: string): string => (Object.hasOwn(MAKE, status) ? MAKE[status] : MAKE.save_failed);

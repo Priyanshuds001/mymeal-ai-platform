@@ -7,13 +7,6 @@ export type Values = Record<string, string[]>;
 export const first = (v: Values | undefined, k: string): string => v?.[k]?.[0] ?? "";
 export const has = (v: Values | undefined, k: string, x: string): boolean => v?.[k]?.includes(x) ?? false;
 
-/** Echo of a submitted form, text only, so a refused form keeps what the customer typed. */
-export function formValues(f: FormData): Values {
-  const out: Values = {};
-  for (const [k, v] of f.entries()) if (typeof v === "string" && !k.startsWith("$")) (out[k] ??= []).push(v);
-  return out;
-}
-
 const ALLERGEN_PICK: Record<string, string> = { peanut: "Peanuts", milk: "Dairy", gluten: "Gluten", soy: "Soy", tree_nut: "Tree nuts", sesame: "Sesame", shellfish: "Shellfish" };
 const CONDITION_PICK: Record<string, string> = { diabetes: "Diabetes", thyroid: "Thyroid", kidney: "Kidney condition", hypertension: "High blood pressure" };
 const num = (n: number | undefined): string[] => (n === undefined || Number.isNaN(n) ? [] : [String(n)]);
@@ -86,6 +79,8 @@ export function personValues(m: MemberAnswers, h: HouseholdAnswers, consented: b
     name: [m.name],
     relation: one(m.relation),
     ...aboutValues(m, today),
+    // one or the other: a worked-out age next to the date would look like a second answer (AC-ONB-38)
+    ...(m.birthDate ? { birthDate: [m.birthDate], ageYears: [] } : {}),
     activity: day.activity,
     fastMode: day.fastMode, fastWeekdays: day.fastWeekdays, fastDates: day.fastDates, fastType: day.fastType, fastUntil: day.fastUntil, rockSalt: day.rockSalt, festivals: day.festivals,
     ...foodValues(m, consented),

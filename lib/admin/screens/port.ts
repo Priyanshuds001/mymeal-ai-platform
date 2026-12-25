@@ -1,7 +1,8 @@
+import type { ActionState } from "../../../components/admin/action-form";
 import { validatePin } from "../../auth/pin";
 import type { AssignmentStatus, MealSlot } from "../types";
 import type { CookStatus } from "../verification";
-import { CHECKS, type AdminData, type AdminHome, type CheckState, type MealLog } from "./data";
+import { CHECKS, type AdminData, type AdminHome, type CheckState, type MealLog, type PlannedMeal } from "./data";
 
 type Row = Record<string, unknown>;
 type Reply<T> = PromiseLike<{ data: T | null; error: { message: string } | null }>;
@@ -88,19 +89,41 @@ export async function loadAdminData(db: ReadDb, from: string, to: string): Promi
   };
 }
 
-const CLASH: Record<string, string> = { cook_busy: "That cook already has a home at that time", home_covered: "This home already has a cook for those meals and dates" };
+const CLASH: Record<string, string> = { cook_busy: "That cook already has a home at that time, or keeps the time for a paused home", home_covered: "This home already has a cook for those meals and dates" };
 /** The refusals our own database functions write. Anything else stays private. */
 const OURS = [
   "that sign-in name is already taken", "that PIN is too easy to guess", "the PIN must be exactly 4 digits", "the sign-in name must be 1 to 40 characters",
   "give a reason", "record the background check", "only a super admin can reopen", "cook steps go forward one at a time",
   "that cook is not approved or is turned off", "this home is not waiting for a cook", "this home has no visit on that day",
-  "this home has no cook to replace", "choose a different cook", "choose today or a later date", "not allowed", "the replacement must be a different cook",
+  "this home has no cook to replace", "choose a different cook", "choose today or a later date", "not allowed", "the replacement must be a different cook", "this home was deleted",
 ];
+
+/** The clashes the database found, in words. Staff may save past these by giving a reason (AC-ADM-14). */
+function clashes(message: string): string[] {
+  return /^clash: (.+)$/.exec(message)?.[1].split(",").map((k) => CLASH[k] ?? "There is a clash") ?? [];
+}
+
+/** What a form shows after a refusal: warnings with a place for the reason, or a plain message. */
+export function refusal(error: { message?: string }): { error: string; warnings?: string[] } {
+  const warnings = clashes(error.message ?? "");
+  return { error: plainError(error), ...(warnings.length ? { warnings } : {}) };
+}
+
+/** The reason counts only for the cook the warning was about, so another cook's clashes are still shown (AC-ADM-14). */
+export function clashReason(prev: ActionState, form: FormData): string | null {
+  const reason = form.get("reason");
+  return prev.warnedFor && prev.warnedFor === form.get("cookId") && typeof reason === "string" ? reason.trim() || null : null;
+}
+
+/** Remembers which cook the warnings are about. */
+export function warnedAbout(state: ActionState, form: FormData): ActionState {
+  return state.warnings?.length ? { ...state, warnedFor: String(form.get("cookId") ?? "") } : state;
+}
 
 export function plainError(error: { message?: string } | null | undefined): string {
   const message = error?.message ?? "";
-  const clash = /^clash: (.+)$/.exec(message);
-  if (clash) return clash[1].split(",").map((k) => CLASH[k] ?? "There is a clash").join(". ");
+  const clash = clashes(message);
+  if (clash.length) return clash.join(". ");
   if (message.startsWith("missing replacement")) return "Choose a replacement cook for each home first";
   return OURS.some((m) => message.startsWith(m)) ? message[0].toUpperCase() + message.slice(1) : "That did not save. Try again.";
 }
@@ -151,4 +174,14 @@ export async function addCookAccount(port: AccountPort, input: NewCook): Promise
     return { ok: false, error: "That did not save. Try again." };
   }
   return { ok: true, cookId: made.id, pin: input.pin };
+}
+
+/** What is planned on each day: a dish that was not skipped, in a week that was confirmed when the cook was due (0101). */
+export async function loadPlanned(db: ReadDb, days: string[]): Promise<NonNullable<AdminData["planned"]>> {
+  const read = await Promise.all(days.map(async (date) => {
+    const { data, error } = await db.rpc("admin_day_dishes", { p_date: date });
+    if (error) throw new Error("Could not read planned dishes");
+    return ((data ?? []) as Omit<PlannedMeal, "date">[]).map((d) => ({ ...d, date }));
+  }));
+  return { days, meals: read.flat() };
 }

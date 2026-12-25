@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { allowedPages } from "@/lib/admin/screens/day";
-import { requireArea } from "@/lib/auth/current-user";
+import { requireStaff } from "@/lib/auth/current-user";
 
 export default function Page() {
   return (
@@ -15,6 +15,6 @@ export default function Page() {
 /** Each role lands on the first page it can open. */
 async function First(): Promise<null> {
   await connection();
-  const me = await requireArea("admin");
+  const me = await requireStaff();
   redirect(allowedPages(me.session)[0] ?? "/admin/schedule");
 }

@@ -1,5 +1,6 @@
 import type { OnboardingContext } from "./context-from-client";
 import { saveRefusal } from "./context-from-client";
+import { dayMonthYear } from "./dates";
 import { formLikeFrom } from "./form-like";
 import { personSpec } from "./form-spec";
 import { personValues, type Values } from "./values";
@@ -10,7 +11,7 @@ import { personValues, type Values } from "./values";
  * saved, and Save hands the rules a form and always saves.
  */
 export type PersonContext = Pick<OnboardingContext, "householdId" | "today" | "finish"> & {
-  submit: Pick<OnboardingContext["submit"], "answers" | "person">;
+  submit: Pick<OnboardingContext["submit"], "answers" | "person" | "fasting">;
 };
 
 export interface LoadedPerson {
@@ -24,7 +25,10 @@ export async function loadPerson(ctx: PersonContext, memberId: string | undefine
   const h = await ctx.submit.answers(ctx.householdId);
   const member = h?.members.find((m) => m.id === memberId && !m.isAccountHolder);
   if (!h || !member) throw new Error("onboarding_unavailable");
-  return { values: personValues(member, h, member.consentGiven === true, ctx.today()), errors: {} };
+  const values = personValues(member, h, member.consentGiven === true, ctx.today());
+  // the apps have a plain text box for the date, so it reads the way people write it
+  if (values.birthDate) values.birthDate = values.birthDate.map(dayMonthYear);
+  return { values, errors: {} };
 }
 
 export type PersonResult = { ok: true; memberId: string } | { ok: false; errors: Record<string, string> };
@@ -37,10 +41,16 @@ export async function runPerson(ctx: PersonContext, memberId: string | undefined
   return r.ok ? { ok: true, memberId: r.memberId } : { ok: false, errors: r.errors };
 }
 
-const STEP_ONE_EXTRA = ["birthDate"];
+/** Saves only the fasting days, for the Fasting screen. */
+export async function runFasting(ctx: PersonContext, memberId: string, values: Values): Promise<PersonResult> {
+  const r = await ctx.submit.fasting(ctx.householdId, formLikeFrom(values), memberId);
+  const saved = await ctx.finish();
+  if (!saved.ok) return { ok: false, errors: { form: saveRefusal(saved) } };
+  return r.ok ? { ok: true, memberId: r.memberId } : { ok: false, errors: r.errors };
+}
 
 /** The first of the two steps that has a refused field; a message that belongs to no field stays on the last step, where Save was pressed. */
 export function partOfErrors(errors: Record<string, string>): 1 | 2 {
-  const one = new Set([...personSpec(1).fields.map((f) => f.name), ...STEP_ONE_EXTRA]);
+  const one = new Set(personSpec(1).fields.map((f) => f.name));
   return Object.keys(errors).some((k) => one.has(k)) ? 1 : 2;
 }

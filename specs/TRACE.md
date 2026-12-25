@@ -46,7 +46,7 @@ on Supabase project mymeal-ai-platform after 0006 and 0007; the security advisor
 | AC-ONB-01..07, 11..24, 26, 28 | lib/onboarding/member.test.ts, lists.test.ts, steps.test.ts, fasting.test.ts, changes.test.ts, to-household-draft.test.ts, service.test.ts | Built |
 | AC-ONB-08..10, 13, 17, 25, 27, 29..32 | db/tests/onboarding.test.sql (needs migrations 0001..0009) | Built |
 | AC-ONB-06, 07, 16, 19 (as screens: form parsing, saving a step, add/edit/remove a person, Household view, resume at the first incomplete step) | lib/onboarding/form.test.ts, submit.test.ts, values.test.ts, household-view.test.ts | Built, on the in-memory port |
-| AC-ONB-33, 34 (screens) | components/onboarding/screens.test.tsx (markup: labels, errors with role=alert, progress, Back, prefill, no clickable divs) | Built and styled (checked in the browser); not yet checked on a phone or with a screen reader |
+| AC-ONB-33, 34 (screens) | on screen, in the Customer app | The web screens and their test were removed (spec 012) |
 | Supabase adapter, sign-in guard, plan re-validation | part 2b | Open |
 
 Last run: `npx vitest run` 21 files, 325 tests pass; `tsc` clean. Onboarding SQL test passed in parts (20 + 62 + 6 assertions) against 0009; rls subset (20) still passes; the security advisor lists only the three intentionally policy-less tables. Full schema, append_only, seed and auth files were not re-run after 0009.
@@ -104,7 +104,7 @@ The security advisor adds only the expected "signed-in users can call a security
 ### Spec 007 (admin operations), part B: oversight (rules and database)
 | AC | Test or check |
 |---|---|
-| AC-ADM-22, 23 (today's board, late and no show, visits without a cook) | `lib/admin/board.test.ts` (10) |
+| AC-ADM-22, 23 (today's board, late and no show, visits without a cook) | `lib/admin/board.test.ts` (12) |
 | AC-ADM-24, 25 (customer search, profile without health, pause or cancel service) | `lib/admin/customers.test.ts`; `db/tests/admin_oversight.test.sql` (`set_service`) |
 | AC-ADM-26 (reveal health with a reason, audited, no values in the log) | `customers.test.ts`; `admin_oversight.test.sql` (`reveal_health`) |
 | AC-ADM-28, 29 (complaints queue, clock from type, actions) | `lib/admin/complaints.test.ts` (12); `admin_oversight.test.sql` |
@@ -396,7 +396,7 @@ Limits:
 | Criteria | Where it is checked |
 |---|---|
 | AC-ADS-10 menu and access by role | `lib/admin/screens/day.test.ts`, `db/tests/admin_running_day.test.sql` |
-| AC-ADM-22 today's visits and late labels | `lib/admin/screens/day.test.ts`, `lib/admin/board.test.ts` |
+| AC-ADM-22 today's visits and late labels, missed visits and unanswered requests under Needs your attention | `lib/admin/screens/day.test.ts`, `lib/admin/board.test.ts` |
 | AC-ADM-28 complaints order | `lib/admin/screens/day.test.ts`, `lib/admin/complaints.test.ts` |
 | AC-ADS-02, 03 cook reports and plan review | `db/tests/admin_running_day.test.sql` (PASSED 18, 2026-12-22) |
 
@@ -631,7 +631,7 @@ on plans flagged for a dietitian.
 | Suspend, replace, leave, cover, dish change, hold, review and closed complaint are announced; cover cook can report; visit time shown; no cooking after paid time once payment is enforced | `db/migrations/0068_handoffs.sql` | `db/tests/handoffs.test.sql` (15) |
 | The cook's list message names the items | `db/migrations/0069_list_names.sql` | `db/tests/list_names.test.sql` |
 | Underweight adults get no calorie cut and go to dietitian review | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
-| Security headers; lint clean of errors | `next.config.ts`, `eslint.config.mjs` | `npm run lint` |
+| Security headers; lint clean of errors; a form sent before the page has loaded is accepted | `next.config.ts`, `eslint.config.mjs` | `npm run lint`, `lib/security-headers.test.ts` |
 
 Still open: festival fast dates, child calorie minimums (dietitian), trial lost on an abandoned checkout and renewal (with the gateway), offline cook saving, admin view of homes needing a replacement and of unchecked/leftover entries (no design screen).
 
@@ -675,7 +675,7 @@ Not tried on a real phone, including closing and reopening with no signal.
 | Criteria | Code | Test |
 | --- | --- | --- |
 | AC-SF-01, 02 | `db/migrations/0078_pin_same_answer.sql`, `apps/cook/src/cook-data.ts` | `db/tests/auth.test.sql` |
-| AC-SF-03 | `lib/onboarding/allergens.ts` (`allergiesInText`), `to-household-draft.ts`, `lib/plan-review/from-rows.ts`, `lib/cook/dish-eaters.ts` | `lib/onboarding/to-household-draft.test.ts` |
+| AC-SF-03 | `lib/onboarding/allergens.ts` (`allergiesInText`), `to-household-draft.ts`, `lib/plan-review/from-rows.ts`, `lib/cook/dish-eaters.ts` | `lib/onboarding/to-household-draft.test.ts`, `db/tests/home_dislikes.test.sql` (migration 0096), `lib/onboarding/allergens.test.ts` and `db/tests/written_allergies.test.sql` (migration 0097: the cook's and admin's avoid list) |
 | AC-SF-04 | `lib/domain/safety.ts` | `lib/domain/safety.test.ts` |
 | AC-SF-05 | `lib/ai/generate-plan.ts` | `lib/ai/generate-plan.test.ts` |
 | AC-SF-06 | `db/migrations/0079_hold_on_health_change.sql`, `0081_admin_edit_keeps_check.sql` | `db/tests/health_hold.test.sql` (10) |
@@ -739,7 +739,7 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-DIE-01..03, 10 | `lib/ai/model/tools.ts` | `tools.test.ts` |
 | AC-DIE-04, 05, 08, 11, 12 | `lib/ai/model/engine.ts`, `groq.ts`, `db/migrations/0094_diet_answers.sql` | `model.test.ts`, `groq.test.ts`, `diet_answers.test.sql` |
 | AC-DIE-06, 07, 09 | `lib/ai/questions.ts`, `lib/plan-review/planner.ts`, `generation.ts`, `apps/customer/src/app/(app)/diet-questions.tsx` | `questions.test.ts`, `planner.test.ts`, `diet_answers.test.sql` |
-| AC-DIE-13 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/plan.tsx`, `components/plan/week-screen.tsx` | on screen |
+| AC-DIE-13 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/plan.tsx` | on screen |
 
 ## Cook stock list and sending the grocery list (2026-12-23)
 
@@ -750,3 +750,28 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | Cook: unread dot, Stock list on Today, Visit details and Ingredients; stock can be marked on Ingredients | `apps/cook/src/app/` | type check, cook preview |
 | Out of date or no longer relevant diet answers are asked again (spec 030) | `lib/ai/questions.ts` | `lib/ai/questions.test.ts` |
 | Customer: red dot on the bell while a cook or admin notice is unread, refreshed every 30 seconds | `apps/customer/src/bell.tsx` | type check, customer preview |
+| Start preparing is locked until the allergy note is accepted and the hygiene checklist is complete (AC-COOK-22) | `lib/cook/visit.ts`, `apps/cook/src/app/visit/[id].tsx` | `lib/cook/visit.test.ts` |
+| A customer can undo a skip until the cut-off (AC-PLN-15) | `lib/plan-review/skip-pause.ts`, `db/migrations/0098_undo_skip.sql` | `lib/plan-review/skip-pause.test.ts`, `db/tests/undo_skip.test.sql` |
+| Children have their own calorie minimum by age and sex (AC-TGT-06) | `lib/domain/targets.ts` | `lib/domain/targets.test.ts` |
+| No dish ideas and no cleared dish for a home with a child (AC-CKR-11, AC-GATE-02) | `lib/cook/dish-eaters.ts`, `app/api/cook/dishes/route.ts` | `lib/cook/dish-eaters.test.ts` |
+| AC-AI-30 no automatic plan under age 2 | `lib/ai/inputs.ts`, `lib/onboarding/household-view.ts` | `lib/ai/inputs.test.ts`, `lib/ai/generate-plan.test.ts`, `lib/onboarding/household-view.test.ts` |
+| AC-ONB-37 a child under 2 may weigh less than 10 kg | `lib/onboarding/steps.ts`, `components/admin/customer-screens.tsx`, `db/migrations/0099_baby_weights.sql` | `lib/onboarding/steps.test.ts`, `db/tests/baby_weight.test.sql` |
+| AC-ONB-38 a child needs a date of birth | `lib/onboarding/submit.ts`, `lib/onboarding/service.ts`, `lib/onboarding/form.ts`, `lib/onboarding/form-spec.ts` | `lib/onboarding/submit.test.ts`, `lib/onboarding/form.test.ts`, `lib/onboarding/person-flow.test.ts`, `components/onboarding/screens.test.tsx` |
+| AC-ONB-39 a child with only an age is marked | `lib/onboarding/household-view.ts`, `lib/account/person-profile.ts`, `apps/customer/src/app/(app)/household.tsx`, `apps/customer/src/app/(app)/member/[id].tsx` | `lib/onboarding/household-view.test.ts`, `lib/account/person-profile.test.ts`, `components/onboarding/screens.test.tsx` |
+| AC-ONB-40 staff need a child's date of birth | `components/admin/customer-screens.tsx`, `db/migrations/0100_admin_child_birth_date.sql` | `components/admin/screens.test.tsx`, `db/tests/admin_birth_date.test.sql` |
+| AC-ADM-23 held meals and weeks under review on the schedule | `db/migrations/0101_schedule_past_and_held.sql`, `lib/admin/board.ts`, `lib/admin/screens/day.ts`, `views.ts` | `db/tests/admin_schedule_truth.test.sql`, `lib/admin/board.test.ts`, `lib/admin/screens/day.test.ts`, `views.test.ts` |
+| AC-ADM-38 meals of a deleted home cannot be put back | `db/migrations/0098_undo_skip.sql` | `db/tests/admin_homes.test.sql` |
+| AC-ADM-38 a deleted home does not wait for a cook, cannot be given one and is marked "Deleted" | `db/migrations/0102_deleted_homes.sql`, `lib/admin/customer-status.ts`, `lib/admin/screens/port.ts` | `db/tests/deleted_homes.test.sql`, `lib/admin/customer-status.test.ts` |
+| AC-COOK-02 a written allergy never shows a condition to the cook | `db/migrations/0097_written_allergies_for_the_cook.sql` | `db/tests/written_allergies.test.sql` |
+| AC-ONB-37, 38 a saved child under 10 kg, or with only an age, can still be changed | `lib/onboarding/steps.ts`, `submit.ts` (`fasting`), `person-flow.ts`, `apps/customer/src/app/(app)/fasting.tsx` | `lib/onboarding/steps.test.ts`, `submit.test.ts`, `person-flow.test.ts` |
+| Spec 012 the website is for staff only; the customer web pages were removed | `lib/auth/current-user.ts` (`requireStaff`) | `lib/auth/current-user.test.ts` |
+| AC-NAT-08 swaps are offered for a meal three or more people share (the old key limit refused them) | `app/api/plan/swaps/route.ts` | `lib/plan-review/swaps-route.test.ts` |
+| AC-PLN-20, 22 an approved plan can be confirmed in the app; the note stays private | `db/migrations/0103_plan_check_result.sql`, `lib/plan-review/supabase-port.ts`, `confirm.ts` | `db/tests/plan_check_result.test.sql`, `lib/plan-review/supabase-port.test.ts`, `screen-view.test.ts` |
+| AC-PLN-43 a plan that can no longer be confirmed is replaced by a new one | `db/migrations/0104_replace_outdated_plan.sql`, `lib/plan-review/open-plan.ts`, `confirm.ts` (`isOutdated`), `swap.ts`, `apps/customer/src/app/(app)/plan.tsx` | `db/tests/replace_outdated_plan.test.sql`, `lib/plan-review/open-plan.test.ts`, `plan-actions.test.ts`, `screen-view.test.ts` |
+| AC-PLN-44 opening a plan stays fast as homes are added | `db/migrations/0105_launch_fixes.sql` | `db/tests/launch_fixes.test.sql`, `rls.test.sql` |
+| AC-ADM-39 staff see which home got no plan | `db/migrations/0105_launch_fixes.sql` (`admin_queue`, `admin_safety`), `lib/admin/screens/day.ts` (`noPlanNeed`), `app/admin/(screens)/[screen]/page.tsx` | `db/tests/launch_fixes.test.sql`, `lib/admin/screens/day.test.ts` |
+| AC-ADM-14 one cook is not booked twice at the same moment, and a paused home keeps its cook's hour | `db/migrations/0105_launch_fixes.sql`, `lib/admin/types.ts` (`BOOKED`), `overlap.ts`, `assignment.ts`, `screens/views.ts`, `screens/port.ts` (`refusal`, `clashReason`), `app/admin/(screens)/actions.ts`, `day-actions.ts` | `db/tests/launch_fixes.test.sql`, `lib/admin/assignment.test.ts`, `screens/actions.test.ts`, `schedule.test.ts`, `screens/views.test.ts` |
+| AC-SUB-16, 18 a family can resume after their cook has left, and cancelling while paused frees the cook | `db/migrations/0105_launch_fixes.sql` (`release_paused_cooks`, `subscription_pause_meals`) | `db/tests/launch_fixes.test.sql` |
+| AC-SUB-18 a cancelled home keeps its cook to the last paid day | `db/migrations/0105_launch_fixes.sql` (`meals_paid`) | `db/tests/launch_fixes.test.sql` |
+| AC-ADM-13 filling some days leaves the home's other days waiting | `db/migrations/0105_launch_fixes.sql` (`assign_home`) | `db/tests/launch_fixes.test.sql` |
+| AC-SUB-19 a trial that is over cannot confirm a week | `db/migrations/0105_launch_fixes.sql` (`require_service`) | `db/tests/launch_fixes.test.sql` |

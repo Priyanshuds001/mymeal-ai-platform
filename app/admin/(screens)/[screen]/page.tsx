@@ -15,6 +15,7 @@ import { AiScreen, type AiConfig } from "@/components/admin/ai-screen";
 import { AnalyticsScreen } from "@/components/admin/analytics-screen";
 import { PerformanceScreen } from "@/components/admin/performance-screen";
 import { CustomersScreen } from "@/components/admin/customer-screens";
+import { customerStatus } from "@/lib/admin/customer-status";
 import { TeamScreen, UnavailableScreen } from "@/components/admin/team-screens";
 import { buildBoard } from "@/lib/admin/board";
 import { monthName, rangeOf, share, short, weekName } from "@/lib/admin/analytics";
@@ -24,9 +25,9 @@ import { cookFigures, flagFor, needsAttention, totals, type CookStats } from "@/
 import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
-import { allowedPages, complaintRows, todayVisits, visitLabel } from "@/lib/admin/screens/day";
+import { allowedPages, blockedWhat, complaintRows, noPlanNeed, todayVisits, visitLabel, visitNeeds } from "@/lib/admin/screens/day";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
-import { loadAdminData } from "@/lib/admin/screens/port";
+import { loadAdminData, loadPlanned } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
 import { sendCookNote } from "../day-actions";
 import { saveAiConfig, saveArea, savePrices, saveSettings } from "../settings-actions";
@@ -88,6 +89,7 @@ interface AdminQueue {
   changeRequests: { id: string; householdId: string; code: string }[];
   plansWaiting: { planId: string; householdId: string; code: string }[];
   needNewCook: { assignmentId: string; householdId: string; code: string }[];
+  noPlan: { householdId: string; code: string }[];
 }
 
 const TYPES: Record<string, string> = { allergy_safety: "Allergy concern", food_quality: "Quality", cook_behaviour: "Cook behaviour", late_or_missed: "Late or missed", billing: "Billing", other: "Other" };
@@ -98,8 +100,8 @@ const when = (iso: string) => `${dayMonth(indiaDate(iso))}, ${indiaTime(iso)}`;
 async function day(s: Session, screen: string) {
   const now = new Date();
   const minutes = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
-  const [data, q, limits] = await Promise.all([loadAdminData(s.read, s.today, s.today), read<AdminQueue>(s, "admin_queue"), read<{ late: number; noShow: number }>(s, "visit_limits")]);
-  const dishes = screen === "today" ? await read<{ householdId: string; meal: string; dish: string }[]>(s, "admin_day_dishes", { p_date: s.today }) : [];
+  const [loaded, q, limits, planned] = await Promise.all([loadAdminData(s.read, s.today, s.today), read<AdminQueue>(s, "admin_queue"), read<{ late: number; noShow: number }>(s, "visit_limits"), loadPlanned(s.read, [s.today])]);
+  const data = { ...loaded, planned };
   const mealName = (meal: string) => meal.charAt(0).toUpperCase() + meal.slice(1);
   const homeName = (id: string) => {
     const h = data.homes.find((x) => x.id === id);
@@ -120,12 +122,16 @@ async function day(s: Session, screen: string) {
     alerts: [],
     limits: { lateAfter: limits.late, noShowAfter: limits.noShow },
   });
-  const total = board.visits.length;
   const { counts } = board;
+  // a meal with no dish planned, or on hold, is not a visit anyone can make
+  const due = board.visits.filter((v) => v.status !== "not_planned" && v.status !== "held");
+  const total = due.length;
   const percent = total ? Math.round((counts.logged * 100) / total) : 0;
   const mayReview = allowedPages(s.me.session).includes("/admin/plans");
   const needs: Need[] = [
     { count: allergies.length, title: "Allergy reports", sub: allergies[0] ? `#${allergies[0].code}, reported ${when(allergies[0].openedAt)}` : "", href: "/admin/complaints?tab=safety", action: "Open report", urgent: true },
+    noPlanNeed(q.noPlan),
+    ...visitNeeds(data, board, s.today, homeName),
     { count: board.openAssignments.length, title: "Homes waiting for a cook", sub: "No cook booked yet", href: "/admin/assignments?tab=empty", action: "Assign cook", urgent: true },
     { count: new Set(q.needNewCook.map((r) => r.householdId)).size, title: "Homes needing a new cook", sub: q.needNewCook[0] ? `#${q.needNewCook[0].code}, their cook needs replacing` : "", href: q.needNewCook[0] ? `/admin/assign?home=${q.needNewCook[0].householdId}&replace=${q.needNewCook[0].assignmentId}` : "/admin/assign", action: "Replace cook", urgent: true },
     { count: board.visitsWithoutCook.length, title: "Visits without a cook", sub: "Today", href: "/admin/schedule", action: "Replace cooks" },
@@ -147,14 +153,14 @@ async function day(s: Session, screen: string) {
       <OverviewScreen
         dateLine={`${columnDay(s.today).split(" ")[0]} ${dayMonth(s.today)}`}
         stats={[
-          { label: "Active households", value: o.activeHomes, sub: "with an active plan", details: data.homes.filter((h) => paying.has(h.id)).map((h) => ({ label: homeName(h.id), value: `${h.people} ${h.people === 1 ? "person" : "people"} · ${board.visits.filter((v) => v.householdId === h.id).length} meals today` })) },
-          { label: "Cooks on shift", value: onShift, sub: `of ${approved} approved`, details: board.cooksOnShift.map((id) => ({ label: cookName(id), value: `${board.visits.filter((v) => v.cookId === id).length} meals today` })) },
+          { label: "Active households", value: o.activeHomes, sub: "with an active plan", details: data.homes.filter((h) => paying.has(h.id)).map((h) => ({ label: homeName(h.id), value: `${h.people} ${h.people === 1 ? "person" : "people"} · ${due.filter((v) => v.householdId === h.id).length} meals today` })) },
+          { label: "Cooks on shift", value: onShift, sub: `of ${approved} approved`, details: board.cooksOnShift.map((id) => ({ label: cookName(id), value: `${due.filter((v) => v.cookId === id).length} meals today` })) },
           { label: "Meals served today", value: `${counts.logged} of ${total}`, sub: total ? `${percent}% logged` : "no visits today", details: board.visits.map((v) => ({ label: `${mealName(v.meal)} · ${homeName(v.householdId)}`, value: `${cookName(v.cookId)} · ${visitLabel(v.status, v.start, minutes)}` })) },
           { label: "Average cook rating", value: o.rating ?? "–", sub: `${o.ratings} ratings`, details: cooks.filter((c) => c.ratings > 0).map((c) => ({ label: c.name, value: `${(c.tasteSum / c.ratings).toFixed(1)} from ${c.ratings} ratings` })) },
           { label: "Open complaints", value: q.complaints.length, sub: `${allergies.length} allergy reports`, tone: q.complaints.length ? "#C4281F" : undefined, details: q.complaints.map((c) => ({ label: `#${c.code} · ${TYPES[c.type]}`, value: when(c.openedAt) })) },
         ]}
         needs={o.held?.length ? [{ count: o.held.length, title: "Meals held for a safety check", sub: o.held.slice(0, 3).map((h) => `#${h.code} ${h.slot} ${h.day === s.today ? "today" : "tomorrow"}`).join(", "), href: "/admin/customers", action: "Open customers", urgent: true }, ...needs] : needs}
-        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }]}
+        glance={[{ label: "Logged", count: counts.logged }, { label: "Upcoming or due", count: counts.upcoming }, { label: "Late", count: counts.late }, { label: "No show", count: counts.noShow }, { label: "Waiting for a cook's reply", count: counts.awaitingReply }, { label: "Nothing planned", count: counts.notPlanned }, { label: "On hold for a safety check", count: counts.held }]}
       />
     );
   }
@@ -173,9 +179,9 @@ async function day(s: Session, screen: string) {
         time: visitTime(v.start),
         home: homeName(v.householdId),
         cook: cookName(v.cookId),
-        cooking: `${mealName(v.meal)} · ${dishes.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
+        cooking: `${mealName(v.meal)} · ${planned.meals.find((d) => d.householdId === v.householdId && d.meal === v.meal)?.dish ?? "no dish planned"}`,
         status: visitLabel(v.status, v.start, minutes),
-        tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" ? "amber" : "grey",
+        tone: v.status === "logged" ? "green" : v.status === "no_show" ? "red" : v.status === "late" || v.status === "awaiting_reply" || v.status === "held" ? "amber" : "grey",
       }))}
       needs={needs}
       alerts={[
@@ -239,7 +245,7 @@ async function safety(s: Session, days: 1 | 7 | 30) {
         { label: "Health-data views", value: d.views?.length ?? "–", sub: d.views ? "last 30 days, all logged" : "super admin only" },
         { label: "Cooks flagged", value: d.cooksFlagged, sub: "suspended for review", tone: "#A35E00" },
       ]}
-      blocks={blocks.map((b) => ({ id: b.id, time: days === 1 ? indiaTime(b.at) : when(b.at), rule: b.rule, home: b.code ? `#${b.code}` : "–", what: b.ingredient ?? "The plan", blocked: b.outcome === "blocked" }))}
+      blocks={blocks.map((b) => ({ id: b.id, time: days === 1 ? indiaTime(b.at) : when(b.at), rule: b.rule, home: b.code ? `#${b.code}` : "–", what: blockedWhat(b.rule, b.ingredient), blocked: b.outcome === "blocked" }))}
       views={d.views && d.views.map((v) => ({ id: v.id, time: when(v.at), who: v.who ?? "–", role: capital((v.role ?? "–").replace("_", " ")), home: v.code ? `#${v.code}` : "–", reason: v.reason ?? "–" }))}
     />
   );
@@ -357,7 +363,7 @@ async function changes(s: Session) {
 
 interface CustomerData {
   householdId: string; code: string; name: string; area: string | null; phone: string | null; status: string | null; plan: string | null; trialEnds: string | null;
-  people: number; cooks: string[]; openIssues: number;
+  people: number; cooks: string[]; openIssues: number; deleted?: boolean;
 }
 
 async function customers(s: Session) {
@@ -369,13 +375,8 @@ async function customers(s: Session) {
       requests={<DataRequests requests={(asked.data ?? []) as DataRequest[]} canDelete={s.me.session.adminRole === "super_admin"} erase={eraseHome} removeFiles={removeErasedPhotos} day={dayMonth} />}
       canAdd={["super_admin", "operations"].includes(s.me.session.adminRole ?? "")}
       rows={list.map((r) => {
-        const trial = !!r.trialEnds && r.trialEnds >= s.today && r.status !== "cancelled";
-        const status = r.status === "paused" ? { key: "paused", label: "Paused", tone: "amber" as const }
-          : r.status === "cancelled" || r.status === "expired" ? { key: "ended", label: capital(r.status), tone: "grey" as const }
-          : trial ? { key: "trial", label: "Trial", tone: "blue" as const }
-          : r.status === "active" && r.cooks.length === 0 ? { key: "nocook", label: "Needs a cook", tone: "red" as const }
-          : r.status === "active" ? { key: "active", label: "Active", tone: "green" as const }
-          : { key: "none", label: r.status ? "Payment pending" : "No plan", tone: "grey" as const };
+        const trial = !!r.trialEnds && r.trialEnds >= s.today && r.status !== "cancelled" && !r.deleted;
+        const status = customerStatus(r, s.today);
         return {
           id: r.householdId, code: r.code, name: r.name, area: r.area ?? "", phone: r.phone ?? "", people: r.people,
           plan: r.plan ? capital(r.plan) : "—", cook: r.cooks.join(", ") || "None", status,

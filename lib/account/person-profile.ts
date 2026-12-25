@@ -1,3 +1,4 @@
+import { writtenAllergies } from "../onboarding/allergens";
 import { buildHouseholdView } from "../onboarding/household-view";
 import { ageOf } from "../onboarding/member";
 import type { HouseholdAnswers } from "../onboarding/types";
@@ -13,10 +14,14 @@ export interface PersonProfile {
   /** "Plan has extra checks" when a dietitian will look at this person's plan; null otherwise. */
   checkNote: string | null;
   canRemove: boolean;
+  /** AC-ONB-39: a child with only a typed age; the screen asks for the date. */
+  needsBirthDate: boolean;
   body: { label: string; value: string }[];
   food: { label: string; value: string }[];
   /** True when a health answer is shown (the screen then adds "The AI checks this plan again before it is confirmed."). */
   showsHealth: boolean;
+  /** True for a child under 2 (AC-AI-30): there is no plan, so the screen must not say one will be checked. */
+  noPlan: boolean;
   tastes: { label: string; value: string }[];
   meals: { label: string; value: string }[];
   /** Null when the person has no fasting rule. */
@@ -40,7 +45,8 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
   const shown = m.consentGiven === true;
   const row = buildHouseholdView(h, today).rows.find((r) => r.id === memberId);
 
-  const allergies = shown ? [...(m.allergies ?? []).map((a) => (a.severity === "severe" ? `${words(a.allergen)} (severe)` : words(a.allergen))), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? [])] : [];
+  const written = writtenAllergies(m, m.isAccountHolder ? h.dislikes : []);
+  const allergies = shown ? [...(m.allergies ?? []).map((a) => (a.severity === "severe" ? `${words(a.allergen)} (severe)` : words(a.allergen))), ...(m.blocked ?? []).map((b) => b.words), ...(m.typedAllergies ?? []), ...written.allergens.map(words), ...written.unknown] : [];
   const conditions = shown ? [...(m.conditions ?? []).map((c) => own(CONDITION, c)), ...(m.typedConditions ?? [])] : [];
   const target = row?.targets ? `${row.targets.kcal.toLocaleString("en-IN")} kcal · ${row.targets.proteinG} g protein` : row?.targetsNote ?? NOT_SET;
 
@@ -69,6 +75,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
     subtitle: [Object.hasOwn(RELATION, m.relation) ? RELATION[m.relation] : words(m.relation), age === null ? null : String(age), "lives in this household"].filter(Boolean).join(" · "),
     checkNote: row?.dietitianCheck ? "Plan has extra checks" : null,
     canRemove: row?.canRemove ?? false,
+    needsBirthDate: row?.needsBirthDate ?? false,
     body: [
       { label: "Sex", value: sexLabel(m.sex) },
       { label: "Height", value: m.heightCm ? `${m.heightCm} cm` : NOT_SET },
@@ -79,6 +86,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
       { label: "Daily target", value: target },
     ],
     food,
+    noPlan: row?.status === "no_plan",
     showsHealth: shown && (conditions.length > 0 || (m.medicines?.length ?? 0) > 0),
     tastes: [
       { label: "Cuisines", value: list((m.cuisines ?? h.cuisines).map(title)) },
@@ -87,7 +95,7 @@ export function buildPersonProfile(h: HouseholdAnswers, memberId: string, today:
     ],
     meals: SLOTS.map((s) => ({
       label: words(s),
-      value: !(m.mealsAtHome ?? h.mealsWanted).includes(s) ? "No" : s === "lunch" && m.packedLunch ? "Packed tiffin on weekdays" : "Yes",
+      value: row?.status === "no_plan" || !(m.mealsAtHome ?? h.mealsWanted).includes(s) ? "No" : s === "lunch" && m.packedLunch ? "Packed tiffin on weekdays" : "Yes",
     })),
     fasting,
   };

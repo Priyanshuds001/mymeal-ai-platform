@@ -2,7 +2,7 @@ import { plannedPeople } from "../../truth";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
-import { buildHouseholdView, type MemberRow } from "@core/onboarding/household-view";
+import { BIRTH_DATE_ASK, buildHouseholdView, type MemberRow } from "@core/onboarding/household-view";
 import { Button, Loading, Notice, Screen } from "../../components";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
@@ -54,7 +54,7 @@ function Person({ row, i, goal, planned, onEdit }: { row: MemberRow; i: number; 
   const label = ready ? (extra ? "Extra checks" : planned ? "Plan ready" : row.statusLabel) : row.statusLabel;
   const good = ready && !extra;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${row.name}${row.isAccountHolder ? ", you" : ""}, ${label}. Open details`} onPress={() => onEdit(row.id)}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${row.name}${row.isAccountHolder ? ", you" : ""}, ${label}${row.needsBirthDate ? `, ${BIRTH_DATE_ASK.toLowerCase()}` : ""}. Open details`} onPress={() => onEdit(row.id)}
       style={{ backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 14, marginTop: 10 }}>
       <View style={{ flexDirection: "row", gap: 12 }}>
         <Initial name={row.name} i={i} size={44} />
@@ -70,6 +70,8 @@ function Person({ row, i, goal, planned, onEdit }: { row: MemberRow; i: number; 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
         {row.targets ? <Tag label={`${row.targets.kcal.toLocaleString("en-IN")} kcal`} bg={colors.limeTint} fg={colors.limeDark} /> : null}
         {row.targets ? <Tag label={`${row.targets.proteinG} g protein`} bg={colors.limeTint} fg={colors.limeDark} /> : null}
+        {row.needsBirthDate ? <Tag label={BIRTH_DATE_ASK} bg="#FFF1D6" fg="#A35E00" /> : null}
+        {row.missing ? <Tag label={row.missing} bg="#FFF1D6" fg="#A35E00" /> : null}
         {row.targetsNote ? <Tag label={row.targetsNote} bg="#FFF1D6" fg="#A35E00" /> : null}
         {row.diet ? <Tag label={row.diet} bg="#ECEEF3" fg={colors.text} /> : null}
         {row.allergies.length ? <Tag label={row.allergies.join(", ")} bg="#FDECEA" fg="#B42318" /> : null}
@@ -96,7 +98,7 @@ function Household() {
           <View style={{ backgroundColor: colors.ink, borderRadius: 28, padding: 16, marginTop: 14 }}>
             <Text style={{ fontSize: 11, color: "#C9CCDB" }}>{data.cookName ? `Assigned cook ${data.cookName}` : "Your cook is assigned by our team"}</Text>
             <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "800", color: "#fff", marginTop: 2 }}>{`${data.rows.length} ${data.rows.length === 1 ? "person" : "people"} · ${data.mealCount} meals a day`}</Text>
-            <Text style={{ fontSize: 12, color: "#C9CCDB", marginTop: 4 }}>Shared meals are checked against all allergies.</Text>
+            <Text style={{ fontSize: 12, color: "#C9CCDB", marginTop: 4 }}>Shared meals are checked against the allergies of everyone who eats them.</Text>
           </View>
 
           {data.rows.map((r, i) => <Person key={r.id} row={r} i={i} goal={data.goals.get(r.id) ?? ""} planned={data.planned.has(r.id)} onEdit={(id) => router.push({ pathname: "/member/[id]", params: { id } })} />)}

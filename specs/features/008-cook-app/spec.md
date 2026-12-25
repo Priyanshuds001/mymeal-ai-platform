@@ -42,7 +42,7 @@ Built in three parts, rules and database first, screens after your keys exist (t
 
 ### All parts: what a cook may see and do
 - AC-COOK-01 A cook can read only their own jobs, their own accepted homes' visits and their own logs (row-level security test, repeating 002's for the new tables). A cook never reads `health_profiles`, `nutrition_targets` or `allergies` directly.
-- AC-COOK-02 The visit screen gets its data from one database function, `cook_visit(meal)`, which returns names, fasting days, prep notes and the allergy **avoid list** (for example "no peanut", "no dairy"). It returns no condition, weight, height, severity score or note about a diagnosis, for any caller (test checks the returned keys and values with a medical household).
+- AC-COOK-02 The visit screen gets its data from one database function, `cook_visit(meal)`, which returns names, fasting days, prep notes and the allergy **avoid list** (for example "no peanut", "no dairy"). It returns no condition, weight, height, severity score or note about a diagnosis, for any caller. An allergy written in the customer's own words is named only when it is a known allergen; otherwise the list says "another allergy (ask our team)" (test checks the returned keys and values with a medical household).
 - AC-COOK-03 A switched-off or suspended cook (003 `is_active()`, 007) can read and write nothing, offline queue included: an upload from a switched-off cook is refused, and the cook sees a plain message.
 - AC-COOK-04 Every log write checks that the meal belongs to a home the cook holds in `accepted` or `active` status today.
 
@@ -70,7 +70,7 @@ Built in three parts, rules and database first, screens after your keys exist (t
 - AC-COOK-19 The visit screen shows the household, the address and access notes (after accept only), the allergy avoid list, special-prep notes, the meals for the visit, the ingredient list and the recipe with quantities and portions per person. It shows no medical condition (AC-COOK-02).
 - AC-COOK-20 On a fasting day it shows which person fasts and their upvas rules (rock salt, no grains, onion or garlic, separate utensils) from 001, and the ingredient list includes the upvas items (FR-COOK-21).
 - AC-COOK-21 A recipe changed after the cook accepted shows "changed" on the visit. Re-accepting inside 24 hours of the slot is P2 (FR-COOK-09) and is not built here.
-- AC-COOK-22 Start preparing records the start time in `meal_status_events` (append-only, 002). It cannot be started twice, or after Time over.
+- AC-COOK-22 Start preparing records the start time in `meal_status_events` (append-only, 002). It cannot be started twice, or after Time over. The button is locked until the cook has accepted the home's allergy note, if there is one, and ticked the whole hygiene checklist. The ticks are kept on the phone only.
 
 ### C. The four-step log (FR-COOK-23 to 28)
 - AC-COOK-23 Starting a meal opens a four-step log: Leftovers, New dishes, Stock, Notes, with a progress bar and a review page. The log is saved on the phone after every change, and again when the cook goes back or the app is closed.

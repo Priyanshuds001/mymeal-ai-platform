@@ -15,6 +15,18 @@ export function parseIsoDate(s: unknown): IsoDate | null {
   return { y, m, d };
 }
 
+/** A typed date as YYYY-MM-DD: takes that form or day/month/year. Anything else comes back as typed, so the rules refuse it. */
+export function isoFromTyped(s: string): string {
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s.trim());
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : s.trim();
+}
+
+/** YYYY-MM-DD as day/month/year, for a box the customer types in. */
+export function dayMonthYear(s: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
+}
+
 const utc = (x: IsoDate) => Date.UTC(x.y, x.m - 1, x.d);
 
 /** Whole days from a to b (negative when b is earlier). */

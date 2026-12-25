@@ -15,7 +15,8 @@ export interface PlanMeal extends StoredMeal {
 }
 
 export interface Review {
-  reviewerId: string;
+  /** Known to staff only, like the notes: a customer gets the decision alone (AC-PLN-22). */
+  reviewerId?: string;
   decision: ReviewDecision;
   notes?: string;
   /** ISO instant. */
@@ -49,6 +50,8 @@ export interface ReviewPlan {
   lastChangeAt: string | null;
   confirmedAt: string | null;
   confirmedBy: string | null;
+  /** A confirmed week paused for the dietitian (0056): what it was, and what an approval makes it again. */
+  heldFrom?: "confirmed" | "in_progress" | null;
   unsafeFlags: string[];
   /** Person id -> ISO instant their health data (allergies, conditions...) last changed. The adapter fills this from the database. */
   healthChangedAt?: Record<string, string>;

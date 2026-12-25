@@ -11,7 +11,6 @@ const inline: CSSProperties = { display: "flex", gap: 8, flexWrap: "wrap", align
 const fields: CSSProperties = { display: "flex", gap: 14, flexWrap: "wrap", marginTop: 4 };
 const field: CSSProperties = { flex: "1 1 200px", minWidth: 0 };
 const rule: CSSProperties = { padding: "12px 0", borderBottom: `1px solid ${C.rule}` };
-const PICK = ".pick{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0}.pick:has(input:checked){background:#0F1020!important;color:#fff!important;border-color:#0F1020!important}.pick:has(input:focus-visible){outline:2px solid #5EA318;outline-offset:2px}";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <label style={field}><span style={fieldLabel}>{label}</span>{children}</label>
@@ -79,6 +78,8 @@ export interface HomeView {
   members: { id: string; name: string; relation: string; holder: boolean; consent: boolean }[];
   cooks: { meals: string; cook: string; from: string }[];
   canPause: boolean; canCancel: boolean;
+  /** Deleted by staff: it cannot get a cook or be deleted again (AC-ADM-38). */
+  deleted?: boolean;
 }
 
 export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: boolean; act: { addMember: Action; service: Action } }) {
@@ -135,7 +136,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
             <div style={note}>A member without consent is not planned. Only they can give it, in their app.</div>
           </div>
           <div style={card}>
-            <CardHead title="Who cooks each meal" action={canEdit ? <Link href={`/admin/assign?home=${home.id}`} style={{ ...button.primary, ...small }}>Assign a cook</Link> : undefined} />
+            <CardHead title="Who cooks each meal" action={canEdit && !home.deleted ? <Link href={`/admin/assign?home=${home.id}`} style={{ ...button.primary, ...small }}>Assign a cook</Link> : undefined} />
             <div className="scroll">
               <table className="t">
                 <thead><tr><th>Meals</th><th>Cook</th><th>From</th></tr></thead>
@@ -157,7 +158,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
                 </div>
               </ActionForm>
             ) : null}
-            <Link href={`${base}?view=remove`} style={{ ...button.danger, ...small }}>Delete home</Link>
+            {home.deleted ? <div style={muted}>This home was deleted. It comes back if the customer starts a plan again.</div> : <Link href={`${base}?view=remove`} style={{ ...button.danger, ...small }}>Delete home</Link>}
             <div style={note}>Delete stops the service. Erase removes everything about the home and is not available yet.</div>
           </div>
         </div>
@@ -173,7 +174,6 @@ export function AddHomeScreen({ create }: { create: Action }) {
   const [members, setMembers] = useState([0]);
   return (
     <Page title="Add a home" sub="Name, flat, members and meals. You can fill in the health details next." actions={<Back href="/admin/customers">Cancel</Back>}>
-      <style>{PICK}</style>
       <ActionForm action={create} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={card}>
           <CardHead title="New home" />
@@ -211,7 +211,6 @@ export function AddHomeScreen({ create }: { create: Action }) {
 export function EditHomeScreen({ home, save }: { home: HomeView; save: Action }) {
   return (
     <Page title={`Edit home: ${home.name}`} sub="Details, food rules and what the AI planner should know." actions={<Back href={`/admin/customers/${home.id}`}>Cancel</Back>}>
-      <style>{PICK}</style>
       <ActionForm action={save} fields={{ householdId: home.id }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={card}>
           <CardHead title="Home details" />
@@ -269,7 +268,6 @@ export function MemberScreen({ householdId, member, act }: {
   const base = `/admin/customers/${householdId}`;
   return (
     <Page title={`Edit member: ${member.name}`} sub="Everything the AI needs to plan well for this person." actions={<Back href={base}>Cancel</Back>}>
-      <style>{PICK}</style>
       {!member.consent ? (
         <div style={card}>
           <CardHead title={member.name} action={<Tag tone="amber">Consent needed</Tag>} />
@@ -300,8 +298,11 @@ export function MemberScreen({ householdId, member, act }: {
   );
 }
 
-function MemberForm({ member, health: h, reason, save }: { member: { id: string }; health: MemberHealth; reason: string; save: Action }) {
+export function MemberForm({ member, health: h, reason, save }: { member: { id: string }; health: MemberHealth; reason: string; save: Action }) {
+  const [goal, setGoal] = useState(h.goal ?? "");
   const [dates, setDates] = useState(() => h.fasting.filter((f) => f.kind === "date" && f.date).map((f) => f.date as string));
+  // AC-ONB-40: the database refuses a child without a date; a saved date can be changed here but not emptied
+  const needsDate = h.birthDate !== null || (h.ageYears !== null ? h.ageYears < 18 : goal === "healthy_growth");
   const bmi = h.heightCm && h.weightKg ? Math.round((h.weightKg / (h.heightCm / 100) ** 2) * 10) / 10 : null;
   const known = <T extends string>(list: readonly (readonly [T, string])[], v: string) => list.some(([k]) => k === v);
   const typedPending = h.allergies.filter((a) => a.typed && !a.allergen.startsWith("ingredient:"));
@@ -311,17 +312,18 @@ function MemberForm({ member, health: h, reason, save }: { member: { id: string 
         <CardHead title={h.name} action={<Tag tone="green">Editing</Tag>} />
         <div style={fields}>
           <Field label="Name"><input name="name" required defaultValue={h.name} maxLength={60} style={input} /></Field>
-          <Field label="Date of birth"><input name="birthDate" type="date" defaultValue={h.birthDate ?? ""} style={input} /></Field>
+          <Field label="Date of birth"><input name="birthDate" type="date" required={needsDate} defaultValue={h.birthDate ?? ""} style={input} /></Field>
           <Field label="Sex"><select name="sex" defaultValue={h.sex ?? ""} style={input}>{options([["female", "Female"], ["male", "Male"], ["other", "Other"], ["undisclosed", "Rather not say"]])}</select></Field>
         </div>
+        {h.birthDate === null ? <div style={note}>{h.ageYears !== null ? `Only an age (${h.ageYears}) is on record. ` : ""}Anyone under 18 needs a date of birth.</div> : null}
       </div>
       <div style={card}>
         <CardHead title="Body and goal" />
         <div style={fields}>
           <Field label="Height (cm)"><input name="heightCm" type="number" min={50} max={250} step="0.1" defaultValue={h.heightCm ?? ""} style={input} /></Field>
-          <Field label="Weight (kg)"><input name="weightKg" type="number" min={10} max={300} step="0.1" defaultValue={h.weightKg ?? ""} style={input} /></Field>
+          <Field label="Weight (kg)"><input name="weightKg" type="number" min={2} max={300} step="0.1" defaultValue={h.weightKg ?? ""} style={input} /></Field>
           <Field label="Activity"><select name="activity" defaultValue={h.activity ?? ""} style={input}>{options([["sedentary", "Sitting most of the day"], ["light", "Lightly active"], ["moderate", "Moderately active"], ["active", "Active"], ["very_active", "Very active"]])}</select></Field>
-          <Field label="Body goal"><select name="goal" defaultValue={h.goal ?? ""} style={input}>{options([["lose", "Lose weight"], ["maintain", "Stay as is"], ["gain", "Gain weight"], ["healthy_growth", "Healthy growth"]])}</select></Field>
+          <Field label="Body goal"><select name="goal" value={goal} onChange={(e) => setGoal(e.target.value)} style={input}>{options([["lose", "Lose weight"], ["maintain", "Stay as is"], ["gain", "Gain weight"], ["healthy_growth", "Healthy growth"]])}</select></Field>
         </div>
         {bmi ? <div style={note}>BMI {bmi} is worked out for you.</div> : null}
       </div>

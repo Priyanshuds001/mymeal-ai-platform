@@ -23,6 +23,15 @@ describe("step 1, about you (AC-ONB-01, 02)", () => {
     expect(validateStep1(holder({ heightCm: 50, weightKg: 300 }), TODAY)).toEqual({ ok: true });
     expect(validateStep1(holder({ heightCm: 250, weightKg: 10 }), TODAY)).toEqual({ ok: true });
   });
+  it("AC-ONB-37 a child under 2 may weigh from 2 kg; everyone else from 10 kg", () => {
+    const at = (ageYears: number | undefined, weightKg: number) => errs(validateStep1(child({ birthDate: undefined, ageYears, weightKg }), TODAY)).weightKg;
+    expect(at(1, 9)).toBeUndefined();
+    expect(at(0, 2)).toBeUndefined();
+    expect(at(0, 1.9)).toBe("Weight must be between 2 and 300 kg");
+    expect(at(2, 9)).toBe("Weight must be between 10 and 300 kg");
+    expect(at(2, 10)).toBeUndefined();
+    expect(at(undefined, 9)).toBe("Weight must be between 10 and 300 kg");
+  });
   it("needs a pace for lose and gain, not for maintain", () => {
     expect(errs(validateStep1(holder({ pace: undefined }), TODAY))).toHaveProperty("pace");
     expect(errs(validateStep1(holder({ goal: "gain", pace: undefined }), TODAY))).toHaveProperty("pace");
@@ -42,6 +51,22 @@ describe("step 1, about you (AC-ONB-01, 02)", () => {
   });
   it("an adult may not pick healthy growth", () => {
     expect(errs(validateStep1(holder({ goal: "healthy_growth" }), TODAY))).toHaveProperty("goal");
+  });
+});
+
+describe("AC-ONB-37 a small child who has turned 2", () => {
+  const saved = child({ birthDate: "2023-10-01", ageYears: undefined, weightKg: 9.5 });
+  const weight = (over: object, before = saved) => errs(validateStep1({ ...saved, ...over }, TODAY, before)).weightKg;
+  it("keeps a saved weight under 10 kg while neither it nor the date of birth changes", () => {
+    expect(weight({})).toBeUndefined();
+    expect(weight({ heightCm: 84 })).toBeUndefined();
+    expect(weight({ weightKg: 9.4 })).toBe("Weight must be between 10 and 300 kg");
+    expect(weight({ birthDate: "2020-10-01" })).toBe("Weight must be between 10 and 300 kg");
+    expect(errs(validateStep1(saved, TODAY)).weightKg).toBe("Weight must be between 10 and 300 kg");
+  });
+  it("never keeps a weight outside every range", () => {
+    expect(weight({ weightKg: 1 }, { ...saved, weightKg: 1 })).toBeDefined();
+    expect(weight({ weightKg: 301 }, { ...saved, weightKg: 301 })).toBeDefined();
   });
 });
 

@@ -38,9 +38,10 @@ function PlanningFor({ rows, busy, onOpen }: { rows: MemberRow[]; busy: boolean;
       <View style={{ backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 }}>
         {rows.map((r, i) => {
           const done = r.status === "ready" || r.status === "on_hold";
+          const word = done ? "Done" : r.status === "no_plan" ? r.statusLabel : "Needs details";
           const who = r.isAccountHolder ? "The answers above" : [r.relationLabel, r.ageLabel.toLowerCase()].filter(Boolean).join(", ");
           return (
-            <Pressable key={r.id} disabled={busy || r.isAccountHolder} accessibilityRole="button" accessibilityLabel={`${r.name}, ${done ? "done" : "needs details"}`} onPress={() => onOpen(`/person/${r.id}`)}
+            <Pressable key={r.id} disabled={busy || r.isAccountHolder} accessibilityRole="button" accessibilityLabel={`${r.name}, ${word.toLowerCase()}`} onPress={() => onOpen(`/person/${r.id}`)}
               style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.limeTint, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ fontSize: 14, fontWeight: "800", color: colors.limeDark }}>{r.name.slice(0, 1).toUpperCase()}</Text>
@@ -49,7 +50,7 @@ function PlanningFor({ rows, busy, onOpen }: { rows: MemberRow[]; busy: boolean;
                 <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{r.isAccountHolder ? `${r.name} (you)` : r.name}</Text>
                 <Text style={{ fontSize: 12, color: colors.muted }}>{who}</Text>
               </View>
-              <Text style={{ fontSize: 11, fontWeight: "700", color: done ? colors.limeDark : "#A35E00", backgroundColor: done ? colors.limeTint : "#FFF1D6", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, overflow: "hidden" }}>{done ? "Done" : "Needs details"}</Text>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: done ? colors.limeDark : "#A35E00", backgroundColor: done ? colors.limeTint : "#FFF1D6", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, overflow: "hidden" }}>{word}</Text>
             </Pressable>
           );
         })}

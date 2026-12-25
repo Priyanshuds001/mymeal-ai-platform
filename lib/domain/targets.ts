@@ -5,9 +5,25 @@ export const CONFIG = {
   minKcal: { female: 1200, male: 1500 },
   maxPaceWithoutDietitian: 0.5,
   adultAge: 18,
+  /** AC-AI-30: nobody younger is planned automatically; a dietitian advises instead. */
+  minPlanAge: 2,
   kcalPerKg: 7700,
   underweightBmi: 18.5,
 } as const;
+
+/**
+ * AC-TGT-06: the least a child is planned, by age from 2 to 17: the "sedentary" column of Dietary Guidelines for Americans 2010, Appendix 6.
+ * The adult minimums are too much for a small child, and the adult formula alone gives a child too little.
+ */
+const CHILD_MIN_KCAL = {
+  //        2     3     4     5     6     7     8     9    10    11    12    13    14    15    16    17
+  female: [1000, 1000, 1200, 1200, 1200, 1200, 1400, 1400, 1400, 1600, 1600, 1600, 1800, 1800, 1800, 1800],
+  male: [1000, 1200, 1200, 1200, 1400, 1400, 1400, 1600, 1600, 1800, 1800, 2000, 2000, 2200, 2400, 2400],
+} as const;
+
+/** The table starts at 2, so a younger child gets that figure. The admin's limits are for adults and do not apply here. */
+const childMinimum = (sex: Person["sex"], ageYears: number): number =>
+  CHILD_MIN_KCAL[sex === "female" ? "female" : "male"][Math.max(0, Math.floor(ageYears) - 2)];
 
 /** The limits an admin may tighten (spec 018 AC-ADX-16). `maxPace` caps the pace used; above `reviewAbove` a person asking to lose is checked. */
 export interface PlanLimits {
@@ -79,7 +95,7 @@ export function calculateTargets(p: Person): Targets {
   const mayCut = p.ageYears >= CONFIG.adultAge && !underweightAndLosing(p) && !p.pregnant && !p.breastfeeding;
   let kcal = p.goal === "lose" && mayCut ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
   // when the sex is not known the higher minimum applies: eating too little is the risk to avoid
-  const floor = p.sex === "female" ? active.minKcalFemale : active.minKcalMale;
+  const floor = p.ageYears < CONFIG.adultAge ? childMinimum(p.sex, p.ageYears) : p.sex === "female" ? active.minKcalFemale : active.minKcalMale;
   const flooredAtMinimum = kcal < floor;
   if (flooredAtMinimum) kcal = floor;
 

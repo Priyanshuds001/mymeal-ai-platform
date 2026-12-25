@@ -3,7 +3,7 @@ import type { AdminCook, AdminData, AdminHome, AdminAssignment } from "./data";
 import { dayMonth, visitTime, weekLabel, weekStartOf } from "./format";
 import { planAssignment } from "./plan-assign";
 import { SAMPLE, SAMPLE_TODAY } from "./sample";
-import { assignView, assignmentsView, directoryView, profileView, scheduleView, verificationView } from "./views";
+import { assignView, assignmentsView, directoryView, mealPanel, profileView, scheduleView, verificationView } from "./views";
 
 const TODAY = "2026-12-17"; // a Thursday
 
@@ -51,6 +51,32 @@ describe("Schedule (AC-ADM-18)", () => {
     expect(view.emptyCount).toBe(8);
   });
 
+  it("a cook who has not accepted shows as asked, never as booked or missed", () => {
+    const asked = data({ assignments: [asg("a1", "k", "s", { status: "requested" })] });
+    const cells = scheduleView(asked, "2026-12-14", TODAY).rows[1].cells;
+    expect(cells[1]).toMatchObject({ state: "waiting", label: "No reply · Sunita" });
+    expect(cells[4]).toMatchObject({ state: "waiting", label: "Asked · Sunita" });
+    expect(mealPanel(asked, "k", "lunch", "2026-12-15", TODAY)?.status).toBe("Waiting for the cook to accept");
+    // an accepted booking is shown before a request for the same meal
+    const both = data({ assignments: [asg("a0", "k", "l", { status: "requested" }), asg("a1", "k", "s")] });
+    expect(scheduleView(both, "2026-12-14", TODAY).rows[1].cells[4]).toMatchObject({ state: "upcoming", label: "Sunita" });
+  });
+
+  it("a past day with nothing planned is not missed", () => {
+    const d = data({ planned: { days: ["2026-12-14", "2026-12-15"], meals: [{ householdId: "k", date: "2026-12-15", meal: "lunch", dish: "Dal" }] } });
+    const cells = scheduleView(d, "2026-12-14", TODAY).rows[1].cells;
+    // Monday had nothing, Tuesday had a dish, Wednesday was not read, Friday is still to come
+    expect([0, 1, 2, 4].map((i) => cells[i].state)).toEqual(["unplanned", "missed", "missed", "upcoming"]);
+    expect(mealPanel(d, "k", "lunch", "2026-12-14", TODAY)?.status).toBe("Nothing was planned");
+    expect(mealPanel(d, "k", "lunch", "2026-12-15", TODAY)?.status).toBe("Missed");
+  });
+
+  it("a past meal held for a safety check is not missed", () => {
+    const d = data({ planned: { days: ["2026-12-14"], meals: [{ householdId: "k", date: "2026-12-14", meal: "lunch", dish: "Dal", held: true }] } });
+    expect(scheduleView(d, "2026-12-14", TODAY).rows[1].cells[0]).toMatchObject({ state: "held", label: "On hold" });
+    expect(mealPanel(d, "k", "lunch", "2026-12-14", TODAY)?.status).toBe("Was on hold for a safety check");
+  });
+
   it("a one-day change shows that day's cook (AC-ADM-16)", () => {
     const view = scheduleView(data({ overrides: [{ assignmentId: "a1", date: "2026-12-18", cookId: "l" }] }), "2026-12-14", TODAY);
     expect(view.rows[1].cells[4].label).toBe("Lata");
@@ -63,6 +89,12 @@ describe("All assignments (AC-ADM-18)", () => {
     expect(view.counts).toEqual({ all: 3, empty: 2, ending: 1 });
     expect(view.rows.find((r) => r.home === "#H-K Kulkarni" && r.meal === "Lunch")).toMatchObject({ cook: "Sunita", from: "1 Dec", until: "20 Dec", assignmentId: "a1" });
     expect(view.rows.find((r) => r.meal === "Dinner" && r.householdId === "k")).toMatchObject({ cook: null, from: "-", until: "-" });
+  });
+
+  it("marks a cook who was asked and has not replied", () => {
+    const rows = (status: "requested" | "accepted") => assignmentsView(data({ assignments: [asg("a1", "k", "s", { status })] }), TODAY, { tab: "all", q: "" }).rows;
+    expect(rows("requested").find((r) => r.assignmentId === "a1")).toMatchObject({ cook: "Sunita (asked)", waiting: true });
+    expect(rows("accepted").find((r) => r.assignmentId === "a1")).toMatchObject({ cook: "Sunita", waiting: false });
   });
 
   it("searches by home or cook", () => {
@@ -148,6 +180,13 @@ describe("assign a cook: who is free", () => {
     const view = assignView(SAMPLE, "k", SAMPLE_TODAY, {})!;
     expect(view.cooks.find((c) => c.id === "s")).toMatchObject({ free: true, badge: "Free at both visits" });
     expect(view.cooks.find((c) => c.id === "l")).toMatchObject({ free: false });
+  });
+
+  it("shows a cook as busy at the hour kept for a paused home", () => {
+    const of = (status: AdminAssignment["status"]) =>
+      assignView(data({ homes: [home("k", "Kulkarni", { meals: ["lunch"] }), home("j", "Joshi")], assignments: [asg("a1", "j", "s", { status })] }), "k", TODAY, {})!.cooks.find((c) => c.id === "s");
+    expect(of("paused")).toMatchObject({ free: false, badge: "Busy 11:00 am" });
+    expect(of("cancelled")).toMatchObject({ free: true });
   });
 });
 

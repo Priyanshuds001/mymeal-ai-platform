@@ -45,3 +45,6 @@ select pg_temp.patch('mymeal.meal_breaks_a_fast(uuid)', 'where m.id = p_meal and
 select pg_temp.patch('mymeal.new_fast(uuid, timestamp with time zone)', 'where m.id = p_meal and f.status', 'where m.id = p_meal and not (f.ends_at_night and m.slot = ''dinner'') and f.status');
 select pg_temp.patch('mymeal.apply_fasts(uuid)', '''type'', f.fasting_type, ''added'', true)', '''type'', f.fasting_type, ''atNight'', f.ends_at_night, ''added'', true)');
 select pg_temp.patch('mymeal.household_health_stamp(uuid)', 'f.fasting_type, f.status)', 'f.fasting_type, f.status, f.ends_at_night)');
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

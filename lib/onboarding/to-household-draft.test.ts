@@ -58,6 +58,19 @@ describe("answers become the planner's input (AC-ONB-07, 13, 17)", () => {
     expect(blocked({ allergies: [], typedConditions: ["lupus", "dust allergy", "no allergies"], dislikes: ["brinjal", "peanuts"] })).toEqual({ tags: [], unknown: [] });
   });
 
+  it("a sentence that starts with no still names the allergy in it (AC-SF-03)", () => {
+    for (const text of ["No peanuts - severe allergy", "No known allergies except peanut", "no peanuts, allergic", "None apart from a peanut allergy"]) {
+      expect(blocked({ allergies: [], dislikes: [text] }), text).toEqual({ tags: ["peanut"], unknown: [] });
+    }
+    expect(blocked({ allergies: [], dislikes: ["No brinjal - allergy"] }).unknown).toEqual(["No brinjal - allergy"]);
+  });
+
+  it("a plain denial blocks nothing (AC-SF-03)", () => {
+    const denials = ["no allergies", "No known allergies", "nil allergy", "None, no food allergies", "No allergies or intolerances",
+      "no history of any allergy", "No allergies that I know of", "no allergies so far", "no drug allergies"];
+    expect(blocked({ allergies: [], typedConditions: denials })).toEqual({ tags: [], unknown: [] });
+  });
+
   it("withdrawn or missing consent leaves the person unplanned (AC-ONB-10)", () => {
     const check = checkInputs(toHouseholdDraft(household([holder({ consentGiven: false })]), TODAY, PLAN_START));
     expect(check.missing).toContain("asha.allergiesDeclared");
@@ -100,5 +113,19 @@ describe("no consent, no health data reaches the planner (review)", () => {
     const m = holder();
     delete m.consentGiven;
     expect(toHouseholdDraft(household([m]), TODAY, PLAN_START).members[0]).not.toHaveProperty("heightCm");
+  });
+});
+
+describe("the account holder's dislikes are saved for the household (AC-SF-03)", () => {
+  it("an allergy written there blocks the food for the account holder", () => {
+    const draft = toHouseholdDraft(household([holder(), child()], { dislikes: ["sesame allergy"] }), TODAY, PLAN_START);
+    expect(draft.members[0].allergies).toContainEqual({ allergen: "sesame", severity: "severe" });
+    expect((draft.members[1].allergies ?? []).map((a) => a.allergen)).not.toContain("sesame");
+  });
+
+  it("one it cannot name blocks every dish, and a plain dislike is no allergy", () => {
+    const draft = toHouseholdDraft(household([holder()], { dislikes: ["allergic to brinjal", "okra"] }), TODAY, PLAN_START);
+    expect(draft.members[0].unmappedAllergies).toEqual(["allergic to brinjal"]);
+    expect((draft.members[0].allergies ?? []).map((a) => a.allergen)).not.toContain("okra");
   });
 });

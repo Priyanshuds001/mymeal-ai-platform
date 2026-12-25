@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { Text } from "../../../ui";
 import { useLocalSearchParams } from "expo-router";
-import { planWords } from "@core/plan-review/error-words";
+import { planWords, sameWords } from "@core/plan-review/error-words";
 import type { PortionSize } from "@core/plan-review/swap";
 import { Chip, card, Loading, Notice, Screen } from "../../../components";
 import { swapOffersOnServer, type SwapOffersResult } from "../../../api";
@@ -53,6 +53,8 @@ function Meal() {
   const meal = data?.meal ?? null;
   const offers = data?.offers ?? null;
   const offersError = offers ? offersWords(offers) : null;
+  // the red box answers the tap; while it says the same thing, the swap section would only repeat it
+  const repeated = sameWords(offersError, message);
   const options = offers?.status === "ok" ? offers.options : [];
   return (
     <Screen title={meal?.name ?? "Meal"} subtitle={meal?.eaters.map((e) => `${e.name} ${Math.round(e.portion * 10) / 10}×`).join(" · ")} back={{ href: "/plan", label: "Your week" }}>
@@ -61,7 +63,7 @@ function Meal() {
       {message ? <Notice kind={message.kind} text={message.text} /> : null}
       {data && !meal ? <Text style={ui.body}>We could not find that meal.</Text> : null}
       {meal?.skipped ? <Text style={ui.body}>{planWords("meal_skipped")}</Text> : null}
-      {meal && !meal.skipped ? (
+      {meal && !meal.skipped && !repeated ? (
         <>
           <Text accessibilityRole="header" style={ui.caps}>{"\n"}Swap this dish</Text>
           {offersError ? <Text style={ui.body}>{offersError}</Text> : null}

@@ -111,6 +111,11 @@ describe("parsePerson (add a person)", () => {
     expect(p.relation).toBe("child");
     expect(p.member).toMatchObject({ sex: "male", ageYears: 8, heightCm: 128, weightKg: 26, goal: "healthy_growth", activity: "light" });
   });
+  it("AC-ONB-38 the date of birth wins over a typed age", () => {
+    const { member } = parsePerson(fd({ name: "A", relation: "child", birthDate: "14/03/2019", ageYears: "3" }));
+    expect(member.birthDate).toBe("2019-03-14");
+    expect(member).not.toHaveProperty("ageYears");
+  });
   it("refuses 'self' as a relation: the account holder is not added here", () => {
     expect(parsePerson(fd({ name: "X", relation: "self" })).relation).toBeUndefined();
   });

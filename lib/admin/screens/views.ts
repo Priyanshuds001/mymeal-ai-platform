@@ -1,8 +1,8 @@
 import { listCooks } from "../directory";
-import { isLiveOn, windowsOverlap } from "../overlap";
-import { LIVE, type MealSlot } from "../types";
+import { awaitingReply, bookingOn, isLiveOn, windowsOverlap } from "../overlap";
+import { BOOKED, LIVE, type MealSlot } from "../types";
 import type { CookStatus } from "../verification";
-import { CHECKS, MEAL_ORDER, VISIT_WINDOWS, type AdminAssignment, type AdminCook, type AdminData, type AdminHome, type CheckState } from "./data";
+import { CHECKS, heldForCheck, MEAL_ORDER, nothingPlanned, VISIT_WINDOWS, type AdminAssignment, type AdminCook, type AdminData, type AdminHome, type CheckState } from "./data";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "./format";
 
 const running = (a: AdminAssignment, today: string) => LIVE.includes(a.status) && (a.endDate === null || a.endDate >= today);
@@ -18,12 +18,12 @@ function mealsOf(data: AdminData, home: AdminHome, today: string): MealSlot[] {
 }
 
 const assignmentOn = (data: AdminData, householdId: string, meal: MealSlot, date: string) =>
-  data.assignments.find((a) => a.householdId === householdId && a.meals.includes(meal) && isLiveOn(a, date));
+  bookingOn(data.assignments, householdId, meal, date);
 
 const cookOn = (data: AdminData, a: AdminAssignment, date: string) => data.overrides.find((o) => o.assignmentId === a.id && o.date === date)?.cookId ?? a.cookId;
 
 // ---------- Schedule ----------
-export type CellState = "logged" | "missed" | "upcoming" | "unassigned";
+export type CellState = "logged" | "missed" | "upcoming" | "unassigned" | "waiting" | "unplanned" | "held";
 export interface ScheduleCell {
   date: string;
   state: CellState;
@@ -54,6 +54,9 @@ export function scheduleView(data: AdminData, weekStart: string, today: string) 
           if (date >= today) emptyCount++;
           return { date, state: "unassigned", label: "Assign", cookId: null, assignmentId };
         }
+        if (a && awaitingReply(a)) return { date, state: "waiting", label: `${date < today ? "No reply" : "Asked"} · ${nameOf(data, cookId)}`, cookId, assignmentId };
+        if (date < today && nothingPlanned(data, home.id, meal, date)) return { date, state: "unplanned", label: "Nothing planned", cookId, assignmentId };
+        if (date < today && heldForCheck(data, home.id, meal, date)) return { date, state: "held", label: "On hold", cookId, assignmentId };
         if (date < today) return { date, state: "missed", label: `Missed · ${nameOf(data, cookId)}`, cookId, assignmentId };
         return { date, state: "upcoming", label: nameOf(data, cookId), cookId, assignmentId };
       });
@@ -87,7 +90,7 @@ export function mealPanel(data: AdminData, householdId: string, meal: MealSlot, 
     assignmentId: a?.id ?? null,
     date,
     cook: cookId ? nameOf(data, cookId) : "No cook",
-    status: log ? `Logged at ${indiaTime(log.at)}` : date < today ? "Missed" : "Upcoming",
+    status: log ? `Logged at ${indiaTime(log.at)}` : a && awaitingReply(a) ? "Waiting for the cook to accept" : date >= today ? "Upcoming" : nothingPlanned(data, householdId, meal, date) ? "Nothing was planned" : heldForCheck(data, householdId, meal, date) ? "Was on hold for a safety check" : "Missed",
     made: log && log.dishes.length ? log.dishes.join(", ") : "Nothing logged",
     others,
   };
@@ -100,6 +103,8 @@ export interface AssignmentListRow {
   meal: string;
   slot: MealSlot;
   cook: string | null;
+  /** A cook was asked for this meal and has not accepted. */
+  waiting: boolean;
   from: string;
   until: string;
   assignmentId: string | null;
@@ -115,14 +120,15 @@ export function assignmentsView(data: AdminData, today: string, filter: { tab: "
         .sort((a, b) => a.startDate.localeCompare(b.startDate));
       const base = { householdId: home.id, home: homeTitle(home), meal: capital(meal), slot: meal };
       if (!list.length) {
-        rows.push({ ...base, cook: null, from: "-", until: "-", assignmentId: null, ending: false });
+        rows.push({ ...base, cook: null, waiting: false, from: "-", until: "-", assignmentId: null, ending: false });
         continue;
       }
-      const names = [...new Set(list.map((a) => nameOf(data, a.cookId) + (a.status === "requested" ? " (asked)" : "")))];
+      const names = [...new Set(list.map((a) => nameOf(data, a.cookId) + (awaitingReply(a) ? " (asked)" : "")))];
       const end = list.some((a) => a.endDate === null) ? null : list.map((a) => a.endDate!).sort().at(-1)!;
       rows.push({
         ...base,
         cook: names.join(", "),
+        waiting: list.some(awaitingReply),
         from: dayMonth(list[0].startDate),
         until: end ? dayMonth(end) : "No end date",
         assignmentId: list.at(-1)!.id,
@@ -249,12 +255,12 @@ export function assignView(data: AdminData, householdId: string, today: string, 
   const windows = meals.map((m) => VISIT_WINDOWS[m]);
   const from = home.startDate && home.startDate > today ? home.startDate : today;
   const until = home.endDate && home.endDate >= from ? home.endDate : null;
-  // the home's own bookings are not a clash: its cook is already there at that time
-  const live = data.assignments.filter((a) => a.householdId !== home.id && a.cookId !== null && running(a, today));
+  // the home's own bookings are not a clash: its cook is already there at that time. A paused home keeps its cook's hour
+  const booked = data.assignments.filter((a) => a.householdId !== home.id && a.cookId !== null && BOOKED.includes(a.status));
   const freeLabel = windows.length === 1 ? "Free at the visit" : windows.length === 2 ? "Free at both visits" : "Free at all visits";
   const listed = listCooks(data.cooks.filter((c) => !c.removed), data.assignments, { area: filters.area ? home.area : undefined, skills: filters.skill ? ["Allergy-aware"] : undefined }, today);
   let cooks = listed.map((row) => {
-    const busy = windows.filter((w) => live.some((a) => a.cookId === row.id && (a.endDate === null || a.endDate >= from) && windowsOverlap(a.window, w)));
+    const busy = windows.filter((w) => booked.some((a) => a.cookId === row.id && (a.endDate === null || a.endDate >= from) && windowsOverlap(a.window, w)));
     return {
       id: row.id,
       name: row.name,
@@ -283,7 +289,7 @@ export function assignView(data: AdminData, householdId: string, today: string, 
       visits: windows.map((w) => visitTime(w.start)).join(", ").replace(/, ([^,]*)$/, " and $1"),
       freeLabel,
     },
-    needs: [...home.avoid.map((a) => `${capital(a)} allergy`), ...home.diets.map((d) => capital(d.replace(/_/g, " ")))],
+    needs: [...home.avoid.map((a) => (/allerg/i.test(a) ? capital(a) : `${capital(a)} allergy`)), ...home.diets.map((d) => capital(d.replace(/_/g, " ")))],
     cooks,
   };
 }

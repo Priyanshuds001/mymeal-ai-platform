@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/admin/action-form";
-import { plainError } from "@/lib/admin/screens/port";
+import { clashReason, plainError, refusal, warnedAbout } from "@/lib/admin/screens/port";
 import { adminClient } from "@/lib/supabase/admin";
 import { signedIn } from "./load";
 
@@ -21,7 +21,7 @@ async function save(fn: string, args: Record<string, unknown>, done: string): Pr
   const { error } = await s.db.rpc(fn, args);
   if (error) {
     const known = OURS.some((m) => error.message?.startsWith(m));
-    return { error: known ? error.message[0].toUpperCase() + error.message.slice(1) : plainError(error) };
+    return known ? { error: error.message[0].toUpperCase() + error.message.slice(1) } : refusal(error);
   }
   revalidatePath("/admin", "layout");
   return { done };
@@ -59,8 +59,8 @@ export async function decideLeave(_: ActionState, form: FormData): Promise<Actio
   return save("decide_cook_leave", { p_leave: text(form, "leaveId"), p_approve: approve }, approve ? "Leave approved." : "Leave declined.");
 }
 
-export async function coverLeave(_: ActionState, form: FormData): Promise<ActionState> {
-  return save("cover_cook_leave", { p_leave: text(form, "leaveId"), p_assignment: text(form, "assignmentId"), p_cook: text(form, "cookId") }, "Replacement saved.");
+export async function coverLeave(prev: ActionState, form: FormData): Promise<ActionState> {
+  return warnedAbout(await save("cover_cook_leave", { p_leave: text(form, "leaveId"), p_assignment: text(form, "assignmentId"), p_cook: text(form, "cookId"), p_reason: clashReason(prev, form) }, "Replacement saved."), form);
 }
 
 export async function setPayRate(_: ActionState, form: FormData): Promise<ActionState> {

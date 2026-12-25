@@ -136,9 +136,16 @@ describe("rows to ReviewPlan (AC-PLN-39)", () => {
     expect(() => load(rows({ plan: { ...rows().plan, status: "draft" } }))).toThrow(/draft/);
   });
 
+  it("knows a week paused for the dietitian from one never confirmed", () => {
+    const paused = rows({});
+    paused.plan = { ...paused.plan, held_from: "in_progress" };
+    expect(load(paused).plan.heldFrom).toBe("in_progress");
+    expect(load(rows({})).plan.heldFrom).toBeNull();
+  });
+
   it("maps reviews with the server's times", () => {
-    const { plan } = load(rows({ reviews: [{ reviewer_id: "d1", decision: "approved", notes: null, created_at: "2026-12-19T11:00:00.000Z", reviewed_change_at: null }] }));
-    expect(plan.reviews).toEqual([{ reviewerId: "d1", decision: "approved", notes: undefined, at: "2026-12-19T11:00:00.000Z", reviewedChangeAt: null }]);
+    const { plan } = load(rows({ reviews: [{ decision: "approved", created_at: "2026-12-19T11:00:00.000Z", reviewed_change_at: null }] }));
+    expect(plan.reviews).toEqual([{ decision: "approved", at: "2026-12-19T11:00:00.000Z", reviewedChangeAt: null }]);
   });
 
   it("returns who has consent and the meal id behind each key", () => {
@@ -177,5 +184,12 @@ describe("audit fixes: pace (AC-PLN-06)", () => {
   it("reads the pace the app saves, so a weight-loss target is not lost", () => {
     expect(PACE_FROM_ROW({ pace: "steady", pace_kg_per_week: null })).toBe(0.5);
     expect(PACE_FROM_ROW({ pace: null, pace_kg_per_week: 0.25 })).toBe(0.25);
+  });
+});
+
+describe("AC-SF-03 an allergy in the household's dislikes", () => {
+  it("is part of that person when a saved plan is read back", () => {
+    const { plan } = load(rows({ preferences: [{ profile_id: ASHA, dislikes: ["sesame allergy"] }] }));
+    expect(plan.people.find((x) => x.id === ASHA)?.allergies).toContainEqual({ allergen: "sesame", severity: "severe" });
   });
 });

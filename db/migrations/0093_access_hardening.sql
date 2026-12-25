@@ -55,3 +55,6 @@ drop policy cook_profiles_insert on mymeal.cook_profiles;
 -- 5. Repeated rating comments cannot flood the safety queue: five open ones a day for a home are enough to get a call.
 select pg_temp.patch('mymeal.rate_meal(uuid, integer, text, text[], text, integer)', 'if report and not exists (',
   'if report and (select count(*) from mymeal.complaints y where y.household_id = v.household_id and y.type = ''allergy_safety'' and y.status = ''open'' and y.opened_at > now() - interval ''1 day'') < 5 and not exists (');
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

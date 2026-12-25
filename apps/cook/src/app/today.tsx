@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { savedLine, withWaiting } from "@core/cook/offline";
-import { clock, dayLabel, readyCount, title, visitState, homeColor } from "@core/cook/visit";
+import { allergyTick, clock, dayLabel, readyCount, title, visitState, homeColor } from "@core/cook/visit";
 import { Card, Message, Page } from "../components";
 import { DoneCard } from "../done-card";
 import { Icon } from "../icons";
 import { readNotices, readReadyItems, readToday, readVisit, useCook, type VisitRow } from "../cook-data";
 import { useVisit } from "../visit-state";
 import { CHECKS } from "../sample";
-import { Dark, LinkCard, Plate, Round, TabBar } from "../visit-ui";
+import { AcceptAllergy, Dark, LinkCard, Plate, Round, TabBar } from "../visit-ui";
 import { Text } from "../ui";
 import { useWaiting } from "../outbox";
 import { colors } from "../theme";
@@ -42,7 +42,7 @@ export default function Today() {
   const [note, setNote] = useState<string | null>(null);
   const mine = next && state.visit?.mealId === next.mealId ? state.checks : [];
   const checks = readyCount(CHECKS.map((c) => c.key), mine);
-  const acknowledged = mine.includes("allergy");
+  const acknowledged = !!next && mine.includes(allergyTick(next.avoid));
   /** The checklist, recipe and allergy answer belong to the next visit, so it is opened first. */
   const withVisit = async (v: VisitRow, then: () => void) => {
     const r = await readVisit(v.mealId);
@@ -100,10 +100,7 @@ export default function Today() {
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 14, fontWeight: "800", color: "#8E1C14" }}>Allergy: {next.avoid.join(", ")}</Text>
                 <Text style={{ fontSize: 12, color: "#8E1C14", marginTop: 2 }}>Use separate utensils and no shared oil. Check labels on packaged spice mixes.</Text>
-                <Pressable accessibilityRole="button" accessibilityState={{ disabled: acknowledged }} disabled={acknowledged} onPress={() => void withVisit(next, () => tick("checks", "allergy"))}
-                  style={{ marginTop: 10, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: acknowledged ? "#F5C2BE" : "#C4281F" }}>
-                  <Text style={{ fontSize: 13, fontWeight: "800", color: acknowledged ? "#8E1C14" : "#fff" }}>{acknowledged ? "✓ You will follow this" : "I will follow this"}</Text>
-                </Pressable>
+                <AcceptAllergy on={acknowledged} onPress={() => void withVisit(next, () => tick("checks", allergyTick(next.avoid)))} />
               </View>
             </View>
           ) : null}

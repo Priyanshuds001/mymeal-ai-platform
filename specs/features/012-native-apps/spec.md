@@ -61,7 +61,7 @@ The Admin console stays a web app, because it is used on a desktop by staff.
 ## Decisions I made (change any you disagree with)
 - **Two apps, not one.** Customers and cooks are different people with different store listings and permissions. If you want one app with a role switch, say so.
 - **Expo Router with TypeScript**, using the managed workflow, so no Xcode or Android Studio is needed to start; you test with the Expo Go app on your phone.
-- **Web stays for Admin only.** The current customer web pages stay until the native Customer app replaces them, then are removed.
+- **Web stays for Admin only.** The native Customer app has replaced the customer web pages, so they were removed (25 December 2026), with their development sign-in page.
 - **No service-role key on a phone, ever.** Anything that needs it goes through a route on the server.
 
 ## Needs from you

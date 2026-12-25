@@ -77,6 +77,13 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
     return data ?? [];
   };
 
+  /** AC-PLN-22: the latest check's result, without the note or who made it. Only staff may read the checks themselves. */
+  const checkResult = async (planId: string): Promise<Row[]> => {
+    const { data, error } = await db.rpc("plan_check_result", { p_plan: planId });
+    if (error) throw new Error("plan_unavailable");
+    return Array.isArray(data) ? data : [];
+  };
+
   return {
     /**
      * null: no such plan, not yours (row-level security shows nothing), or a plan that cannot be read safely (an incomplete profile).
@@ -89,12 +96,13 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
       const recipeIds = [...new Set(meals.map((m) => m.recipe_id as string | null).filter((x): x is string => !!x))];
       const eaters = await rows("meal_eaters", { meal_id: meals.map((m) => m.id as string) });
       const profileIds = [...new Set(eaters.map((e) => e.profile_id as string))];
-      const [recipes, recipeLines, profiles, allergies, reviews, consent] = await Promise.all([
+      const [recipes, recipeLines, profiles, preferences, allergies, reviews, consent] = await Promise.all([
         rows("recipes", { id: recipeIds }),
         rows("recipe_ingredients", { recipe_id: recipeIds }),
         rows("health_profiles", { id: profileIds }),
+        rows("food_preferences", { profile_id: profileIds }),
         rows("allergies", { profile_id: profileIds }),
-        rows("dietitian_reviews", { plan_id: planId }, { column: "created_at", ascending: true }),
+        checkResult(planId),
         rows("consent_records", { profile_id: profileIds }),
       ]);
       const latest = new Map<string, { seq: number; action: string }>();
@@ -110,6 +118,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
         recipeLines: recipeLines as unknown as PlanRows["recipeLines"],
         eaters: eaters as unknown as PlanRows["eaters"],
         profiles: profiles as unknown as PlanRows["profiles"],
+        preferences: preferences as unknown as PlanRows["preferences"],
         allergies: allergies as unknown as PlanRows["allergies"],
         reviews: reviews as unknown as PlanRows["reviews"],
         consentGiven: [...latest].filter(([, v]) => v.action === "given").map(([id]) => id),
@@ -128,6 +137,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
 
     confirm: (planId: string) => call("confirm_plan", { p_plan: planId }),
     skipMeal: (mealId: string) => call("skip_meal", { p_meal: mealId }),
+    unskipMeal: (mealId: string) => call("unskip_meal", { p_meal: mealId }),
     pause: (householdId: string, start: string, end: string) => call("pause_service", { p_household: householdId, p_start: start, p_end: end }),
     endPause: (pauseId: string, newEnd: string | null) => call("end_pause", { p_pause: pauseId, p_new_end: newEnd }),
     chooseSwap: (offerId: string) => call("choose_swap", { p_offer: offerId }),

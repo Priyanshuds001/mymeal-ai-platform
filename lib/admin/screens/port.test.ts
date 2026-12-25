@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCookAccount, loadAdminData, plainError, type AccountPort, type ReadDb } from "./port";
+import { addCookAccount, loadAdminData, loadPlanned, plainError, type AccountPort, type ReadDb } from "./port";
 
 const rows: Record<string, Record<string, unknown>[]> = {
   cook_profiles: [{ user_id: "s", area: "Baner", travel_areas: ["Aundh"], cuisines: [], skills: ["Jain"], languages: ["Marathi"], experience_years: 4, verification_status: "approved", created_at: "2025-03-02T00:00:00Z", suspended: false, removed_at: null, special_dishes: ["Rajma"] }],
@@ -37,9 +37,23 @@ describe("admin data from the database", () => {
     await expect(loadAdminData(db("assignments"), "2026-12-14", "2026-12-20")).rejects.toThrow("Could not read assignments");
   });
 
+  it("reads what is planned for each day, and a failed read is an error, not an empty day", async () => {
+    const asked: unknown[] = [];
+    const read = (error: { message: string } | null): ReadDb => ({ ...db(), async rpc(fn, args) {
+      asked.push([fn, args]);
+      return { data: error ? null : [{ householdId: "k", meal: "lunch", dish: "Dal" }], error };
+    } });
+    expect(await loadPlanned(read(null), ["2026-12-14", "2026-12-15"])).toEqual({
+      days: ["2026-12-14", "2026-12-15"],
+      meals: [{ householdId: "k", date: "2026-12-14", meal: "lunch", dish: "Dal" }, { householdId: "k", date: "2026-12-15", meal: "lunch", dish: "Dal" }],
+    });
+    expect(asked).toEqual([["admin_day_dishes", { p_date: "2026-12-14" }], ["admin_day_dishes", { p_date: "2026-12-15" }]]);
+    await expect(loadPlanned(read({ message: "secret" }), ["2026-12-14"])).rejects.toThrow("Could not read planned dishes");
+  });
+
   it("shows our own refusals and hides anything else", () => {
     expect(plainError({ message: "that sign-in name is already taken" })).toBe("That sign-in name is already taken");
-    expect(plainError({ message: "clash: cook_busy" })).toBe("That cook already has a home at that time");
+    expect(plainError({ message: "clash: cook_busy" })).toBe("That cook already has a home at that time, or keeps the time for a paused home");
     expect(plainError({ message: "duplicate key value violates unique constraint users_pkey" })).toBe("That did not save. Try again.");
   });
 });

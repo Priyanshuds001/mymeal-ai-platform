@@ -60,7 +60,7 @@ describe("AC-MED-06 a listed medicine is a medical flag (SAF-05)", () => {
   });
 
   it("a cook's dish is not cleared for that person", () => {
-    const profile = { id: "p1", name: "Asha", diet: "vegetarian" as const, conditions: [], unmapped_conditions: [], medicines: ["Some tablet"], pregnant: false, breastfeeding: false };
+    const profile = { id: "p1", name: "Asha", diet: "vegetarian" as const, conditions: [], unmapped_conditions: [], medicines: ["Some tablet"], pregnant: false, breastfeeding: false, birth_date: null, age_years: 30 };
     expect(eatersFrom(TODAY, [profile], [], [], [])[0].needsReview).toBe(true);
   });
 });

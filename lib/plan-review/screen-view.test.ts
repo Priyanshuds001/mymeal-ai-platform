@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { EARLY, LATE, couple, makePlan } from "./fixtures";
+import { mealDate } from "./cutoff";
+import { EARLY, LATE, couple, engine, ingredients, makePlan } from "./fixtures";
 import { mealKey } from "./plan";
 import { skipMeal } from "./skip-pause";
 import { buildWeekView, todaysMeals } from "./screen-view";
+import { swapOptions } from "./swap";
+import type { ReviewPlan } from "./types";
 
 const yes = () => true;
 
@@ -54,6 +57,9 @@ describe("week view (AC-PLN-02, 14)", () => {
     const m = buildWeekView(plan, { now: EARLY, hasConsent: yes }).days.flatMap((d) => d.meals).find((x) => x.key === key)!;
     expect(m.skipped).toBe(true);
     expect(m.canChange).toBe(false);
+    expect(m.canUndoSkip).toBe(true);
+    const late = buildWeekView(plan, { now: LATE, hasConsent: yes }).days.flatMap((d) => d.meals).find((x) => x.key === key)!;
+    expect(late.canUndoSkip).toBe(false);
   });
 
   it("nobody can change meals of a person without consent", async () => {
@@ -81,14 +87,50 @@ describe("confirm and status (AC-PLN-20, 22)", () => {
     expect(v.confirm.reasons).toContain("waiting for a check by our team");
   });
 
-  it("a rejection shows the reviewer's note", async () => {
+  it("a plan that health changes made unusable asks for a new one, approved or not", async () => {
+    const base = await makePlan(couple(), { medicalFlag: true, status: "pending_dietitian_review" });
+    const healthChangedAt = Object.fromEntries(base.people.map((p) => [p.id, "2099-01-01T00:00:00.000Z"]));
+    const see = (over: object) => buildWeekView({ ...base, ...over }, { now: EARLY, hasConsent: yes });
+    expect(see({})).toMatchObject({ outdated: false, status: "Waiting for a check by our team" });
+    expect(see({ healthChangedAt })).toMatchObject({ outdated: true, status: "Needs a new plan" });
+    expect(see({ healthChangedAt, reviews: [{ decision: "approved", at: "2026-12-19T09:00:00.000Z" }] })).toMatchObject({ outdated: true, status: "Needs a new plan" });
+    // a week already running is checked again meal by meal (spec 029), never replaced
+    expect(see({ healthChangedAt, status: "confirmed" })).toMatchObject({ outdated: false, status: "Confirmed" });
+    expect(see({ healthChangedAt, status: "in_progress" }).outdated).toBe(false);
+  });
+
+  it("a paused week waits for our team when only days gone by have an old check, and needs a new plan when coming meals do", async () => {
+    const base = await makePlan(couple(), { medicalFlag: true, status: "pending_dietitian_review", heldFrom: "in_progress", confirmedAt: "2026-12-19T00:00:00.000Z" });
+    const day2 = new Date(`${mealDate(base.startDate, 2)}T06:00:00Z`);
+    // an allergy changed on the 2nd; the meals from day `from` on were checked again after it
+    const week = (from: number, over: object = {}): ReviewPlan => ({
+      ...base, ...over,
+      healthChangedAt: Object.fromEntries(base.people.map((p) => [p.id, "2026-01-02T00:00:00.000Z"])),
+      meals: base.meals.map((m) => ({ ...m, checkedAt: m.day < from ? "2026-01-01T00:00:00.000Z" : "2026-01-03T00:00:00.000Z" })),
+    });
+    const see = (plan: ReviewPlan) => buildWeekView(plan, { now: day2, hasConsent: yes });
+    const waiting = see(week(2));
+    expect(waiting).toMatchObject({ outdated: false, status: "Waiting for a check by our team" });
+    expect(waiting.confirm.reasons).toEqual(["waiting for a check by our team"]);
+    expect(see(week(3))).toMatchObject({ outdated: true, status: "Needs a new plan" });   // today's meals count
+    // a week nobody paused is confirmed as a whole, so every meal counts (confirm_plan)
+    expect(see(week(2, { heldFrom: null }))).toMatchObject({ outdated: true });
+    // the meal page gives the same reason
+    const key = mealKey(base.meals.find((m) => m.day === 3)!);
+    const page = async (plan: ReviewPlan) => swapOptions(plan, key, { engine: engine(), ingredients, now: day2, hasConsent: yes });
+    expect(await page(week(2))).toMatchObject({ error: "waiting_for_review" });
+    expect(await page(week(3))).toMatchObject({ error: "plan_outdated" });
+  });
+
+  it("a rejection says so and keeps the reviewer's note private", async () => {
     const plan = await makePlan(couple(), {
       medicalFlag: true,
       status: "rejected",
       reviews: [{ reviewerId: "r", decision: "rejected", notes: "Too little protein", at: "2026-12-19T09:00:00.000Z" }],
     });
     const v = buildWeekView(plan, { now: EARLY, hasConsent: yes });
-    expect(v.status).toContain("Too little protein");
+    expect(v.status).toContain("could not approve this plan");
+    expect(JSON.stringify(v)).not.toContain("Too little protein");
     expect(v.confirm.enabled).toBe(false);
   });
 

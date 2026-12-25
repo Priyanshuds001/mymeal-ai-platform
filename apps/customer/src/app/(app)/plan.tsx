@@ -74,6 +74,14 @@ function Plan() {
       return { kind: "notice", text: withCookTold("Meal skipped.", await hasCook(data.ctx.householdId)) };
     });
 
+  const undoSkip = (key: string) =>
+    run(async () => {
+      if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
+      const r = await data.ctx.actions.unskip(data.ctx.planId, key);
+      if (!r.ok) return { kind: "error", text: planWords(r.error) };
+      return { kind: "notice", text: withCookTold("Your meal is back on.", await hasCook(data.ctx.householdId)) };
+    });
+
   // removing a weekly fast also removes the rule, so the first press only asks
   const [removing, setRemoving] = useState<number | null>(null);
   const removeFasts = (n: number, members: string[]) =>
@@ -118,8 +126,8 @@ function Plan() {
         <>
           <Button label="Confirm week →" disabled={busy || !view.confirm.enabled} onPress={() => void confirm()} />
           <Text style={[ui.body, { textAlign: "center", marginTop: 6 }]}>{!view.confirm.enabled ? `Not ready: ${view.confirm.reasons.join("; ")}.` : "Our team assigns your cook. A cook only sees the plan after you confirm it."}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Change start date" onPress={() => router.push("/start-date")} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>Change start date</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={view.outdated ? "Make a new plan" : "Change start date"} onPress={() => router.push("/start-date")} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{view.outdated ? "Make a new plan" : "Change start date"}</Text>
           </Pressable>
         </>
       ) : undefined}>
@@ -221,7 +229,7 @@ function Plan() {
       {view && words.advice ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>{words.advice}</Text> : null}
       {day?.meals.map((m) => (
         <MealRow key={m.key} m={m} busy={busy} figures={totals ? figures(m.slot) : undefined}
-          fastNote={fasts.filter((f) => m.eaters.some((e) => e.personId === f.memberId)).map((f) => `${nameOf(f.memberId)} fasts today: ${FAST_FOOD[f.type] ?? "fasting food"}`).join(" · ") || undefined} onSkip={(k) => void skip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
+          fastNote={fasts.filter((f) => m.eaters.some((e) => e.personId === f.memberId)).map((f) => `${nameOf(f.memberId)} fasts today: ${FAST_FOOD[f.type] ?? "fasting food"}`).join(" · ") || undefined} onSkip={(k) => void skip(k)} onUndoSkip={(k) => void undoSkip(k)} onChange={(k) => router.push({ pathname: "/meal/[key]", params: { key: k, plan: data?.ctx.planId ?? "" } })} />
       ))}
       {view && past ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>This day has passed, so it can no longer be skipped or changed.</Text> : null}
       {view ? (

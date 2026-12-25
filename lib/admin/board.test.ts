@@ -36,9 +36,30 @@ describe("visit status from times (AC-ADM-23)", () => {
 describe("today board (AC-ADM-22, 24)", () => {
   it("counts visits by status and shows the refresh time", () => {
     const b = buildBoard(base({ visits: [visit({ id: "a", logged: true }), visit({ id: "b", start: "08:30" }), visit({ id: "c", start: "07:00" }), visit({ id: "d", start: "12:00" })] }));
-    expect(b.counts).toEqual({ upcoming: 1, logged: 1, late: 1, noShow: 1 });
+    expect(b.counts).toEqual({ upcoming: 1, logged: 1, late: 1, noShow: 1, awaitingReply: 0, notPlanned: 0, held: 0 });
     expect(b.visits.map((v) => [v.id, v.status])).toEqual([["c", "no_show"], ["a", "logged"], ["b", "late"], ["d", "upcoming"]]);
     expect(b.refreshedAt).toBe("2027-01-05T09:00:00+05:30");
+  });
+
+  it("a cook who has not accepted is never late or a no show, and is not on shift (AC-ADM-23)", () => {
+    const b = buildBoard(base({ nowMinutes: 20 * 60, visits: [visit({ awaitingReply: true }), visit({ id: "v2", cookId: "c2", awaitingReply: true, logged: true })] }));
+    expect(b.visits.map((v) => v.status)).toEqual(["awaiting_reply", "logged"]);
+    expect(b.counts).toEqual({ upcoming: 0, logged: 1, late: 0, noShow: 0, awaitingReply: 1, notPlanned: 0, held: 0 });
+    expect(b.cooksOnShift).toEqual(["c2"]);
+  });
+
+  it("a meal with no dish planned is never late or a no show, unless it was logged (AC-ADM-23)", () => {
+    const b = buildBoard(base({ nowMinutes: 20 * 60, visits: [visit({ notPlanned: true }), visit({ id: "v2", cookId: "c2", notPlanned: true, logged: true }), visit({ id: "v3", cookId: "c3" })] }));
+    expect(b.visits.map((v) => v.status)).toEqual(["not_planned", "logged", "no_show"]);
+    expect(b.counts).toEqual({ upcoming: 0, logged: 1, late: 0, noShow: 1, awaitingReply: 0, notPlanned: 1, held: 0 });
+    expect(b.cooksOnShift).toEqual(["c2", "c3"]);
+  });
+
+  it("a meal held for a safety check is never late or a no show, and its cook is not on shift (AC-ADM-23)", () => {
+    const b = buildBoard(base({ nowMinutes: 20 * 60, visits: [visit({ held: true }), visit({ id: "v2", cookId: "c2", held: true, logged: true })] }));
+    expect(b.visits.map((v) => v.status)).toEqual(["held", "logged"]);
+    expect(b.counts).toMatchObject({ late: 0, noShow: 0, held: 1, logged: 1 });
+    expect(b.cooksOnShift).toEqual(["c2"]);
   });
 
   it("orders visits by start time, then id", () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cutoffInstant, isBeforeCutoff, mealDate } from "./cutoff";
 import { EARLY, LATE, couple, makePlan } from "./fixtures";
 import { mealKey } from "./plan";
-import { applyPause, endPause, skipMeal, validatePause } from "./skip-pause";
+import { applyPause, endPause, skipMeal, unskipMeal, validatePause } from "./skip-pause";
 
 describe("cut-off (AC-PLN-14)", () => {
   it("is 6 pm India time the evening before", () => {
@@ -44,6 +44,37 @@ describe("skip a meal (AC-PLN-15, 19)", () => {
     if (!r.ok) throw new Error("setup");
     expect(plan.meals.some((m) => m.skip)).toBe(false);
     expect(r.plan.lastChangeAt).toBe("2026-12-18T00:00:00Z");
+  });
+});
+
+describe("undo a skip (AC-PLN-15)", () => {
+  const yes = () => true;
+  const skipped = async () => {
+    const plan = await makePlan(couple());
+    const key = mealKey(plan.meals[0]);
+    const r = skipMeal(plan, key, EARLY);
+    if (!r.ok) throw new Error("setup");
+    return { before: plan, plan: r.plan, key };
+  };
+  it("gives back exactly the plan there was", async () => {
+    const { before, plan, key } = await skipped();
+    expect(unskipMeal(plan, key, EARLY, yes)).toEqual({ ok: true, plan: before, notifyCook: true });
+  });
+  it("refuses after the cut-off, a meal that is not skipped, a paused one, an unknown one and a closed plan", async () => {
+    const { before, plan, key } = await skipped();
+    expect(unskipMeal(plan, key, LATE, yes)).toEqual({ ok: false, error: "after_cutoff" });
+    expect(unskipMeal(before, key, EARLY, yes)).toEqual({ ok: false, error: "not_skipped" });
+    const paused = skipMeal(before, key, EARLY, "paused");
+    if (!paused.ok) throw new Error("setup");
+    expect(unskipMeal(paused.plan, key, EARLY, yes)).toEqual({ ok: false, error: "not_skipped" });
+    expect(unskipMeal(plan, "9:lunch:nobody", EARLY, yes)).toEqual({ ok: false, error: "no_such_meal" });
+    expect(unskipMeal({ ...plan, status: "rejected" }, key, EARLY, yes)).toEqual({ ok: false, error: "plan_closed" });
+  });
+  it("refuses when consent was withdrawn or health data changed while it was skipped", async () => {
+    const { plan, key } = await skipped();
+    expect(unskipMeal(plan, key, EARLY, () => false)).toEqual({ ok: false, error: "needs_check" });
+    const who = plan.meals[0].personIds[0];
+    expect(unskipMeal({ ...plan, healthChangedAt: { [who]: "2099-01-01T00:00:00Z" } }, key, EARLY, yes)).toEqual({ ok: false, error: "needs_check" });
   });
 });
 

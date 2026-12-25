@@ -5,7 +5,7 @@ import { publicEnv } from "@/lib/supabase/env";
 /**
  * Keeps a staff session alive (spec 028, AC-ASI-10). The access token lasts an hour, and a page cannot save the renewed one, so without
  * this a second page read would present a used token and sign the person out. It only renews: who may see what is decided by
- * `requireArea` and by the database.
+ * `requireStaff` and by the database.
  */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

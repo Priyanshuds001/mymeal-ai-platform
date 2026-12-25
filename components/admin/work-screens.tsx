@@ -11,12 +11,10 @@ export interface LeaveLine { id: string; cook: string; dates: string; detail: st
 
 const half: CSSProperties = { ...card, alignSelf: "flex-start", minWidth: 0 };
 const itemRule: CSSProperties = { padding: "14px 0", borderBottom: `1px solid ${C.rule}` };
-const PICK = ".pick{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0}.pick:has(input:checked){background:#0F1020;color:#fff;border-color:#0F1020}.pick:has(input:focus-visible){outline:2px solid #5EA318;outline-offset:2px}";
 
 export function LeaveScreen({ rows, open, sorted, decide, cover }: { rows: LeaveLine[]; open: OpenVisit[]; sorted: number; decide: Action; cover: Action }) {
   return (
     <Page title="Leave and replacement" sub="Approve leave and make sure every visit still has a cook.">
-      <style>{PICK}</style>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
         <div style={{ ...half, flex: "1 1 320px" }}>
           <CardHead title="Leave requests" />

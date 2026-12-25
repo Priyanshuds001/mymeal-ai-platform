@@ -9,6 +9,7 @@ Covers: FR-AI-01, FR-AI-04, FR-AI-14, FR-AI-15, FR-NUT-05, FR-ADM-03, SAF-01, 02
 - AC-TGT-03 Given the result is under the floor (1200 F / 1500 M), then calories are raised to the floor and `flooredAtMinimum` is true.
 - AC-TGT-04 Macros: protein 1.6 g/kg (1.2 for sedentary), fat 25% of calories, carbs the remainder; they sum to the calorie target.
 - AC-TGT-05 `medicalFlag` is true for any condition, typed condition, listed medicine or supplement (019), pregnancy, breastfeeding, age under 18, or loss pace above 0.5 kg/week.
+- AC-TGT-06 For a person under 18 the floor is not the adult one: it is the "sedentary" figure for their age and sex in Dietary Guidelines for Americans 2010, Appendix 6 (1000 kcal at age 2 to 2400 for a boy of 17; under 2 uses the figure for 2; sex not known uses the higher). The admin's limits (018) are for adults and do not change it. A dietitian still checks every child's plan, and should confirm these figures for Indian children.
 
 ## Nutrition (`lib/domain/nutrition.ts`)
 - AC-NUT-01 Totals equal the sum of ingredient quantity x per-100 g values (SAF-04).

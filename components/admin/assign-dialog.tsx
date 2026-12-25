@@ -17,7 +17,7 @@ export interface DialogHome {
 export interface DialogCook {
   id: string;
   name: string;
-  /** When the cook is already booked. */
+  /** When the cook is already booked, also by a paused home. */
   busy: { start: string; end: string; until: string | null }[];
 }
 
@@ -76,7 +76,7 @@ export function AssignDialog({ homes, cooks, today, initial, closeHref, assign }
           </label>
           {cook && windows.length ? (
             <div style={{ background: busy.length ? "#FFF1D6" : "#EAF4D9", borderRadius: 14, padding: "10px 14px", fontSize: 13, marginTop: 12 }}>
-              {busy.length ? `${cook.name} already has a home at ${times(busy)}.` : `${cook.name} is free at ${times(windows)} from ${dayMonth(from || today)}. ${cook.name} gets a request to accept, and the home is told once they do.`}
+              {busy.length ? `${cook.name} already has a home at ${times(busy)}, or keeps the time for a paused home.` : `${cook.name} is free at ${times(windows)} from ${dayMonth(from || today)}. ${cook.name} gets a request to accept, and the home is told once they do.`}
             </div>
           ) : null}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 18 }}>

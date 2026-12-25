@@ -5,7 +5,6 @@ import { CONDITION_PICKS } from "./conditions";
 /**
  * What each onboarding step asks, as data (spec 012): the native screens draw these fields. The names are the names `form.ts` reads
  * (`sex`, `ageYears`, `allergyPicks` and so on), and `form-spec.test.ts` proves every option offered is one the parsers accept.
- * The web screens (`components/onboarding`) ask the same questions in JSX; if a question or option changes, change both.
  */
 export interface Option {
   value: string;
@@ -195,6 +194,9 @@ const RELATIONS: Option[] = [
   { value: "other", label: "Other" },
 ];
 
+// AC-ONB-38: the web asks the same in `AboutFields`, with a date picker
+const BIRTH_DATE: Field = { kind: "text", name: "birthDate", label: "Date of birth", hint: "Day/month/year, like 14/03/2019. For anyone 18 or older, you can give the age instead." };
+
 const pick = (fields: Field[], ...names: string[]) => names.map((n) => fields.find((f) => f.name === n)!);
 const without = (fields: Field[], ...names: string[]) => fields.filter((f) => !names.includes(f.name));
 const them = (f: Field): Field => {
@@ -218,7 +220,7 @@ export function personSpec(part: 1 | 2): PersonSpec {
       fields: [
         { kind: "text", name: "name", label: "Name" },
         { kind: "radio", name: "relation", legend: "Who is this", options: RELATIONS },
-        ...without(about, "consent").map(them),
+        ...without(about, "consent").flatMap((f) => (f.name === "ageYears" ? [BIRTH_DATE, f] : [them(f)])),
         ...pick(day, "activity"),
       ],
     };

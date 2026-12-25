@@ -7,6 +7,7 @@ import { computeNutrition } from "../domain/nutrition";
 import { maxPortion, validateMeal } from "../domain/safety";
 import { calculateTargets } from "../domain/targets";
 import type { Ingredient, Person } from "../domain/types";
+import { canConfirm, isApproved, isOutdated } from "./confirm";
 import { isBeforeCutoff, mealDate } from "./cutoff";
 import { findMeal } from "./plan";
 import type { PlanMeal, ReviewPlan, SwapRecord } from "./types";
@@ -20,6 +21,9 @@ const ENGINE_TIMEOUT_MS = 15_000;
 export type SwapError =
   | "plan_closed"
   | "waiting_for_review"
+  | "confirm_first"
+  | "plan_outdated"
+  | "cannot_confirm"
   | "plan_started"
   | "no_such_meal"
   | "meal_skipped"
@@ -40,12 +44,21 @@ export interface SwapOption {
   meal: PlanMeal;
 }
 
+/** Why a plan with our team cannot be changed yet. An approved plan keeps its status until the customer confirms it, if they can. */
+function whyWaiting(plan: ReviewPlan, now: Date, hasConsent: (personId: string) => boolean): SwapError {
+  if (isOutdated(plan, now)) return "plan_outdated";
+  if (!isApproved(plan)) return "waiting_for_review";
+  if (canConfirm(plan, hasConsent, now).ok) return "confirm_first";
+  const eating = plan.meals.filter((m) => !m.skip).flatMap((m) => m.personIds);
+  return eating.some((id) => !hasConsent(id)) ? "no_consent" : "cannot_confirm";
+}
+
 type Gate = { ok: true; meal: PlanMeal } | { ok: false; error: SwapError };
 
 /** The same refusals as `mymeal.choose_swap` and `mymeal.set_portion`, so the screen and the database agree. */
 function gate(plan: ReviewPlan, key: string, now: Date, hasConsent: (personId: string) => boolean): Gate {
   if (plan.status === "rejected") return { ok: false, error: "plan_closed" };
-  if (plan.status === "pending_dietitian_review") return { ok: false, error: "waiting_for_review" };
+  if (plan.status === "pending_dietitian_review") return { ok: false, error: whyWaiting(plan, now, hasConsent) };
   // a running plan that needed a dietitian is changed through support, not by the customer
   if (plan.medicalFlag && (plan.status === "in_progress" || plan.status === "completed")) return { ok: false, error: "plan_started" };
   const meal = findMeal(plan, key);

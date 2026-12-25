@@ -2,7 +2,7 @@ import { can } from "../auth/permissions";
 import type { SessionUser } from "../auth/types";
 import { datesOverlap, isLiveOn, weekdayOf, windowCovers, windowsOverlap } from "./overlap";
 import type { Assignment, AssignmentStatus, Cook, Household } from "./types";
-import { LIVE } from "./types";
+import { BOOKED, LIVE } from "./types";
 
 export type WarningKind = "cook_busy" | "home_covered" | "cook_on_leave" | "outside_availability" | "outside_area";
 export interface Warning {
@@ -45,12 +45,14 @@ function firstWeek(a: Assignment): string[] {
 }
 
 function clashes(a: Assignment, cook: Cook, ctx: AssignContext): Warning[] {
-  const others = ctx.assignments.filter((o) => o.id !== a.id && LIVE.includes(o.status));
+  const others = ctx.assignments.filter((o) => o.id !== a.id && BOOKED.includes(o.status));
   const period = { start: a.startDate, end: a.endDate };
   const out: Warning[] = [];
 
-  if (others.some((o) => o.cookId === cook.id && datesOverlap(period, { start: o.startDate, end: o.endDate }) && windowsOverlap(o.window, a.window))) {
-    out.push({ kind: "cook_busy", message: `${cook.name} already has a home at that time` });
+  const busy = others.filter((o) => o.cookId === cook.id && datesOverlap(period, { start: o.startDate, end: o.endDate }) && windowsOverlap(o.window, a.window));
+  if (busy.length) {
+    const paused = busy.every((o) => o.status === "paused");
+    out.push({ kind: "cook_busy", message: paused ? `${cook.name}'s time then is kept for a paused home` : `${cook.name} already has a home at that time` });
   }
   if (others.some((o) => o.householdId === a.householdId && o.cookId !== null && datesOverlap(period, { start: o.startDate, end: o.endDate }) && o.meals.some((m) => a.meals.includes(m)))) {
     out.push({ kind: "home_covered", message: "This home already has a cook for those meals and dates" });
@@ -65,7 +67,8 @@ function clashes(a: Assignment, cook: Cook, ctx: AssignContext): Warning[] {
   if (outside) out.push({ kind: "outside_availability", message: `The visit is outside ${cook.name}'s availability` });
 
   const area = ctx.household.area;
-  if (area !== undefined && !((cook.area !== undefined && same(cook.area, area)) || cook.travelAreas.some((t) => same(t, area)))) {
+  // the database sends null for a home or cook with no area
+  if (area && !((cook.area && same(cook.area, area)) || cook.travelAreas.some((t) => same(t, area)))) {
     out.push({ kind: "outside_area", message: `${cook.name} does not cook in ${area}` });
   }
   return out;

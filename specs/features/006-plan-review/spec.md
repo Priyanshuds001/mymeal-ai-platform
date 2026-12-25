@@ -46,7 +46,7 @@ and need your keys. Spec 005 left its storage ports for this spec, so part 2 als
 
 ### Skip and pause (FR-CUS-05)
 - AC-PLN-14 The cut-off for skipping, pausing or swapping a meal is 6 pm the evening before its date (India time). After it the controls are disabled and the screen says why. (The SRS leaves the time open; same default as the fasting cut-off in 004.)
-- AC-PLN-15 Skipping a meal before the cut-off marks it `skipped` with a reason, tells the cook, and removes it from that day's planned totals. A skipped meal is not charged (spec 010 reads this).
+- AC-PLN-15 Skipping a meal before the cut-off marks it `skipped` with a reason, tells the cook, and removes it from that day's planned totals. A skipped meal is not charged (spec 010 reads this). Until the same cut-off the customer can undo the skip, unless service is paused that day, health data or a fast changed, or a dietitian checked the plan without the meal.
 - AC-PLN-16 Pausing service takes a start and end date (end not before start, start not in the past, at most 30 days). Every meal in the range before the cut-off is skipped with reason "paused"; the assigned cook is told once, not once per meal.
 - AC-PLN-17 A pause can be shortened or cancelled before its end; meals already past the cut-off stay skipped. Meals inside the range that are still before the cut-off return to `scheduled` only if the plan is still valid for the person (no consent withdrawn, no allergy change since).
 - AC-PLN-18 Two pauses cannot overlap. A pause outside the current plan's dates is saved and applied when that plan exists.
@@ -55,7 +55,7 @@ and need your keys. Spec 005 left its storage ports for this spec, so part 2 als
 ### Confirming the week (SAF 6.1)
 - AC-PLN-20 **Confirm week** is available only when: the plan status is `validated` (or `pending_dietitian_review` with an approving review newer than the last change), every meal has a passing validation record, every person in the plan has consent on record (004), and no meal has an open unsafe flag.
 - AC-PLN-21 Confirming sets `confirmed`, records who and when, and from that moment cooks assigned to the household can read the meals (migration 0010 changed the 002 plan policy so that cooks read only `confirmed`, `in_progress` and `completed` plans; before 0010 it let cooks read any status). A plan that is not confirmed is never visible to a cook.
-- AC-PLN-22 A flagged plan (`medical_flag`) shows "Waiting for a check by our team" and Confirm week is disabled until the latest `dietitian_reviews` row for it is `approved`. A `rejected` or `changes_requested` review keeps it disabled and shows the reviewer's note to the customer in plain words. The database also refuses to confirm (002 trigger); the screen follows it, not the other way round.
+- AC-PLN-22 A flagged plan (`medical_flag`) shows "Waiting for a check by our team" and Confirm week is disabled until the latest `dietitian_reviews` row for it is `approved`. A `rejected` or `changes_requested` review keeps it disabled and tells the customer so. The customer learns only the result (`plan_check_result`, 0103), never the reviewer's note or name: the note is private to staff (changed 25 December 2026). The database also refuses to confirm (002 trigger); the screen follows it, not the other way round.
 - AC-PLN-23 Any change to a flagged plan after approval (swap, portion change) makes the approval stale; the plan returns to `pending_dietitian_review`. Skip and pause do not, because they remove meals and add none.
 - AC-PLN-24 Withdrawing consent for a person (004) blocks Confirm week for any plan that includes them and shows "Needs details" for them. An already confirmed plan keeps running for the other people; that person's meals are held until consent returns. (This closes the follow-up from 004's healthcare review for plans; cook views are in 008.)
 - AC-PLN-25 Confirming twice does nothing the second time (safe to retry on a slow network) and writes one record.
@@ -89,7 +89,7 @@ and need your keys. Spec 005 left its storage ports for this spec, so part 2 als
 - Pause length limit: at most 30 days at a time (the SRS is silent). Longer is a subscription pause, spec 010.
 - Swap count per meal: unlimited before the cut-off, at most three options shown each time.
 - "Target met" band: within 5% of the kcal target (the design shows only the words).
-- Whether a customer can swap a dish on a plan still waiting for review: no. They wait for the review, then swap, which sends it back for review again (AC-PLN-23).
+- Whether a customer can swap a dish on a plan still waiting for review: no. They wait for the review, confirm the week, then swap, which sends it back for review again (AC-PLN-23). Between the approval and confirming, the meal page says to confirm first.
 - Month view in part 2 shows days and meal counts only, not full meals, to keep it fast.
 
 ## Review follow-ups (ECC database and healthcare reviews, fixed in migration 0012 and `lib/plan-review/`)
@@ -139,6 +139,8 @@ pre-checks, so a screen can disable a button and say why before asking.
 - AC-PLN-39 `load` returns what the database has: the same meals, portions, consent, health-change times and reviews, so `mealIsStale` and `canConfirm` give the same answer as the database.
 - AC-PLN-40 `save_generated_plan` is all-or-nothing, can be called only with the service role, and a plan that fails it leaves no recipes, meals or eaters behind.
 - AC-PLN-41 A signed-in customer sees and changes only their own household's plan; another customer's plan id gives "not found" (database row-level security, checked against the real project).
+- AC-PLN-43 When health details change before a plan is confirmed, the plan can never be confirmed. The customer is told so and asked to make a new plan, never to confirm or to wait for our team. Saving the new one closes every such plan that shares a day with it, in the same step; if the new one fails, the old ones stay. A confirmed week paused for the dietitian counts as unusable only when a meal from today on has an old check, because the approval looks at those alone. A running week, or a confirmed one that has begun, is never closed this way.
+- AC-PLN-44 The time to open a plan does not grow with the number of other homes. An access rule asks who the person is once for a read, never once for each row.
 - AC-PLN-42 In a production build the sample contexts and the development sign-in refuse to run.
 - AC-ONB-35 (spec 004) `save_household_answers` saves the household, people, allergies, targets and change record together, and a save based on an older version is refused with a message the screen shows.
 - AC-ONB-36 (spec 004) Consent and change records are appended in the same transaction as the save that caused them.

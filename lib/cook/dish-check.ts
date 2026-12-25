@@ -9,7 +9,7 @@ import { sampleIngredients } from "../domain/sample-ingredients";
 import { validateMeal } from "../domain/safety";
 import type { Diet, FastingType, Person } from "../domain/types";
 
-/** `needsReview`: something the rules cannot clear (a medical condition, pregnancy, breastfeeding, consent withdrawn). */
+/** `needsReview`: something the rules cannot clear (a child, a medical condition, pregnancy, breastfeeding, consent withdrawn). */
 export type Eater = { id: string; name: string; diet: Diet | null; allergies: string[]; unmappedAllergies: string[]; fastingToday?: FastingType; needsReview?: boolean };
 export type DishResult = { profileId: string; ok: boolean | null; reason: string | null };
 

@@ -24,7 +24,7 @@ export function changeForDay(user: SessionUser, a: Assignment, date: string, coo
   if (weekdayOf(date) === null) return { ok: false, error: "Check the date" };
   if (!isLiveOn(a, date)) return { ok: false, error: "This home has no visit on that day" };
   if (cook.status !== "approved" || !cook.active || cook.suspended) return { ok: false, error: `${cook.name} cannot take visits` };
-  const others = assignments.filter((o) => o.id !== a.id && LIVE.includes(o.status));
+  const others = assignments.filter((o) => o.id !== a.id);
   if (!cookFreeOn(cook, others, date, a.window)) {
     const why = reason?.trim() ?? "";
     if (why === "") return { ok: false, error: `${cook.name} is not free that day. Give a reason to continue` };

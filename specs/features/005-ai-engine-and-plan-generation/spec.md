@@ -24,6 +24,7 @@ nutrition from ingredients, regenerates on failure, and decides whether the plan
 - AC-AI-01 Given a household missing any required input (sex, age, height, weight, goal and pace, activity, meals wanted, diet, allergies declared (may be none), conditions declared (may be none), at least one cuisine), when a plan is requested, then no engine call is made and the result lists exactly the missing inputs.
 - AC-AI-02 Given optional inputs are absent, then the stated defaults are used: medium spice, low oil, no budget limit, gas stove and pressure cooker.
 - AC-AI-03 Given a household member other than the account holder is missing required details, then that member's meals are not planned and the result says who and what is missing; planned members are unaffected (FR-CUS-18).
+- AC-AI-30 A child under 2 is never planned automatically, whatever details are given: the result lists them as left out (`under2`), the Household screen says "Ask your dietitian", and the rest of the family is planned as usual. Weeks made before this rule keep the meals they have.
 
 ### Engine interface (FR-AI-10, NFR-04)
 - AC-AI-04 Every engine result is parsed by its schema; a result with an unknown field type, a missing field or a negative quantity is rejected and counts as a failed attempt.

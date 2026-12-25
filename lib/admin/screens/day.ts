@@ -1,9 +1,9 @@
 import { can } from "../../auth/permissions";
 import type { SessionUser } from "../../auth/types";
-import type { BoardVisit, VisitStatus } from "../board";
+import type { Board, BoardVisit, VisitStatus } from "../board";
 import { queue, type Complaint, type QueueRow } from "../complaints";
-import { isLiveOn } from "../overlap";
-import { MEAL_ORDER, VISIT_WINDOWS, type AdminData } from "./data";
+import { awaitingReply, bookingOn, isLiveOn } from "../overlap";
+import { heldForCheck, MEAL_ORDER, nothingPlanned, VISIT_WINDOWS, type AdminData } from "./data";
 
 /** The pages of parts A, B and C and the permission each needs (spec 017, AC-ADS-10). The database checks the same ones again. */
 const PAGES = [
@@ -36,7 +36,7 @@ export function todayVisits(data: AdminData, date: string): BoardVisit[] {
     // a home whose plan has not started, with nobody booked, is waiting for a cook rather than for a visit today
     const started = booked.length > 0 || home.startDate === null || home.startDate <= date;
     for (const meal of MEAL_ORDER) {
-      const a = booked.find((x) => x.meals.includes(meal));
+      const a = bookingOn(booked, home.id, meal, date);
       const log = data.logs.find((l) => l.householdId === home.id && l.date === date && l.meal === meal);
       if (!a && !log && !(started && home.meals.includes(meal))) continue;
       const override = a && data.overrides.find((o) => o.assignmentId === a.id && o.date === date)?.cookId;
@@ -47,6 +47,9 @@ export function todayVisits(data: AdminData, date: string): BoardVisit[] {
         cookId: log?.cookId ?? override ?? a?.cookId ?? null,
         start: a?.window.start ?? VISIT_WINDOWS[meal].start,
         logged: !!log,
+        ...(a && !log && awaitingReply(a) ? { awaitingReply: true } : {}),
+        ...(!log && nothingPlanned(data, home.id, meal, date) ? { notPlanned: true } : {}),
+        ...(!log && heldForCheck(data, home.id, meal, date) ? { held: true } : {}),
       });
     }
   }
@@ -58,9 +61,46 @@ const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.sl
 export function visitLabel(status: VisitStatus, start: string, nowMinutes: number): string {
   if (status === "logged") return "Logged";
   if (status === "no_show") return "No show";
+  if (status === "awaiting_reply") return "Waiting for reply";
+  if (status === "not_planned") return "Nothing planned";
+  if (status === "held") return "On hold for a safety check";
   if (status === "late") return `Late ${nowMinutes - minutes(start)} min`;
   return nowMinutes >= minutes(start) ? "Due now" : "Upcoming";
 }
+
+/** Today's visits and unanswered requests that need a person, for "Needs your attention". `home` names a home by its id. */
+export function visitNeeds(data: AdminData, board: Pick<Board, "visits">, today: string, home: (id: string) => string) {
+  const some = (ids: string[]) => {
+    const names = [...new Set(ids)].map(home);
+    return names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+  };
+  const of = (status: VisitStatus) => board.visits.filter((v) => v.status === status && v.cookId !== null);
+  const missed = of("no_show");
+  const late = of("late");
+  const asked = data.assignments.filter((a) => a.cookId !== null && awaitingReply(a) && (a.endDate === null || a.endDate >= today));
+  return [
+    { count: missed.length, title: "Visits missed today", sub: some(missed.map((v) => v.householdId)), href: "/admin/today", action: "See visits", urgent: true },
+    { count: late.length, title: "Visits running late", sub: some(late.map((v) => v.householdId)), href: "/admin/today", action: "See visits" },
+    // urgent once the booking has started, because nobody is coming until a cook accepts
+    { count: asked.length, title: "Cooks who have not replied", sub: some(asked.map((a) => a.householdId)), href: "/admin/assignments", action: "See requests", urgent: asked.some((a) => a.startDate <= today) },
+  ];
+}
+
+/** AC-ADM-39: homes whose family waits for a plan that no dish could fill. Oldest first; `code` is the home's short name. */
+export function noPlanNeed(homes: { householdId: string; code: string }[]) {
+  const names = homes.slice(0, 3).map((h) => `#${h.code}`).join(", ");
+  return {
+    count: homes.length,
+    title: "Homes with no safe plan",
+    sub: homes.length ? `${names}${homes.length > 3 ? ` and ${homes.length - 3} more` : ""}. The family is waiting for us` : "",
+    href: homes.length === 1 ? `/admin/customers/${homes[0].householdId}` : "/admin/customers",
+    action: homes.length === 1 ? "Open home" : "Open customers",
+    urgent: true,
+  };
+}
+
+/** What the safety log says was stopped. */
+export const blockedWhat = (rule: string, ingredient: string | null) => ingredient ?? (rule === "GENERATION_REJECTED" ? "No safe plan could be made" : "The plan");
 
 export function slaLabel(minutesLeft: number): string {
   const n = Math.abs(minutesLeft);

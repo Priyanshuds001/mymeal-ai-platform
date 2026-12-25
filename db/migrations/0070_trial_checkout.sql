@@ -31,3 +31,6 @@ select pg_temp.patch('mymeal.begin_checkout(uuid, text)', 'set status = ''cancel
 select pg_temp.patch('mymeal.meals_paid(uuid, date)', 'select not coalesce(', 'select mymeal.trial_set_aside(p_household, p_day) or not coalesce(');
 select pg_temp.patch('mymeal.require_service()', 'and not exists (', 'and not mymeal.trial_set_aside(new.household_id, mymeal.india_today())
      and not exists (');
+
+-- the Supabase CLI applies every migration in one session, where the next file creates this again
+drop function pg_temp.patch(regprocedure, text, text);

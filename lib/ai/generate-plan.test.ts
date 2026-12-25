@@ -71,6 +71,14 @@ describe("required inputs (AC-AI-01, 02, 03)", () => {
     expect(result.plan.skipped).toEqual([{ memberId: "rohan", name: "Rohan", missing: ["rohan.sex"] }]);
     expect(new Set(result.plan.meals.flatMap((m) => m.personIds))).toEqual(new Set(["asha"]));
   });
+
+  it("AC-AI-30 a baby gets no meals and does not stop the family's week", async () => {
+    const { result } = await run(household({ members: [member(), rohan({ ageYears: 1, goal: "maintain", unmappedAllergies: ["something typed"] })] }));
+    if (result.status !== "validated") throw new Error(result.status);
+    expect(result.plan.skipped).toEqual([{ memberId: "rohan", name: "Rohan", missing: ["rohan.under2"] }]);
+    expect(result.plan.meals).toHaveLength(28);
+    expect(new Set(result.plan.meals.flatMap((m) => m.personIds))).toEqual(new Set(["asha"]));
+  });
 });
 
 describe("a week of meals (AC-AI-09, 10, 14, 15)", () => {

@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { loadStep, runStep } from "@core/onboarding/step-flow";
-import { loadPerson, runPerson } from "@core/onboarding/person-flow";
+import { loadPerson, runFasting } from "@core/onboarding/person-flow";
 import type { Values } from "@core/onboarding/values";
 import { fastingSummary, nextFastDate, upcomingFastDates } from "@core/account/fasting";
 import { Calendar } from "../../calendar";
@@ -50,7 +50,7 @@ function lineFor(rules: { kind: string; weekday?: number; festival?: string; onD
 
 /**
  * The design's Fasting day board (FR-CUS-04): pick a person, turn fasting on, say when (every week or on festivals), which day and what they eat.
- * It reads and saves through the same steps as onboarding (step 2 for you, the person form for others), so the safety checks are the same.
+ * It reads and saves through the same steps as onboarding (step 2 for you, only the fasting days for others), so the safety checks are the same.
  */
 function Fasting() {
   const { who: startWith } = useLocalSearchParams<{ who?: string }>();
@@ -97,7 +97,7 @@ function Fasting() {
     setErrors({});
     try {
       const ctx = await onboardingFrom(supabase);
-      const r = current.holder ? await runStep(ctx, 2, values) : await runPerson(ctx, current.id, values);
+      const r = current.holder ? await runStep(ctx, 2, values) : await runFasting(ctx, current.id, values);
       if (r.ok) { setSaved(true); void recheckOnServer(); void reload(); } else setErrors(r.errors);
     } catch {
       setErrors({ form: "We could not save that. Nothing was changed. Please try again." });
