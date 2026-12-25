@@ -1,4 +1,4 @@
--- MYAI-021. A new ingredient in a recipe already planned holds those meals. Needs migrations 0001..0117. Rolls back: ends by raising PASSED.
+-- MYAI-021. A new ingredient in a recipe already planned holds those meals. Needs migrations 0001..0118. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

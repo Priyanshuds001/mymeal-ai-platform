@@ -1,7 +1,7 @@
 -- MYAI-005: a payment for an active plan already adds a period (record_payment_event), but begin_checkout refused every home with an
 -- active plan, so no renewal could ever be paid. From 3 days before the last paid day, or after a failed payment, it now returns the
--- same subscription. Another length chosen then applies from the new period. Nothing here ends old plans: expire_subscriptions still
--- needs a daily schedule, which is a deployment decision.
+-- same subscription. Another length chosen then applies from the new period. The daily job of 0106 ends the plans nobody
+-- renewed; this keeps its rule that trying again restarts the 24 hours.
 
 CREATE OR REPLACE FUNCTION mymeal.begin_checkout(p_household uuid, p_kind text)
  RETURNS TABLE(subscription_id uuid, amount_paise bigint)
@@ -26,7 +26,7 @@ begin
   select * into v_open from mymeal.subscriptions where household_id = p_household and status in ('pending_payment', 'active', 'paused') for update;
   if found then
     if v_open.status = 'pending_payment' then
-      update mymeal.subscriptions set plan_kind = p_kind, pending_amount_paise = v_price where id = v_open.id;   -- trying again, or another plan
+      update mymeal.subscriptions set plan_kind = p_kind, pending_amount_paise = v_price, checkout_opened_at = now() where id = v_open.id;   -- trying again, or another plan
       return query select v_open.id, v_price;
       return;
     elsif v_open.is_trial and v_open.status = 'active' then

@@ -81,6 +81,11 @@ describe("AC-SUB-08 creating the payment page", () => {
     expect(r).toEqual({ ok: true, url: "https://rzp.io/i/abc" });
     const body = JSON.parse(seen!.body);
     expect(body).toMatchObject({ amount: 150000, currency: "INR", reference_id: SUB, notes: { subscription_id: SUB }, accept_partial: false });
+    // the daily job may end an unpaid checkout after 24 hours, so the page must close before that
+    const hoursOpen = (body.expire_by - Date.now() / 1000) / 3600;
+    expect(Number.isInteger(body.expire_by)).toBe(true);
+    expect(hoursOpen).toBeGreaterThan(22.9);
+    expect(hoursOpen).toBeLessThan(23.1);
     expect(seen!.headers.Authorization).toBe(`Basic ${Buffer.from("rzp_test_x:sek").toString("base64")}`);
   });
   it("says payments are not set up when the keys are missing, without calling the gateway", async () => {

@@ -7,7 +7,7 @@ export type SubStatus = "pending_payment" | "active" | "paused" | "cancelled" | 
 const MOVES: Record<SubStatus, readonly SubStatus[]> = {
   pending_payment: ["active", "expired", "cancelled"],
   active: ["paused", "cancelled", "expired"],
-  paused: ["active", "cancelled"],
+  paused: ["active", "cancelled", "expired"], // expired: a trial that ends while paused
   cancelled: [],
   expired: [],
 };
@@ -52,7 +52,7 @@ export const pendingExpired = (createdAt: string, now: Date): boolean => now.get
 export const graceDaysLeft = (failedOnIso: string, todayIso: string, graceDays: number = DEFAULT_GRACE_DAYS): number =>
   graceDays - daysBetween(failedOnIso, todayIso);
 
-/** A paid plan can be renewed from this many days before its last paid day (`begin_checkout`, migration 0109). */
+/** A paid plan can be renewed from this many days before its last paid day (`begin_checkout`, migration 0110). */
 export const RENEW_DAYS = 3;
 export const canRenew = (s: { status: SubStatus; isTrial: boolean; periodEndsOn: string | null; graceUntil: string | null }, todayIso: string): boolean =>
   s.status === "active" && !s.isTrial && (!!s.graceUntil || (!!s.periodEndsOn && daysBetween(todayIso, s.periodEndsOn) <= RENEW_DAYS));
@@ -64,4 +64,10 @@ export function statusLabel(status: SubStatus, trialEndsIso: string | null, toda
   if (status === "cancelled") return "Cancelled";
   if (status === "expired") return "Expired";
   return "Waiting for payment";
+}
+
+/** The words before the last paid day (AC-SUB-14). A plan that is over never promises another payment. */
+export function periodEndWords(status: SubStatus): string {
+  if (status === "expired") return "paid until";
+  return status === "cancelled" ? "service until" : "next payment";
 }

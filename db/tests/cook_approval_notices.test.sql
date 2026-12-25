@@ -1,4 +1,4 @@
--- MYAI-029 and 030. An approved cook is told, and a home hears once who is coming. Needs migrations 0001..0118. Rolls back: ends by raising PASSED.
+-- MYAI-029 and 030. An approved cook is told, and a home hears once who is coming. Needs migrations 0001..0119. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

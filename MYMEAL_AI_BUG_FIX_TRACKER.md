@@ -4,27 +4,27 @@ One issue was handled at a time: failing test, smallest fix, targeted test, then
 
 | ID | Severity | Issue | Status | What changed | Files | Proof |
 |---|---|---|---|---|---|---|
-| MYAI-001 | P1 | A dish the cook types is never checked for allergies | Fixed | The server and the phone both check typed dishes; a dish that could not be checked and names a risk is blocked | 0106, lib/cook/dish-check.ts, dish-words.ts, dish-service.ts, log.ts, cook log screens | Unit and SQL tests + browser retest signed in and signed out |
-| MYAI-002 | P1 | A cook rejected after approval keeps seeing homes and addresses | Fixed | Every cook function now needs an approved cook | 0107 | cook_not_approved_access + browser retest: rejected cook gets Not allowed on 3 screens |
+| MYAI-001 | P1 | A dish the cook types is never checked for allergies | Fixed | The server and the phone both check typed dishes; a dish that could not be checked and names a risk is blocked | 0107, lib/cook/dish-check.ts, dish-words.ts, dish-service.ts, log.ts, cook log screens | Unit and SQL tests + browser retest signed in and signed out |
+| MYAI-002 | P1 | A cook rejected after approval keeps seeing homes and addresses | Fixed | Every cook function now needs an approved cook | 0108 | cook_not_approved_access + browser retest: rejected cook gets Not allowed on 3 screens |
 | MYAI-003 | P1 | AI dish text can name prawns or crab in a fish dish | Fixed | Shellfish words in dish text are checked against the ingredients | lib/ai/model/grounding.ts | Unit test. The live AI model was not available |
-| MYAI-004 | P1 | A small change in a started medical week stops all of that home's cooking | Fixed | Once a medical week has started, the customer can no longer change it, so it is not sent back to review and cooking continues | 0108 | started_medical_week: SQL test, failed before and passes after |
-| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed in part | An active plan can be renewed. Running expire_subscriptions daily still needs a schedule on the live database | 0109, lib/billing/lifecycle.ts, subscription.tsx | renewal_and_pause; the Renew button shows. Payment itself stops at "Payments are not set up yet" |
-| MYAI-006 | P2 | Pause credit is wrong around the 6 pm cut-off | Fixed | Credit counts from the first stopped day to the first cooked day | 0110 | renewal_and_pause: SQL test, failed before and passes after; pause and resume clicked in the browser |
-| MYAI-007 | P2 | A suspended cook keeps cover days, so those meals have no cook | Fixed | Suspending a cook frees their cover days | 0111 | cook_stops_cover_days: SQL test, failed before and passes after |
-| MYAI-008 | P2 | Turning a cook off does not flag or tell their homes | Fixed | Turning a cook off flags the homes and tells them | 0111 | cook_stops_cover_days + browser retest |
-| MYAI-009 | P2 | An allergy saved straight to the table does not hold confirmed meals | Fixed | Direct writes of an allergy or diet hold the week too | 0112 | allergy_direct_write_holds: SQL test, failed before and passes after |
-| MYAI-010 | P2 | Stopping an assignment that has not started fails | Fixed | A future assignment can be stopped | 0113 | stop_future_assignment: SQL test, failed before and passes after |
+| MYAI-004 | P1 | A small change in a started medical week stops all of that home's cooking | Fixed | Once a medical week has started, the customer can no longer change it, so it is not sent back to review and cooking continues | 0109 | started_medical_week: SQL test, failed before and passes after |
+| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed | An active plan can be renewed. Old plans are ended by the daily job added separately in 0106 | 0110, lib/billing/lifecycle.ts, subscription.tsx | renewal_and_pause; the Renew button shows. Payment itself stops at "Payments are not set up yet" |
+| MYAI-006 | P2 | Pause credit is wrong around the 6 pm cut-off | Fixed | Credit counts from the first stopped day to the first cooked day | 0111 | renewal_and_pause: SQL test, failed before and passes after; pause and resume clicked in the browser |
+| MYAI-007 | P2 | A suspended cook keeps cover days, so those meals have no cook | Fixed | Suspending a cook frees their cover days | 0112 | cook_stops_cover_days: SQL test, failed before and passes after |
+| MYAI-008 | P2 | Turning a cook off does not flag or tell their homes | Fixed | Turning a cook off flags the homes and tells them | 0112 | cook_stops_cover_days + browser retest |
+| MYAI-009 | P2 | An allergy saved straight to the table does not hold confirmed meals | Fixed | Direct writes of an allergy or diet hold the week too | 0113 | allergy_direct_write_holds: SQL test, failed before and passes after |
+| MYAI-010 | P2 | Stopping an assignment that has not started fails | Fixed | A future assignment can be stopped | 0114 | stop_future_assignment: SQL test, failed before and passes after |
 | MYAI-011 | P2 | A quality reviewer can write a dietitian decision directly | Open | Owner decision: who besides a dietitian may review |  |  |
-| MYAI-012 | P2 | A pause made by staff gives no credit and the customer can undo it | Fixed in part | A staff pause now gives credit. Whether a customer may undo it is an owner decision | 0114 | staff_pause_credit: SQL test, failed before and passes after |
-| MYAI-013 | P2 | Removing the only person eating a meal leaves the meal to be cooked | Fixed | A meal with nobody left to eat it is skipped and the cook is told | 0115 | meal_with_nobody: SQL test, failed before and passes after |
-| MYAI-014 | P2 | Two overlapping weeks can both be confirmed | Fixed | Two confirmed dishes for the same meal and day are refused | 0116, lib/plan-review | overlapping_weeks and unit test |
-| MYAI-015 | P2 | Two sign-ups at once create two homes | Fixed | The second sign-up now waits for the first and reuses its home | 0117 | Two real connections at once: both succeed, 1 home |
-| MYAI-016 | P2 | Common Hindi allergy words are not understood, and the customer is told the wrong thing | Fixed | Common Hindi words understood; an unknown word gives a clear waiting message and a notice when staff have matched it | 0119, 0120, lib/onboarding, lib/plan-review | typed_allergy_words and unit tests + browser retest of the whole path |
+| MYAI-012 | P2 | A pause made by staff gives no credit and the customer can undo it | Fixed in part | A staff pause now gives credit. Whether a customer may undo it is an owner decision | 0115 | staff_pause_credit: SQL test, failed before and passes after |
+| MYAI-013 | P2 | Removing the only person eating a meal leaves the meal to be cooked | Fixed | A meal with nobody left to eat it is skipped and the cook is told | 0116 | meal_with_nobody: SQL test, failed before and passes after |
+| MYAI-014 | P2 | Two overlapping weeks can both be confirmed | Fixed | Two confirmed dishes for the same meal and day are refused | 0117, lib/plan-review | overlapping_weeks and unit test |
+| MYAI-015 | P2 | Two sign-ups at once create two homes | Fixed | The second sign-up now waits for the first and reuses its home | 0118 | Two real connections at once: both succeed, 1 home |
+| MYAI-016 | P2 | Common Hindi allergy words are not understood, and the customer is told the wrong thing | Fixed | Common Hindi words understood; an unknown word gives a clear waiting message and a notice when staff have matched it | 0120, 0121, lib/onboarding, lib/plan-review | typed_allergy_words and unit tests + browser retest of the whole path |
 | MYAI-017 | P2 | After a cook's session ends, saved work never uploads and the reason is wrong | Fixed | The app renews the sign-in once, then says plainly that it ended | apps/cook cook-data.ts, outbox.ts | Browser retest |
-| MYAI-018 | P2 | Nobody can see that cooking has started | Fixed | "Being cooked" shows in Customer and Admin | 0121, lib/admin, index.tsx, today.tsx | day_shows_cooking_and_address, unit test + browser retest |
-| MYAI-019 | P2 | A cook can be assigned to a home with no address | Fixed | The assign page warns when a home has no address | 0121, assign-screen.tsx | day_shows_cooking_and_address + browser retest |
+| MYAI-018 | P2 | Nobody can see that cooking has started | Fixed | "Being cooked" shows in Customer and Admin | 0122, lib/admin, index.tsx, today.tsx | day_shows_cooking_and_address, unit test + browser retest |
+| MYAI-019 | P2 | A cook can be assigned to a home with no address | Fixed | The assign page warns when a home has no address | 0122, assign-screen.tsx | day_shows_cooking_and_address + browser retest |
 | MYAI-020 | P2 | Operations staff can change verification flags directly in the table | Open | Owner decision: closing direct table writes may break staff routines not seen here |  |  |
-| MYAI-021 | P2 | Ingredient changes to a recipe already in use are not rechecked | Fixed | Confirmed meals are held for a recheck when their recipe changes | 0118 | recipe_change_holds: SQL test, failed before and passes after |
+| MYAI-021 | P2 | Ingredient changes to a recipe already in use are not rechecked | Fixed | Confirmed meals are held for a recheck when their recipe changes | 0119 | recipe_change_holds: SQL test, failed before and passes after |
 | MYAI-022 | P2 | The standard planner ignores disliked foods | Fixed | The planner avoids disliked foods when another safe dish exists | lib/ai/rule-based/engine.ts, lib/onboarding | Unit test + browser retest |
 | MYAI-023 | P2 | Admin pages scroll sideways on a phone | Fixed | On a phone the menu sits above the page and wide tables scroll inside themselves. The first fix was not enough; the final sweep showed it | components/admin/admin.css | Sweep: 22 pages too wide before, 0 of 25 after |
 | MYAI-024 | P2 | Screen readers cannot tell which option is chosen (phone apps: proven in the browser build only) | Fixed | Chosen state added to options, progress bars named, weak colours darkened | About 32 screen and theme files | axe (WCAG A and AA): 0 faults on 73 screens. Not tried on real phones |
@@ -32,14 +32,14 @@ One issue was handled at a time: failing test, smallest fix, targeted test, then
 | MYAI-026 | P2 | High-severity advisories in the phone apps' dependencies | Open | No compatible update exists; the project code does not use the affected SvgCss part |  | npm audit |
 | MYAI-027 | P2 | There is no screen to create a dietitian account | Open | New feature: needs a design and owner decision |  |  |
 | MYAI-028 | P2 | Ingredient nutrition and medical limits are marked as sample data | Open | A dietitian must supply and sign off real values. Do not sell medical plans before that |  |  |
-| MYAI-029 | P3 | An approved cook is not told | Fixed | The cook gets a notice | 0120 | cook_approval_notices |
-| MYAI-030 | P3 | Three identical "will be cooking for you" messages | Fixed | One message per cook and home | 0120 | cook_approval_notices + browser retest: exactly 1 |
+| MYAI-029 | P3 | An approved cook is not told | Fixed | The cook gets a notice | 0121 | cook_approval_notices |
+| MYAI-030 | P3 | Three identical "will be cooking for you" messages | Fixed | One message per cook and home | 0121 | cook_approval_notices + browser retest: exactly 1 |
 | MYAI-031 | P3 | Kitchen list shows raw values twice | Fixed | Kitchen items show once, in plain words | lib/onboarding/from-rows.ts | Unit test |
 | MYAI-032 | P3 | Rejected cook's timeline says documents wait for the application | Fixed | The timeline shows the real state | lib/cook/application.ts | Unit test |
 | MYAI-033 | P3 | A missing profile photo causes a failed request on every visit | Fixed | The app looks for the photo first | apps/customer avatar.tsx | Sweep: no failed requests |
 | MYAI-034 | P3 | The approve page says a cook can be assigned before their account is made | Fixed | The text now says to create the account first | verification-screen.tsx | Browser retest |
 | MYAI-035 | P3 | The customer sees the planned dish, not what was cooked | Open | Product decision: whether and how to show a changed dish |  |  |
-| MYAI-036 | P2 | Rice marked as finished is never saved | Fixed | Everyday names match: Rice, Curd, Atta | 0122 | stock_by_kitchen_name: SQL test, failed before and passes after. The screen was not clicked again after the fix |
+| MYAI-036 | P2 | Rice marked as finished is never saved | Fixed | Everyday names match: Rice, Curd, Atta | 0123 | stock_by_kitchen_name: SQL test, failed before and passes after. The screen was not clicked again after the fix |
 | MYAI-037 | P2 | A meal left without a cook from tomorrow is hidden until the day comes | Fixed | Open meals that begin later are listed and can be assigned | lib/admin/screens/views.ts, assign page.tsx, assignments-screen.tsx | Unit test + browser retest |
 | MYAI-038 | P3 | Overview can say "3 of 1 approved" cooks on shift | Open | Display only; found at the very end |  |  |
 
@@ -138,23 +138,23 @@ On branch `audit/full-system-e2e`.
 - new: `MYMEAL_AI_BUG_FIX_TRACKER.md`
 - new: `MYMEAL_AI_COMPREHENSIVE_AUDIT_REPORT.md`
 - new: `MYMEAL_AI_REAL_WORLD_E2E_TEST_REPORT.md`
-- new: `db/migrations/0106_unsafe_dish_for_nobody.sql`
-- new: `db/migrations/0107_unapproved_cook_loses_access.sql`
-- new: `db/migrations/0108_started_medical_week.sql`
-- new: `db/migrations/0109_renew_a_paid_plan.sql`
-- new: `db/migrations/0110_pause_credit_counts_missed_days.sql`
-- new: `db/migrations/0111_cook_stops_cover_days.sql`
-- new: `db/migrations/0112_direct_allergy_write_holds.sql`
-- new: `db/migrations/0113_stop_future_assignment.sql`
-- new: `db/migrations/0114_staff_pause_credit.sql`
-- new: `db/migrations/0115_meal_with_nobody.sql`
-- new: `db/migrations/0116_no_overlapping_weeks.sql`
-- new: `db/migrations/0117_one_home_per_customer.sql`
-- new: `db/migrations/0118_recipe_change_holds.sql`
-- new: `db/migrations/0119_typed_allergy_words.sql`
-- new: `db/migrations/0120_cook_notices.sql`
-- new: `db/migrations/0121_day_shows_cooking_and_address.sql`
-- new: `db/migrations/0122_stock_by_kitchen_name.sql`
+- new: `db/migrations/0107_unsafe_dish_for_nobody.sql`
+- new: `db/migrations/0108_unapproved_cook_loses_access.sql`
+- new: `db/migrations/0109_started_medical_week.sql`
+- new: `db/migrations/0110_renew_a_paid_plan.sql`
+- new: `db/migrations/0111_pause_credit_counts_missed_days.sql`
+- new: `db/migrations/0112_cook_stops_cover_days.sql`
+- new: `db/migrations/0113_direct_allergy_write_holds.sql`
+- new: `db/migrations/0114_stop_future_assignment.sql`
+- new: `db/migrations/0115_staff_pause_credit.sql`
+- new: `db/migrations/0116_meal_with_nobody.sql`
+- new: `db/migrations/0117_no_overlapping_weeks.sql`
+- new: `db/migrations/0118_one_home_per_customer.sql`
+- new: `db/migrations/0119_recipe_change_holds.sql`
+- new: `db/migrations/0120_typed_allergy_words.sql`
+- new: `db/migrations/0121_cook_notices.sql`
+- new: `db/migrations/0122_day_shows_cooking_and_address.sql`
+- new: `db/migrations/0123_stock_by_kitchen_name.sql`
 - new: `db/tests/allergy_direct_write_holds.test.sql`
 - new: `db/tests/cook_approval_notices.test.sql`
 - new: `db/tests/cook_not_approved_access.test.sql`

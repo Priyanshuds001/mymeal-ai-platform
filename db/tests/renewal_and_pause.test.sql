@@ -1,4 +1,4 @@
--- MYAI-005 and 006. A paid plan can be renewed when it is about to end, and a pause credits only the days it stopped. Needs migrations 0001..0110. Rolls back: ends by raising PASSED.
+-- MYAI-005 and 006. A paid plan can be renewed when it is about to end, and a pause credits only the days it stopped. Needs migrations 0001..0111. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

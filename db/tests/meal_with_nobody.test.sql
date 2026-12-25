@@ -1,4 +1,4 @@
--- MYAI-013. A meal nobody is left to eat is not cooked. Needs migrations 0001..0115. Rolls back: ends by raising PASSED.
+-- MYAI-013. A meal nobody is left to eat is not cooked. Needs migrations 0001..0116. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

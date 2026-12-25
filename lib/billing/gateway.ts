@@ -76,6 +76,9 @@ export type CreateLinkResult = { ok: true; url: string } | { ok: false; reason: 
 
 export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 
+/** The page closes before the daily job may end its checkout, 24 hours after it was opened (0106): a closed checkout must never take money. */
+const LINK_HOURS = 23;
+
 /**
  * A hosted payment page for one subscription (AC-SUB-08). `amountPaise` comes from the database, never from the phone. The subscription id
  * rides in the gateway's notes so the signed webhook can say which subscription was paid. The customer pays on the gateway's page.
@@ -95,6 +98,7 @@ export async function createPaymentLink(
         amount: input.amountPaise,
         currency: "INR",
         accept_partial: false,
+        expire_by: Math.floor(Date.now() / 1000) + LINK_HOURS * 3600, // seconds, as the gateway expects
         reference_id: input.subscriptionId,
         description: input.description,
         ...(input.callbackUrl ? { callback_url: input.callbackUrl, callback_method: "get" } : {}),

@@ -1,4 +1,4 @@
--- MYAI-036. A jar marked by its everyday name is saved. Needs migrations 0001..0122. Rolls back: ends by raising PASSED.
+-- MYAI-036. A jar marked by its everyday name is saved. Needs migrations 0001..0123. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

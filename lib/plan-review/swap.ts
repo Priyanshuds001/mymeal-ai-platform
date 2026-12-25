@@ -55,7 +55,7 @@ function whyWaiting(plan: ReviewPlan, now: Date, hasConsent: (personId: string) 
 
 type Gate = { ok: true; meal: PlanMeal } | { ok: false; error: SwapError };
 
-/** Nothing sets a plan to in_progress, so a confirmed week counts as started from its first day, as in the database (0108). */
+/** Nothing sets a plan to in_progress, so a confirmed week counts as started from its first day, as in the database (0109). */
 export const medicalWeekStarted = (plan: ReviewPlan, now: Date) =>
   !!plan.medicalFlag && (plan.status === "in_progress" || plan.status === "completed" || (plan.status === "confirmed" && plan.startDate <= indiaToday(now)));
 

@@ -85,12 +85,13 @@ export function Screen({ title, subtitle, kicker, back, progress, header, right,
   );
 }
 
-/** The design's buttons are pills 52 high: dark (#0E1020) for the main action, white with a grey outline for the others. */
-export function Button({ label, onPress, disabled, secondary }: { label: string; onPress: () => void; disabled?: boolean; secondary?: boolean }) {
+/** The design's buttons are pills 52 high: dark (#0E1020) for the main action, white with a grey outline for the others. `onDark` is the
+ * lime one, for a dark card where the dark button cannot be seen. */
+export function Button({ label, onPress, disabled, secondary, onDark }: { label: string; onPress: () => void; disabled?: boolean; secondary?: boolean; onDark?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={[ui.button, secondary && { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }, disabled && { opacity: 0.45 }]}>
-      <Text style={[ui.buttonText, secondary && { color: colors.text }]}>{label}</Text>
+      style={[ui.button, secondary && { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }, onDark && { backgroundColor: colors.lime }, disabled && { opacity: 0.45 }]}>
+      <Text style={[ui.buttonText, secondary && { color: colors.text }, onDark && { color: colors.ink }]}>{label}</Text>
     </Pressable>
   );
 }

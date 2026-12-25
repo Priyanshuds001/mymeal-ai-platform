@@ -1,4 +1,4 @@
--- MYAI-014. Two confirmed weeks never share a day. Needs migrations 0001..0116. Rolls back: ends by raising PASSED.
+-- MYAI-014. Two confirmed weeks never share a day. Needs migrations 0001..0117. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

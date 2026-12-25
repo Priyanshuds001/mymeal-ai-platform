@@ -1,4 +1,4 @@
--- MYAI-012. A pause made by staff is credited like the customer's own. Needs migrations 0001..0114. Rolls back: ends by raising PASSED.
+-- MYAI-012. A pause made by staff is credited like the customer's own. Needs migrations 0001..0115. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

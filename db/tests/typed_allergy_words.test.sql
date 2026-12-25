@@ -1,4 +1,4 @@
--- MYAI-016. Hindi food words are read like the English ones, and the home hears when a typed allergy has been matched. Needs migrations 0001..0119. Rolls back: ends by raising PASSED.
+-- MYAI-016. Hindi food words are read like the English ones, and the home hears when a typed allergy has been matched. Needs migrations 0001..0120. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

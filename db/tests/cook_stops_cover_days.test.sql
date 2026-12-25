@@ -1,4 +1,4 @@
--- MYAI-007 and 008. A cook who is suspended or turned off gives back cover days, and their homes are told. Needs migrations 0001..0111. Rolls back: ends by raising PASSED.
+-- MYAI-007 and 008. A cook who is suspended or turned off gives back cover days, and their homes are told. Needs migrations 0001..0112. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

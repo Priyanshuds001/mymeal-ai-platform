@@ -1,4 +1,4 @@
--- MYAI-009. A new allergy or a stricter diet holds the running week whoever writes it. Needs migrations 0001..0112. Rolls back: ends by raising PASSED.
+-- MYAI-009. A new allergy or a stricter diet holds the running week whoever writes it. Needs migrations 0001..0113. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

@@ -6,7 +6,7 @@
 
 - The three apps start, connect to one database and complete the main journey: sign up, plan, approve a cook, assign, cook, serve, confirm eaten, rate.
 - Access control is strong: all 34 attempts to reach other people's data or raise a role were refused.
-- Findings confirmed by running or reading the code: 0 P0, 5 P1, 25 P2, 8 P3. Still open: 1 P1, 7 P2, 2 P3.
+- Findings confirmed by running or reading the code: 0 P0, 5 P1, 25 P2, 8 P3. Still open: 0 P1, 7 P2, 2 P3.
 - End-to-end cases in the first run: 31 pass, 4 partial, 5 fail, 3 blocked, 1 not tested.
 - Production readiness: **Not ready for a public launch.** The core journey is ready with conditions; see section 16 and section 22.
 
@@ -69,7 +69,7 @@ Weak points: some rules exist twice (allergy words in TypeScript and SQL), and s
 | ID | Severity | Finding | Status |
 |---|---|---|---|
 | MYAI-004 | P1 | A small change in a started medical week stops all of that home's cooking | Fixed |
-| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed in part |
+| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed |
 | MYAI-006 | P2 | Pause credit is wrong around the 6 pm cut-off | Fixed |
 | MYAI-012 | P2 | A pause made by staff gives no credit and the customer can undo it | Fixed in part |
 | MYAI-014 | P2 | Two overlapping weeks can both be confirmed | Fixed |
@@ -106,7 +106,7 @@ Migrations 0001 to 0105 apply cleanly to Postgres 16 and 17; all 67 database tes
 | MYAI-001 | P1 | A dish the cook types is never checked for allergies | Fixed |
 | MYAI-002 | P1 | A cook rejected after approval keeps seeing homes and addresses | Fixed |
 | MYAI-004 | P1 | A small change in a started medical week stops all of that home's cooking | Fixed |
-| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed in part |
+| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed |
 | MYAI-006 | P2 | Pause credit is wrong around the 6 pm cut-off | Fixed |
 | MYAI-007 | P2 | A suspended cook keeps cover days, so those meals have no cook | Fixed |
 | MYAI-008 | P2 | Turning a cook off does not flag or tell their homes | Fixed |
@@ -194,7 +194,7 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 | Core journey | Ready with conditions | Proven in browsers on a local stack. Try it on real phones and a staging copy first |
 | Allergy safety | Ready with conditions | Known gaps closed and retested. Ingredient data is still marked as sample |
 | Access control | Ready with conditions | Probes refused. MYAI-011 and 020 need a decision |
-| Payments | Not ready | Never run against a payment provider; no daily job ends old plans |
+| Payments | Not ready | Never run against a payment provider; the daily job that ends old plans (0106) has not run on a live database |
 | Medical plans | Not ready | MYAI-027 and 028 |
 | Accessibility | Ready with conditions | No automatic faults in the browser build; no screen reader or phone was used |
 | Performance at scale | Unable to determine | Only small local measurements |
@@ -205,7 +205,7 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 |---|---|---|---|
 | MYAI-002 | P1 | A cook rejected after approval keeps seeing homes and addresses | Fixed |
 | MYAI-004 | P1 | A small change in a started medical week stops all of that home's cooking | Fixed |
-| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed in part |
+| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed |
 | MYAI-007 | P2 | A suspended cook keeps cover days, so those meals have no cook | Fixed |
 | MYAI-008 | P2 | Turning a cook off does not flag or tell their homes | Fixed |
 | MYAI-012 | P2 | A pause made by staff gives no credit and the customer can undo it | Fixed in part |
@@ -221,7 +221,7 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 |---|---|---|---|
 | MYAI-002 | P1 | A cook rejected after approval keeps seeing homes and addresses | Fixed |
 | MYAI-003 | P1 | AI dish text can name prawns or crab in a fish dish | Fixed |
-| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed in part |
+| MYAI-005 | P1 | A paid plan cannot be renewed, and nothing ends old plans | Fixed |
 | MYAI-006 | P2 | Pause credit is wrong around the 6 pm cut-off | Fixed |
 | MYAI-009 | P2 | An allergy saved straight to the table does not hold confirmed meals | Fixed |
 | MYAI-010 | P2 | Stopping an assignment that has not started fails | Fixed |
@@ -304,7 +304,7 @@ MYAI-025 covers CI. Deployment, production logs, alerts, backups and rollback co
 - **Recommended:** Let begin_checkout return the same subscription for renewal once it is about to end. The schedule needs an owner decision.
 - **Tests:** SQL test
 - **Source:** Critic, ECC database review
-- **Status:** Fixed in part. An active plan can be renewed. Running expire_subscriptions daily still needs a schedule on the live database
+- **Status:** Fixed. An active plan can be renewed. Old plans are ended by the daily job added separately in 0106
 
 ### MYAI-006 (P2) Pause credit is wrong around the 6 pm cut-off
 
@@ -763,7 +763,7 @@ These come from reading code only. They are leads, not proven defects. "Ref" is 
 1. P1 in order: 001, 002, 003, 004, 005.
 2. P2 with a clear safe fix.
 3. P3 wording and display.
-4. Owner decisions: 005 (schedule), 011, 012 (may a customer undo it), 020, 027, 028, 035.
+4. Owner decisions: 011, 012 (may a customer undo it), 020, 027, 028, 035.
 
 ## 22. State after the fixes
 
@@ -791,7 +791,7 @@ Speed was not measured again after the fixes; section 13 shows the first run.
 
 ### Before a release
 
-1. Apply migrations 0106 to 0122 to a staging database first. 0117 stops new double homes but does not merge any that already exist.
+1. Apply migrations 0107 to 0123 to a staging database first. 0118 stops new double homes but does not merge any that already exist.
 2. Renumber the two local-only migrations 0096 and 0097 in the main folder.
 3. Settle the owner decisions in section 21.
 4. Test payments, SMS and phone builds.

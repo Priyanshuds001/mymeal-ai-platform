@@ -1,4 +1,4 @@
--- MYAI-018 and 019. Staff see that cooking has begun, and that a home has no address. Needs migrations 0001..0121. Rolls back: ends by raising PASSED.
+-- MYAI-018 and 019. Staff see that cooking has begun, and that a home has no address. Needs migrations 0001..0122. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;

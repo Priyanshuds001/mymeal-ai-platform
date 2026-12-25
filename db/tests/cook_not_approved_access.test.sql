@@ -1,4 +1,4 @@
--- MYAI-002. A cook who is no longer approved loses every home at once. Needs migrations 0001..0107. Rolls back: ends by raising PASSED.
+-- MYAI-002. A cook who is no longer approved loses every home at once. Needs migrations 0001..0108. Rolls back: ends by raising PASSED.
 DO $t$
 DECLARE
   n int := 0; t text; d date := mymeal.india_today(); a uuid; s uuid;
