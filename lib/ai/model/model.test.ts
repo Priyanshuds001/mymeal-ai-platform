@@ -101,6 +101,11 @@ describe("what the model may return", () => {
     expect(mentionsUnlisted("Roast the peanuts", lines("peanut"), db)).toBeNull();
   });
 
+  it("MYAI-003 a fish dish may not name shellfish: they are different allergies", () => {
+    const fish = [{ ingredientId: "fish_rohu", grams: 100 }];
+    expect(mentionsUnlisted("Fish curry", fish, db)).toBeNull();
+    for (const word of ["prawns", "shrimp", "crab", "jhinga"]) expect(mentionsUnlisted(`Fish curry with ${word}`, fish, db), word).not.toBeNull();
+  });
   it("drops a dish for a person who is not in the request", async () => {
     const { engine } = setup(async () => reply([dish({ personIds: ["person 7"] })]));
     expect(out(await engine.generatePlan(request())).meals).toEqual([]);

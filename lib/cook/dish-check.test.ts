@@ -51,3 +51,31 @@ describe("AC-CKR-11 up to three suggestions", () => {
     expect(suggestDishes("breakfast", [], { turn: 0 })).toEqual([]);
   });
 });
+
+describe("AC-COOK-28 a typed dish is still checked by its name", () => {
+  const of = (name: string, over: Partial<Eater>) => checkDish(name, [eater(over)])?.[0] ?? null;
+  it("refuses a food word the person is allergic to, in English or Hindi", () => {
+    expect(of("Peanut chikki", { allergies: ["peanut"] })).toEqual({ profileId: "p1", ok: false, reason: "contains peanut, which Asha avoids" });
+    for (const [dish, allergen] of [["Kaju katli", "tree_nut"], ["Prawns masala", "shellfish"], ["Kheer", "milk"], ["Shrikhand", "milk"], ["Paneer bhurji", "milk"], ["Garlic naan", "gluten"], ["Rohu curry", "fish"], ["Cheese omelette", "egg"]])
+      expect(of(dish, { allergies: [allergen] })?.ok, dish).toBe(false);
+  });
+  it("refuses food outside the person's diet", () => {
+    expect(of("Chicken biryani", { diet: "vegetarian" })?.reason).toBe("does not fit Asha's vegetarian food");
+    expect(of("Egg curry special", { diet: "vegetarian" })?.ok).toBe(false);
+    expect(of("Egg curry special", { diet: "eggetarian" })).toBeNull();
+    expect(of("Paneer bhurji", { diet: "vegan" })?.ok).toBe(false);
+    expect(of("Aloo sabzi", { diet: "jain" })?.ok).toBe(false);
+  });
+  it("cannot clear a typed dish for an allergy it does not know", () => {
+    expect(of("Aunty's special", { unmappedAllergies: ["drumstick"] })?.reason).toBe("cannot be checked for Asha's allergy");
+  });
+  it("is not fooled by plant milks, nut butters and millet rotis", () => {
+    expect(of("Coconut milk curry", { allergies: ["milk"] })).toBeNull();
+    expect(of("Jowar roti", { allergies: ["gluten"] })).toBeNull();
+    expect(of("Peanut butter toast", { allergies: ["milk"] })).toBeNull();
+    expect(of("Peanut butter toast", { allergies: ["peanut"] })?.ok).toBe(false);
+  });
+  it("refuses only the person concerned and clears nobody", () => {
+    expect(checkDish("Peanut chikki", [eater({ allergies: ["peanut"] }), eater({ id: "p2", name: "Rohan" })])?.map((r) => r.ok)).toEqual([false, null]);
+  });
+});

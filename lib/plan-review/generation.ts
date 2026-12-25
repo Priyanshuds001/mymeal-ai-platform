@@ -8,6 +8,8 @@ import { firstStart, MAX_DAYS_AHEAD, slotsOpen } from "./start-date";
 import type { DbErrorCode } from "./db-errors";
 import { toSavePayload } from "./to-payload";
 
+export const ALLERGY_WAITING_MESSAGE = "Our team needs to check an allergy you typed before we can plan safe meals. We will let you know, and then you can make your plan.";
+
 /** One row of `mymeal.validation_log` (migration 0001). Written by the server only; staff read it (AI monitoring). */
 export interface LogRow {
   rule_id: string;
@@ -158,7 +160,9 @@ export function createPlanGeneration(deps: GenerationDeps) {
             detail: { householdId: i.householdId, reason: i.reason, failures: i.failures },
           }));
           await deps.writeLog(rows.length ? rows : [{ rule_id: "GENERATION_REJECTED", plan_id: null, ingredient: null, outcome: "escalated", detail: { householdId } }]);
-          return { status: "rejected", message: CUSTOMER_MESSAGE };
+          // MYAI-016: nothing is being prepared while a typed allergy waits for a person to read it
+          const waiting = draft.members.some((m) => (m.unmappedAllergies ?? []).length > 0);
+          return { status: "rejected", message: waiting ? ALLERGY_WAITING_MESSAGE : CUSTOMER_MESSAGE };
         }
 
         const meals = result.plan.meals.filter((m) => slotsOpen(mealDate(startDate, m.day), [m.slot], at).length > 0);

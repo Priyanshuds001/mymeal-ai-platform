@@ -8,6 +8,7 @@ import type { MealSlot } from "../ai/types";
 import { sampleIngredients } from "../domain/sample-ingredients";
 import { validateMeal } from "../domain/safety";
 import type { Diet, FastingType, Person } from "../domain/types";
+import { dietWordIn, namesAllergen } from "./dish-words";
 
 /** `needsReview`: something the rules cannot clear (a child, a medical condition, pregnancy, breastfeeding, consent withdrawn). */
 export type Eater = { id: string; name: string; diet: Diet | null; allergies: string[]; unmappedAllergies: string[]; fastingToday?: FastingType; needsReview?: boolean };
@@ -29,12 +30,25 @@ function reasonFor(name: string, dish: (typeof DISHES)[number], e: Eater) {
   return null;
 }
 
+/** A typed dish has no ingredient list, so only its words can be judged (AC-COOK-28). It can be refused, never cleared. */
+function typedReason(dish: string, e: Eater) {
+  const has = e.allergies.find((a) => namesAllergen(dish, a));
+  if (has) return `contains ${spoken(has)}, which ${e.name} avoids`;
+  if (e.unmappedAllergies.length) return `cannot be checked for ${e.name}'s allergy`;
+  if (e.diet && dietWordIn(dish, e.diet)) return `does not fit ${e.name}'s ${e.diet.replace("_", "-")} food`;
+  return null;
+}
+
 const unclear = (e: Eater) => !e.diet || !!e.needsReview;
 
-/** null: not a library dish, so it stays "not checked". A result with `ok: null` could not be cleared either way. */
-export function checkDish(name: string, eaters: Eater[]): DishResult[] | null {
+/** null: a typed dish with nothing against it, so it stays "not checked". A result with `ok: null` could not be cleared either way. */
+export function checkDish(name: string, eaters: Eater[], planned = false): DishResult[] | null {
   const dish = find(name);
-  if (!dish) return null;
+  if (!dish && planned) return null;
+  if (!dish) {
+    const typed = eaters.map((e) => ({ profileId: e.id, reason: typedReason(name, e) }));
+    return typed.some((r) => r.reason) ? typed.map((r) => ({ ...r, ok: r.reason ? false : null })) : null;
+  }
   // one answer for the whole home: clearing everyone but one person would tell the cook who has a health reason (AC-SF2-05)
   const anyUnclear = eaters.some(unclear);
   return eaters.map((e) => {

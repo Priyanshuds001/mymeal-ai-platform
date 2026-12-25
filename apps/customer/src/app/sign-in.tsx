@@ -86,7 +86,7 @@ export default function SignIn() {
           <Text style={{ fontSize: 12, color: colors.muted }}>{wait ?? (asked ? "" : "We text you a 6-digit code")}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={asked ? "Resend code" : "Send code"} accessibilityState={{ disabled: busy || left > 0 }} disabled={busy || left > 0} hitSlop={8}
             onPress={() => void send()} style={{ minHeight: 44, justifyContent: "center" }}>
-            <Text style={{ fontSize: 13, fontWeight: "800", color: left > 0 ? "#9399AE" : colors.limeDark }}>{asked ? "Resend code" : "Send code"}</Text>
+            <Text style={{ fontSize: 13, fontWeight: "800", color: left > 0 ? "#686D84" : colors.limeDark }}>{asked ? "Resend code" : "Send code"}</Text>
           </Pressable>
         </View>
 

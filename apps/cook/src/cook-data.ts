@@ -54,9 +54,10 @@ export type Home = { id: string; code: string; area: string | null };
 export type Report = { no: number; topic: string; detail: string; area: string | null; closed: boolean };
 export type Notice = { id: string; message: string; created_at: string; read_at: string | null };
 
-/** `refused` means the database said no, so trying again cannot help. `offline` means the server was not reached; `savedAt` marks a saved copy. */
-export type Done<T = unknown> = { ok: true; data: T; savedAt?: string } | { ok: false; message: string; refused?: boolean; offline?: boolean };
+/** `refused` means the database said no, so trying again cannot help. `signIn` means the session has ended: only signing in again helps. `offline` means the server was not reached; `savedAt` marks a saved copy. */
+export type Done<T = unknown> = { ok: true; data: T; savedAt?: string } | { ok: false; message: string; refused?: boolean; offline?: boolean; signIn?: boolean };
 
+const SIGN_IN = "Your sign-in has ended. Log out and sign in again.";
 const FAILED = "That did not work. Check your connection and try again.";
 
 /** The database's own refusals are written for the person to read; anything else is not shown. */
@@ -91,8 +92,14 @@ export async function askDishes(body: { mealId: string; turn?: number; check?: s
   const base = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
   if (!base || (!__DEV__ && !base.startsWith("https://"))) return { ok: false, message: FAILED };
   try {
-    const token = (await supabase.auth.getSession()).data.session?.access_token;
-    const res = await fetch(`${base}/api/cook/dishes`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token ?? ""}` }, body: JSON.stringify(body) });
+    const send = (token = "") => fetch(`${base}/api/cook/dishes`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+    let res = await send((await supabase.auth.getSession()).data.session?.access_token);
+    if (res.status === 401) {
+      // MYAI-017: the server ended this session (for example when the account was set up); try once with a new one
+      const { data } = await supabase.auth.refreshSession();
+      if (data.session) res = await send(data.session.access_token);
+      if (res.status === 401) return { ok: false, signIn: true, message: SIGN_IN };
+    }
     const reply = (await res.json()) as DishAnswer & { status?: string };
     if (reply.status === "ok") return { ok: true, data: reply };
     return { ok: false, refused: res.status === 403, message: FAILED };

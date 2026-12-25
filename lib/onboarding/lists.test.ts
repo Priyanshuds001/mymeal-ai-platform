@@ -12,6 +12,7 @@ describe("allergies (AC-ONB-12, 13)", () => {
     for (const [typed, tag] of cases) expect(classifyAllergy(typed)).toEqual({ typed: false, allergen: tag });
   });
   it("keeps an unknown allergy as typed text for an admin to map", () => {
+    for (const [typed, tag] of [["kaju", "tree_nut"], ["Badam", "tree_nut"], ["moongphali", "peanut"], ["Jhinga", "shellfish"], ["paneer", "milk"]]) expect(classifyAllergy(typed), typed).toEqual({ typed: false, allergen: tag });
     expect(classifyAllergy("kiwi")).toEqual({ typed: true, text: "kiwi" });
   });
   it("returns null for blank input", () => {

@@ -31,6 +31,7 @@ const WORDS: Record<string, string> = {
   too_long: "A pause can last at most 30 days.",
   overlaps: "This overlaps a pause you already have.",
   no_such_pause: "We could not find that pause.",
+  weeks_overlap: "You already confirmed a plan for some of these days, so this one cannot be confirmed as well.",
   cannot_confirm: "This plan cannot be confirmed yet.",
 };
 

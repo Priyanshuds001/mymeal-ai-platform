@@ -29,7 +29,7 @@ function Tick({ on }: { on: boolean }) {
 /** A choice with a hint, drawn as the design's option card: lime tint and border when picked. */
 function OptionCard({ label, hint, on, role, onPress }: { label: string; hint?: string; on: boolean; role: "radio" | "checkbox"; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole={role} accessibilityState={{ checked: on }} accessibilityLabel={hint ? `${label}. ${hint}` : label} onPress={onPress}
+    <Pressable accessibilityRole={role} aria-checked={on} accessibilityState={{ checked: on }} accessibilityLabel={hint ? `${label}. ${hint}` : label} onPress={onPress}
       style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 20, paddingVertical: 9, paddingHorizontal: 14, marginTop: 8, borderWidth: 1.5, borderColor: on ? colors.lime : colors.border, backgroundColor: on ? colors.limeTint : colors.card }}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{label}</Text>

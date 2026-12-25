@@ -80,7 +80,7 @@ export default function Finish() {
           <Round icon="plan" label="Add a photo" onPress={() => void addPhoto()} />
         </View>
       </Card>
-      <TextInput accessibilityLabel="Note for the customer, optional" value={text} onChangeText={setText} multiline maxLength={300} placeholder="Note for the customer (optional)" placeholderTextColor="#9399AE"
+      <TextInput accessibilityLabel="Note for the customer, optional" value={text} onChangeText={setText} multiline maxLength={300} placeholder="Note for the customer (optional)" placeholderTextColor="#686D84"
         style={{ minHeight: 90, marginTop: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 14, fontSize: 13, color: colors.text, backgroundColor: colors.card, textAlignVertical: "top" }} />
       <Pressable accessibilityRole="button" onPress={() => router.push("/help")} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 }}>
         <Text style={{ fontSize: 13, fontWeight: "800", color: "#C4281F" }}>Report a problem</Text>

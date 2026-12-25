@@ -33,6 +33,8 @@ export interface AdminHome {
   code: string;
   name: string;
   area?: string;
+  /** Whether an address is saved, never the address itself. Absent when it was not read. */
+  hasAddress?: boolean;
   people: number;
   meals: MealSlot[];
   diets: string[];
@@ -74,6 +76,8 @@ export interface PlannedMeal {
   dish: string;
   /** On hold for a safety check when the cook was due, so the cook's app did not show it. */
   held?: boolean;
+  /** The cook has started. */
+  cooking?: boolean;
 }
 
 /** The day was read and no confirmed week has a dish for this meal, so the cook had nothing to come for. */
@@ -83,6 +87,9 @@ export const nothingPlanned = (data: AdminData, householdId: string, meal: MealS
 /** The meal was planned but on hold when the cook was due, so nobody was told to come. */
 export const heldForCheck = (data: AdminData, householdId: string, meal: MealSlot, date: string): boolean =>
   !!data.planned?.meals.some((p) => p.householdId === householdId && p.meal === meal && p.date === date && p.held);
+
+export const beingCooked = (data: AdminData, householdId: string, meal: MealSlot, date: string): boolean =>
+  !!data.planned?.meals.some((p) => p.householdId === householdId && p.meal === meal && p.date === date && p.cooking);
 
 export const MEAL_ORDER: MealSlot[] = ["breakfast", "lunch", "snack", "dinner"];
 

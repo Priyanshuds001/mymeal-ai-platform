@@ -41,7 +41,13 @@ describe("fromRows (AC-ONB-35)", () => {
     const h = fromRows(rows());
     expect(h.id).toBe("h1");
     expect(h.version).toBe(3);
-    expect(h).toMatchObject({ mealsWanted: ["breakfast", "dinner"], visitWindows: ["morning"], cuisines: ["North Indian"], dislikes: ["bitter gourd"], spice: "mild", oil: "low", weeklyBudgetInr: 3000, equipment: ["gas_stove"] });
+    expect(h).toMatchObject({ mealsWanted: ["breakfast", "dinner"], visitWindows: ["morning"], cuisines: ["North Indian"], dislikes: ["bitter gourd"], spice: "mild", oil: "low", weeklyBudgetInr: 3000, equipment: ["Gas stove"] });
+  });
+
+  it("MYAI-031 reads the old stored kitchen words as the choices on the form, once each", () => {
+    const base = rows();
+    expect(fromRows({ ...base, preferences: { ...base.preferences!, equipment: ["gas_stove", "pressure_cooker", "Gas stove", "Pressure cooker", "Mixer"] } }).equipment).toEqual(["Gas stove", "Pressure cooker", "Mixer"]);
+    const h = fromRows(rows());
     expect(h.members.map((m) => m.id)).toEqual([ASHA, KABIR]);
   });
 

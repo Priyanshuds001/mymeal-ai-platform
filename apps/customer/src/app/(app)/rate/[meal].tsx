@@ -29,7 +29,7 @@ function Stars({ label, value, onPick }: { label: string; value: number; onPick:
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={`${label}, 1 to 5 stars`} style={{ flexDirection: "row", gap: 6 }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${label}: ${n} ${n === 1 ? "star" : "stars"}`} accessibilityState={{ checked: value === n }} hitSlop={4} onPress={() => onPick(n)}
+        <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${label}: ${n} ${n === 1 ? "star" : "stars"}`} aria-checked={value === n} accessibilityState={{ checked: value === n }} hitSlop={4} onPress={() => onPick(n)}
           style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
           <Icon name="star" size={30} color={n <= value ? "#F5A623" : "#B9BDD1"} fill={n <= value ? "#F5A623" : "none"} />
         </Pressable>

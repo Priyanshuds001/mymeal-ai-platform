@@ -21,7 +21,7 @@ export function AssignPage({ view, homes, filters, replace, emptyMeals, assign }
     for (const key of ["area", "skill", "free", "fewest"] as const) if (next[key]) q.set(key, "1");
     return `/admin/assign?${q}`;
   };
-  const filter = (key: keyof AssignFilters, label: string) => <Link key={key} href={href({ [key]: !filters[key] })} style={chip(!!filters[key])} aria-pressed={!!filters[key]}>{label}</Link>;
+  const filter = (key: keyof AssignFilters, label: string) => <Link key={key} href={href({ [key]: !filters[key] })} style={chip(!!filters[key])} aria-current={filters[key] ? "true" : undefined}>{label}</Link>;
   const meals = emptyMeals.length ? emptyMeals : home.mealList;
   const nothingToAssign = !replace && emptyMeals.length === 0;
   const row = (label: string, value: string | number) => <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span style={{ color: C.onDark }}>{label}</span><b style={{ textAlign: "right" }}>{value}</b></div>;
@@ -46,6 +46,7 @@ export function AssignPage({ view, homes, filters, replace, emptyMeals, assign }
             {row("Starts", home.starts)}
             {row("Visits", home.visits)}
           </div>
+          {home.noAddress ? <div role="status" style={{ fontSize: 13, fontWeight: 700, color: "#FFD27A" }}>This home has not saved an address. A cook cannot find it until the family adds one in Settings.</div> : null}
           <div>
             <div style={{ fontSize: 12, color: C.onDark, marginBottom: 8 }}>The cook must be able to handle</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

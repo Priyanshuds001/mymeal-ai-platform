@@ -21,6 +21,27 @@ function week(eaters: Person[], extra: Partial<SlotRequest> = {}): PlanRequest {
 const allows = (lines: { ingredientId: string }[], over: Partial<Person>) =>
   validateMeal({ lines: lines.map((l) => ({ ...l, grams: 1 })), eaters: [{ ...asha(), ...over }], ingredients: db }).ok;
 
+describe("MYAI-022 disliked foods", () => {
+  const plan = async (dislikes: string[]) => {
+    const out = parsePlanOutput(await new RuleBasedEngine().generatePlan(week([asha()], { dislikes })));
+    if (!out.ok) throw new Error("bad plan");
+    return out.plan.meals;
+  };
+  const has = (m: { lines: { ingredientId: string }[] }, id: string) => m.lines.some((l) => l.ingredientId === id);
+
+  it("chooses other dishes, by ingredient, by its Hindi name and by the dish's own name", async () => {
+    const normal = await plan([]);
+    expect(normal.some((m) => has(m, "paneer"))).toBe(true);
+    const without = await plan(["Paneer", "Curd / dahi", "besan"]);
+    expect(without.filter((m) => has(m, "paneer"))).toEqual([]);
+    expect(without).toHaveLength(28);
+  });
+
+  it("a dislike never leaves a meal without a dish", async () => {
+    expect(await plan(["dal", "rice", "wheat", "milk", "onion", "poha", "oats", "potato", "tomato"])).toHaveLength(28);
+  });
+});
+
 describe("dish library (AC-AI-25)", () => {
   it("has at least 9 dishes for every slot, built only from known ingredients", () => {
     for (const slot of SLOTS) expect(DISHES.filter((d) => d.slot === slot).length).toBeGreaterThanOrEqual(9);

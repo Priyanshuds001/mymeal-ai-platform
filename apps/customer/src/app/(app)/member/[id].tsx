@@ -30,7 +30,7 @@ async function remove(memberId: string) {
   return { ok: r.ok && saved.ok };
 }
 
-const TINTS = [{ bg: "#DDEBC9", fg: "#4C8A0E" }, { bg: "#DCE9F9", fg: "#2F6DB5" }, { bg: "#F7E3C7", fg: "#A35E00" }, { bg: "#F4D9E3", fg: "#A3365F" }];
+const TINTS = [{ bg: "#DDEBC9", fg: "#437B0C" }, { bg: "#DCE9F9", fg: "#2F6DB5" }, { bg: "#F7E3C7", fg: "#A35E00" }, { bg: "#F4D9E3", fg: "#A3365F" }];
 
 function Section({ title, onEdit, editLabel, children }: { title: string; onEdit?: () => void; editLabel?: string; children: React.ReactNode }) {
   return (

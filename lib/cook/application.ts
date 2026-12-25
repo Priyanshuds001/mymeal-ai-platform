@@ -53,6 +53,8 @@ export function statusSteps(status: CookStatus): { title: string; note: string; 
     { title: "Approved", done: "You can receive job requests", now: "Our team is making the decision", waiting: "You can then receive job requests" },
   ];
   return all.map((s, i) => {
+    // MYAI-032: nothing more happens to a refused application, so no step says it is still to come
+    if (status === "rejected" && i >= reached) return { title: s.title, note: i === reached ? "Your application was not approved" : "", state: "waiting" as const };
     const state: StepState = i < reached ? "done" : i === reached && status !== "rejected" ? "now" : "waiting";
     return { title: s.title, note: s[state], state };
   });

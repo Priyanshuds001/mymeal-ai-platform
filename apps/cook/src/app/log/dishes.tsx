@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { amount } from "@core/cook/visit";
-import { applyChecks, dishProblems, toggleFor, type DishCheck, type Made } from "@core/cook/log";
+import { applyChecks, dishProblems, toggleFor, uncheckedProblems, type DishCheck, type Made } from "@core/cook/log";
 import type { Idea } from "@core/cook/dish-service";
 import { askDishes } from "../../cook-data";
 import { Button, Chip, Chips, Message, Page } from "../../components";
@@ -48,7 +48,7 @@ export default function Dishes() {
     let live = true;
     void askDishes({ mealId, turn }).then((r) => {
       if (!live) return;
-      if (!r.ok) return setIdeasNote("Ideas could not be loaded. Check your connection.");
+      if (!r.ok) return setIdeasNote(r.signIn ? r.message : "Ideas could not be loaded. Check your connection.");
       setIdeas(r.data.suggestions ?? []);
       setIdeasNote(r.data.suggestions?.length ? "" : "No other safe ideas for this meal. Cook the planned dish.");
     });
@@ -75,7 +75,8 @@ export default function Dishes() {
   const names = log.made.map((m) => m.name);
   const leftover = Object.keys(log.leftovers);
   const add = (dish: string) => set((l) => ({ ...l, made: l.made.some((m) => m.name === dish) ? l.made.filter((m) => m.name !== dish) : [...l.made, { name: dish, amount: 1, for: [], typed: dish !== planned }] }));
-  const problems = dishProblems(log.made, results);
+  const problemsOf = (made: Made[]) => [...dishProblems(made, results), ...uncheckedProblems(made, planned, results, visit.avoid)];
+  const problems = problemsOf(log.made);
   const next = () => (!log.made.length ? setNote("Add at least one dish that was made.") : problems.length ? setNote(problems.join(" ")) : router.push("/log/stock"));
   const chooseIdea = (dish: string) => {
     set((l) => ({ ...l, made: [...l.made.filter((m) => m.name !== dish), { name: dish, amount: 1, for: eaters }] }));
@@ -96,7 +97,7 @@ export default function Dishes() {
       </View>
       <Text style={{ fontSize: 12, color: colors.muted, marginVertical: 6 }}>For:</Text>
       <Chips items={members} chosen={m.for.map(nameOf)} onPress={(who) => set((l) => ({ ...l, made: toggleFor(l.made, m.name, idOf(who)) }))} />
-      {dishProblems([m], results).map((why) => <Text key={why} accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "800", color: "#C62828", marginTop: 6 }}>{why}</Text>)}
+      {problemsOf([m]).map((why) => <Text key={why} accessibilityRole="alert" style={{ fontSize: 12, fontWeight: "800", color: "#C62828", marginTop: 6 }}>{why}</Text>)}
       {m.name === planned && visit.ingredients.length ? <Text style={{ fontSize: 11, color: colors.muted, marginTop: 6 }}>Uses: {visit.ingredients.map((x) => `${x.name} ${amount(x.grams)}`).join(" · ")}</Text> : null}
     </Box>
   );
@@ -111,7 +112,7 @@ export default function Dishes() {
   return (
     <Page footer={<><Message text={note} /><Button label="Next: Stock check →" onPress={next} /></>}>
       <LogHeader step={2} />
-      {visit.avoid.length ? <Warning tone="red" bold={`Allergy: ${visit.avoid.join(", ")}.`} text="Listed dishes are checked for each person. A typed dish is saved as not checked." /> : null}
+      {visit.avoid.length ? <Warning tone="red" bold={`Allergy: ${visit.avoid.join(", ")}.`} text="Listed dishes are checked for each person. A typed dish is only checked by its name." /> : null}
       <Heading small="2. New dishes" title="What to make today?" />
       {section("ai", "AI suggestions", picked ? "The planned meal is selected" : "Meal ideas made for this home")}
       {open === "ai" ? (
@@ -193,7 +194,7 @@ export default function Dishes() {
           </View>
           {typing ? (
             <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-              <TextInput accessibilityLabel="Dish name" value={name} onChangeText={setName} maxLength={60} placeholder="Type a name" placeholderTextColor="#9399AE"
+              <TextInput accessibilityLabel="Dish name" value={name} onChangeText={setName} maxLength={60} placeholder="Type a name" placeholderTextColor="#686D84"
                 style={{ flex: 1, height: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: 12, fontSize: 14, color: colors.text }} />
               <Button tone="green" label="Add" onPress={() => { if (name.trim() && !names.includes(name.trim())) add(name.trim()); setName(""); setTyping(false); }} />
             </View>

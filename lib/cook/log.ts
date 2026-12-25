@@ -1,3 +1,7 @@
+import { says } from "../ai/model/grounding";
+import { classifyAllergy } from "../onboarding/allergens";
+import { namesAllergen } from "./dish-words";
+
 /** The four-step meal log (spec 008 C). Pure rules, no I/O. */
 export interface Leftover { halves: number; by: string[] }
 export interface Made { name: string; amount: number; for: string[]; /** Typed by the cook, so not in the dish library (AC-COOK-28). */ typed?: boolean }
@@ -47,9 +51,22 @@ export const applyChecks = (made: Made[], planned: string, plannedFor: string[],
       : m.name !== planned,
   }));
 
-/** Why the log would be refused: an unsafe dish for someone it is said to be made for. */
+/** Why the log would be refused: an unsafe dish for someone it is made for. Naming nobody means it is for everyone, as in the database. */
 export const dishProblems = (made: Made[], results: DishCheck[]) =>
-  results.filter((r) => r.ok === false && made.some((m) => m.name === r.dish && m.for.includes(r.profileId))).map((r) => `${r.dish} ${r.reason}.`);
+  results.filter((r) => r.ok === false && made.some((m) => m.name === r.dish && (!m.for.length || m.for.includes(r.profileId)))).map((r) => `${r.dish} ${r.reason}.`);
+
+/**
+ * MYAI-001: without a connection, or after the sign-in has ended, the server gives no answer for a dish. Its name is then compared with what
+ * the home must avoid, which the phone already shows. The phone does not know whose allergy it is, so the dish waits for the server.
+ */
+export const uncheckedProblems = (made: Made[], planned: string, results: DishCheck[], avoid: string[]) =>
+  made.filter((m) => m.name !== planned && !results.some((r) => r.dish === m.name)).flatMap((m) => {
+    const found = avoid.find((a) => {
+      const known = classifyAllergy(a.replaceAll("_", " "));
+      return known && (known.typed ? says(m.name, known.text.replace(/[^\p{L}\p{N} ]/gu, "")) : namesAllergen(m.name, known.allergen));
+    });
+    return found ? [`${m.name} may contain ${found.replaceAll("_", " ")}, which someone here must avoid, and it could not be checked. Remove it, or try again when you are connected and signed in.`] : [];
+  });
 
 export const nextLevel = (level: Level | undefined): Level => LEVELS[level ? (LEVELS.indexOf(level) + 1) % LEVELS.length : 0];
 

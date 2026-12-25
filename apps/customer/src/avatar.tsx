@@ -25,6 +25,9 @@ async function myPath() {
 async function refresh() {
   const path = await myPath();
   if (!path) return publish(null);
+  // MYAI-033: asking for a link to a photo that is not there is an error, so look first
+  const there = await supabase.storage.from(BUCKET).list(path.split("/")[0], { limit: 1, search: "avatar" });
+  if (!there.data?.length) return publish(null);
   const link = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
   publish(link.error ? null : link.data.signedUrl);
 }

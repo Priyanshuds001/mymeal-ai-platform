@@ -18,9 +18,10 @@ import { Bell } from "../../bell";
 
 const AMBER = "#F5A623";
 const RED = "#E0382F";
-const SOFT = "#9399AE";
+const SOFT = "#686D84";
 const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+const COOKING = ["preparing", "prepared"];
 const EATEN = ["served", "confirmed_eaten", "partially_eaten", "unconfirmed"];
 
 /** The big open ring: 270 degrees, from the bottom left round to the bottom right, filled as far as `fraction`. */
@@ -154,7 +155,7 @@ function Home() {
           </View>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignSelf: "stretch", paddingHorizontal: 24, marginTop: -8 }}>
             <Macro label="Carbs" grams={person.intake.carbsG} goal={person.goals.carbsG} color={colors.lime} text={colors.limeDark} />
-            <Macro label="Fat" grams={person.intake.fatG} goal={person.goals.fatG} color={AMBER} text="#B7791F" />
+            <Macro label="Fat" grams={person.intake.fatG} goal={person.goals.fatG} color={AMBER} text="#8A5A00" />
             <Macro label="Protein" grams={person.intake.proteinG} goal={person.goals.proteinG} color={RED} text="#B4231B" />
           </View>
         </View>
@@ -213,10 +214,10 @@ function Home() {
           <Text accessibilityRole="header" style={{ fontSize: 11, fontWeight: "800", color: colors.muted, letterSpacing: 0.4 }}>TODAY'S MEAL TIMES</Text>
           {Object.entries(SLOT).map(([slot, label]) => {
             const meal = day.meals.find((m) => m.card.slot === slot);
-            const state = !meal ? "" : meal.card.skipped ? "Skipped" : EATEN.includes(meal.status) ? "Done" : meal.card.held ? "On hold" : meal === next ? "Next" : mealTimeOver(slot, now) ? "Time over" : "Later";
+            const state = !meal ? "" : meal.card.skipped ? "Skipped" : EATEN.includes(meal.status) ? "Done" : COOKING.includes(meal.status) ? "Being cooked" : meal.card.held ? "On hold" : meal === next ? "Next" : mealTimeOver(slot, now) ? "Time over" : "Later";
             return (
               <View key={slot} accessible accessibilityLabel={`${label}, ${slotTime(slot)}, ${meal ? `${meal.card.name}, ${state}` : "not planned today"}`}
-                style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, opacity: !meal || state === "Skipped" || state === "Time over" ? 0.5 : 1 }}>
+                style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 }}>
                 <Text style={{ width: 62, fontSize: 12, fontWeight: "800", color: colors.text }}>{slotTime(slot)}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{label}</Text>

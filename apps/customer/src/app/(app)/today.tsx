@@ -19,6 +19,7 @@ import { fresh } from "../../fresh";
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 const AMBER = "#F5A623";
+const COOKING = ["preparing", "prepared"];
 const SERVED = ["served", "confirmed_eaten", "partially_eaten", "skipped", "unconfirmed"];
 
 function Cell({ value, label, color }: { value: string; label: string; color?: string }) {
@@ -55,7 +56,7 @@ function Strip({ goal, eaten, nothing }: { goal: number; eaten: number; nothing:
 /** The round pill that answers one meal. The chosen answer is green; with no answer yet, "Ate it" leads, as in the design. */
 function Pill({ label, a11y, on, selected, disabled, onPress }: { label: string; a11y: string; on: boolean; selected?: boolean; disabled: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ selected: selected ?? on, disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={(selected ?? on) ? `${a11y}, chosen` : a11y} accessibilityState={{ selected: selected ?? on, disabled }} disabled={disabled} onPress={onPress}
       style={{ flex: 1, minHeight: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.limeDark : colors.card, borderWidth: 1.5, borderColor: on ? colors.limeDark : colors.borderStrong, opacity: disabled && !selected ? 0.45 : 1 }}>
       <Text style={{ fontSize: 15, fontWeight: "800", color: on ? "#fff" : colors.text }}>{label}</Text>
     </Pressable>
@@ -176,10 +177,10 @@ function Today() {
           const expanded = open === m.card.key;
           return (
             <View key={m.card.key} style={{ backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, marginTop: 10, paddingHorizontal: 16, paddingVertical: 12 }}>
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${slot}${m.card.skipped ? ", " + (m.card.skippedBecause === "paused" ? "paused" : "skipped") : ", " + slotTime(m.card.slot)}, ${m.card.name}, ${KCAL.format(kcal)} kcal`} onPress={() => setOpen(expanded ? null : m.card.key)}
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${slot}${m.card.skipped ? ", " + (m.card.skippedBecause === "paused" ? "paused" : "skipped") : ", " + (COOKING.includes(m.status) ? "being cooked now" : slotTime(m.card.slot))}, ${m.card.name}, ${KCAL.format(kcal)} kcal`} onPress={() => setOpen(expanded ? null : m.card.key)}
                 style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{slot}</Text>
-                <Text style={{ flex: 1, fontSize: 12, color: colors.muted }}>{m.card.skipped ? (m.card.skippedBecause === "paused" ? "Paused" : "Skipped") : slotTime(m.card.slot)}</Text>
+                <Text style={{ flex: 1, fontSize: 12, color: colors.muted }}>{m.card.skipped ? (m.card.skippedBecause === "paused" ? "Paused" : "Skipped") : COOKING.includes(m.status) ? "Being cooked now" : slotTime(m.card.slot)}</Text>
                 <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{kcal ? KCAL.format(kcal) : ""}</Text>
                 <RatePill on={false} rated={false} label={slot} onPress={() => undefined} />
               </Pressable>

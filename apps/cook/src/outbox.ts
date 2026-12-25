@@ -56,7 +56,7 @@ export const sendWaiting = () =>
  * Does it now, or keeps it to send later. Anything already waiting for the same meal goes first, so a log never
  * reaches the server ahead of its "Start" (spec 024 AC-OFF-04).
  */
-export async function sendOrKeep<T>(item: Omit<Pending, "cookId">, send: () => Promise<Done<T>>): Promise<Done<T> | { ok: true; kept: true }> {
+export async function sendOrKeep<T>(item: Omit<Pending, "cookId">, send: () => Promise<Done<T>>): Promise<Done<T> | { ok: true; kept: true; signIn?: boolean }> {
   await sendWaiting().catch(() => {});
   const id = await cookId();
   const behind = (await store.read()).some((p) => p.cookId === id && p.mealId === item.mealId && !p.failed);
@@ -65,7 +65,7 @@ export async function sendOrKeep<T>(item: Omit<Pending, "cookId">, send: () => P
     result = await send();
     if (result.ok || result.refused) return result;
   }
-  if (await keepLog(item).catch(() => false)) return { ok: true, kept: true };
+  if (await keepLog(item).catch(() => false)) return { ok: true, kept: true, signIn: !!result && !result.ok && result.signIn };
   return result && !result.ok ? result : { ok: false, message: "That did not work. Check your connection and try again." };
 }
 

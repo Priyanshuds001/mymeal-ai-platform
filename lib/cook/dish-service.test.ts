@@ -38,4 +38,14 @@ describe("AC-CKR-11 the dishes route", () => {
     expect(r).toEqual({ status: "ok", results: [{ dish: "Poha with peanuts", profileId: "p1", ok: false, reason: "contains peanut, which Asha avoids" }] });
     expect(saved[0]).toEqual({ dishes: ["poha with peanuts", "aunty special"], rows: [{ dish: "poha with peanuts", profileId: "p1", ok: false, reason: "contains peanut, which Asha avoids" }] });
   });
+  it("records a typed dish that names a food someone avoids, so the database refuses it", async () => {
+    const { p, saved } = port();
+    await cookDishes(p, { mealId: MEAL, check: ["Peanut chikki"] });
+    expect(saved[0].rows).toEqual([{ dish: "peanut chikki", profileId: "p1", ok: false, reason: "contains peanut, which Asha avoids" }]);
+  });
+  it("does not judge today's planned dish by its name: the plan was checked by its ingredients", async () => {
+    const { p, saved } = port({ visit: async () => ({ householdId: "h", day: "2026-12-22", slot: "breakfast", planned: "Bhel without peanuts" }) });
+    await cookDishes(p, { mealId: MEAL, check: ["Bhel without peanuts"] });
+    expect(saved[0].rows).toEqual([]);
+  });
 });

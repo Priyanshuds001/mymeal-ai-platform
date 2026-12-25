@@ -3,6 +3,7 @@ import { validateMeal } from "../../domain/safety";
 import type { Ingredient } from "../../domain/types";
 import type { AiEngine, RecipeRequest, SubstitutionRequest } from "../engine";
 import type { PlanRequest } from "../types";
+import { namesOf, says } from "../model/grounding";
 import { DISHES, type Dish } from "./dishes";
 
 /** Ingredients that can stand in for another, nearest first. The first one that is safe for everyone is offered. */
@@ -62,6 +63,13 @@ export class RuleBasedEngine implements AiEngine {
     return kcal > 0 ? protein / kcal : 0;
   }
 
+  /** Whether the dish or something in it is one of the disliked foods. "Curd / dahi" counts under either name. */
+  private disliked(d: Dish, dislikes: string[]): boolean {
+    const words = dislikes.flatMap((x) => x.toLowerCase().split(/[^\p{L} ]+/u)).map((x) => x.trim().replace(/(?<=\w{3})s$/, "")).filter((x) => x.length > 2);
+    const text = [d.name, ...d.lines.flatMap((l) => namesOf(this.db[l.ingredientId]))].join(" | ");
+    return words.some((w) => says(text, w));
+  }
+
   private kcal(d: Dish): number {
     return d.lines.reduce((sum, l) => sum + (this.db[l.ingredientId].kcalPer100g * l.grams) / 100, 0);
   }
@@ -93,8 +101,11 @@ export class RuleBasedEngine implements AiEngine {
       );
       const unused = pool.filter((d) => s.eaters.every((e) => !usedBy.get(e.id)?.has(d.name)));
       // A fasting day has few allowed dishes, so a repeat is allowed there once the unused ones run out.
-      const candidates = unused.length > 0 ? unused : anyFasting ? pool : [];
-      if (candidates.length === 0) continue;
+      const possible = unused.length > 0 ? unused : anyFasting ? pool : [];
+      if (possible.length === 0) continue;
+      // a dish nobody dislikes when there is one; otherwise the meal is still planned
+      const liked = possible.filter((d) => !this.disliked(d, s.dislikes ?? []));
+      const candidates = liked.length > 0 ? liked : possible;
 
       const pick = s.preferHighProtein
         ? [...candidates].sort((a, b) => this.proteinDensity(b) - this.proteinDensity(a))[0]
