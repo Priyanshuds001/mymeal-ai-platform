@@ -48,3 +48,5 @@ export interface Household {
 
 /** Assignments that take up a cook's and a home's time. */
 export const LIVE: readonly AssignmentStatus[] = ["requested", "accepted", "active"];
+/** Assignments that keep the cook's hour. A paused home has no visits, but keeps its cook for when it resumes (AC-ADM-14). */
+export const BOOKED: readonly AssignmentStatus[] = [...LIVE, "paused"];

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/admin/action-form";
 import { planAssignment } from "@/lib/admin/screens/plan-assign";
-import { addCookAccount, loadAdminData, plainError, type AccountPort } from "@/lib/admin/screens/port";
+import { addCookAccount, loadAdminData, clashReason, plainError, refusal, warnedAbout, type AccountPort } from "@/lib/admin/screens/port";
 import type { MealSlot } from "@/lib/admin/types";
 import { validatePin } from "@/lib/auth/pin";
 import { adminClient } from "@/lib/supabase/admin";
@@ -26,7 +26,7 @@ async function call(fn: string, args: Record<string, unknown>, done?: string): P
   const s = await signedIn();
   if (!s.allowed) return DENIED;
   const { error } = await s.db.rpc(fn, args);
-  if (error) return { error: plainError(error) };
+  if (error) return refusal(error);
   stale();
   return done ? { done } : {};
 }
@@ -39,10 +39,10 @@ export async function review(_: ActionState, form: FormData): Promise<ActionStat
   return call("review_cook", { p_cook: text(form, "cookId"), p_to: text(form, "to"), p_reason: text(form, "reason") || null });
 }
 
-export async function assign(_: ActionState, form: FormData): Promise<ActionState> {
-  const reason = text(form, "reason") || null;
+export async function assign(prev: ActionState, form: FormData): Promise<ActionState> {
+  const reason = clashReason(prev, form);
   const replace = text(form, "replace");
-  if (replace) return call("replace_cook", { p_assignment: replace, p_cook: text(form, "cookId"), p_from: text(form, "from") || null, p_reason: reason }, "Saved. The new cook has been asked.");
+  if (replace) return warnedAbout(await call("replace_cook", { p_assignment: replace, p_cook: text(form, "cookId"), p_from: text(form, "from") || null, p_reason: reason }, "Saved. The new cook has been asked."), form);
 
   const s = await signedIn();
   if (!s.allowed) return DENIED;
@@ -55,12 +55,12 @@ export async function assign(_: ActionState, form: FormData): Promise<ActionStat
     reason: reason ?? "",
   };
   const plan = planAssignment(await loadAdminData(s.read, s.today, s.today), input, s.today);
-  if (!plan.ok) return { error: plan.error, warnings: plan.warnings };
-  return call("assign_home", { p_household: input.householdId, p_items: plan.items, p_from: input.from, p_until: input.until, p_cook: input.cookId, p_reason: reason }, "Saved. The cook has been asked.");
+  if (!plan.ok) return warnedAbout({ error: plan.error, warnings: plan.warnings }, form);
+  return warnedAbout(await call("assign_home", { p_household: input.householdId, p_items: plan.items, p_from: input.from, p_until: input.until, p_cook: input.cookId, p_reason: reason }, "Saved. The cook has been asked."), form);
 }
 
-export async function changeDay(_: ActionState, form: FormData): Promise<ActionState> {
-  return call("change_for_day", { p_assignment: text(form, "assignmentId"), p_day: text(form, "day"), p_cook: text(form, "cookId"), p_reason: text(form, "reason") || null }, "Saved for that day.");
+export async function changeDay(prev: ActionState, form: FormData): Promise<ActionState> {
+  return warnedAbout(await call("change_for_day", { p_assignment: text(form, "assignmentId"), p_day: text(form, "day"), p_cook: text(form, "cookId"), p_reason: clashReason(prev, form) }, "Saved for that day."), form);
 }
 
 export async function resetPin(_: ActionState, form: FormData): Promise<ActionState> {

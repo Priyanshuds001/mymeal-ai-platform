@@ -48,6 +48,15 @@ describe("clashes (AC-ADM-14)", () => {
     expect(warn(assign(ops, assignment(), cook(), ctx({ assignments: [busy] })))).toEqual(["cook_busy"]);
   });
 
+  it("a paused home keeps its cook and the hour, and a reason still frees it", () => {
+    const paused = assignment({ id: "b", householdId: "h2", cookId: "c1", status: "paused" });
+    const refused = assign(ops, assignment(), cook(), ctx({ assignments: [paused] }));
+    expect(refused).toMatchObject({ ok: false, warnings: [{ kind: "cook_busy", message: `${cook().name}'s time then is kept for a paused home` }] });
+    expect(assign(ops, assignment(), cook(), ctx({ assignments: [paused], override: { reason: "Long pause" } }))).toMatchObject({ ok: true });
+    // the paused home itself still has its cook
+    expect(warn(assign(ops, assignment(), cook(), ctx({ assignments: [assignment({ id: "b", cookId: "c2", status: "paused" })] })))).toEqual(["home_covered"]);
+  });
+
   it("does not warn for another window, or when the other assignment has ended or been cancelled", () => {
     const other = assignment({ id: "b", householdId: "h2", cookId: "c1", status: "active", window: { start: "10:00", end: "11:00" } });
     const ended = assignment({ id: "c", householdId: "h3", cookId: "c1", status: "active", endDate: "2026-12-31" });

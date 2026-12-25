@@ -26,6 +26,9 @@ describe("changing the cook for one day (AC-ADM-16)", () => {
     const busy = assignment({ id: "b", householdId: "h2", cookId: "c2", status: "active", window: { start: "08:00", end: "10:00" } });
     expect(changeForDay(ops, live, "2027-01-06", cook({ id: "c2" }), [live, busy])).toMatchObject({ ok: false });
     expect(changeForDay(ops, live, "2027-01-06", cook({ id: "c2" }), [live, busy], "Emergency cover")).toMatchObject({ ok: true, overrideReason: "Emergency cover" });
+    // a paused home keeps its cook's hour; a cancelled one does not
+    expect(changeForDay(ops, live, "2027-01-06", cook({ id: "c2" }), [live, { ...busy, status: "paused" }])).toMatchObject({ ok: false });
+    expect(changeForDay(ops, live, "2027-01-06", cook({ id: "c2" }), [live, { ...busy, status: "cancelled" }])).toMatchObject({ ok: true });
   });
 });
 

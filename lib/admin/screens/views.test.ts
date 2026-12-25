@@ -181,6 +181,13 @@ describe("assign a cook: who is free", () => {
     expect(view.cooks.find((c) => c.id === "s")).toMatchObject({ free: true, badge: "Free at both visits" });
     expect(view.cooks.find((c) => c.id === "l")).toMatchObject({ free: false });
   });
+
+  it("shows a cook as busy at the hour kept for a paused home", () => {
+    const of = (status: AdminAssignment["status"]) =>
+      assignView(data({ homes: [home("k", "Kulkarni", { meals: ["lunch"] }), home("j", "Joshi")], assignments: [asg("a1", "j", "s", { status })] }), "k", TODAY, {})!.cooks.find((c) => c.id === "s");
+    expect(of("paused")).toMatchObject({ free: false, badge: "Busy 11:00 am" });
+    expect(of("cancelled")).toMatchObject({ free: true });
+  });
 });
 
 describe("assign a cook: a home with more than two visits", () => {

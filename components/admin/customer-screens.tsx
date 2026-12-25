@@ -11,7 +11,6 @@ const inline: CSSProperties = { display: "flex", gap: 8, flexWrap: "wrap", align
 const fields: CSSProperties = { display: "flex", gap: 14, flexWrap: "wrap", marginTop: 4 };
 const field: CSSProperties = { flex: "1 1 200px", minWidth: 0 };
 const rule: CSSProperties = { padding: "12px 0", borderBottom: `1px solid ${C.rule}` };
-const PICK = ".pick{position:relative;cursor:pointer}.pick input{position:absolute;opacity:0}.pick:has(input:checked){background:#0F1020!important;color:#fff!important;border-color:#0F1020!important}.pick:has(input:focus-visible){outline:2px solid #5EA318;outline-offset:2px}";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <label style={field}><span style={fieldLabel}>{label}</span>{children}</label>
@@ -175,7 +174,6 @@ export function AddHomeScreen({ create }: { create: Action }) {
   const [members, setMembers] = useState([0]);
   return (
     <Page title="Add a home" sub="Name, flat, members and meals. You can fill in the health details next." actions={<Back href="/admin/customers">Cancel</Back>}>
-      <style>{PICK}</style>
       <ActionForm action={create} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={card}>
           <CardHead title="New home" />
@@ -213,7 +211,6 @@ export function AddHomeScreen({ create }: { create: Action }) {
 export function EditHomeScreen({ home, save }: { home: HomeView; save: Action }) {
   return (
     <Page title={`Edit home: ${home.name}`} sub="Details, food rules and what the AI planner should know." actions={<Back href={`/admin/customers/${home.id}`}>Cancel</Back>}>
-      <style>{PICK}</style>
       <ActionForm action={save} fields={{ householdId: home.id }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={card}>
           <CardHead title="Home details" />
@@ -271,7 +268,6 @@ export function MemberScreen({ householdId, member, act }: {
   const base = `/admin/customers/${householdId}`;
   return (
     <Page title={`Edit member: ${member.name}`} sub="Everything the AI needs to plan well for this person." actions={<Back href={base}>Cancel</Back>}>
-      <style>{PICK}</style>
       {!member.consent ? (
         <div style={card}>
           <CardHead title={member.name} action={<Tag tone="amber">Consent needed</Tag>} />

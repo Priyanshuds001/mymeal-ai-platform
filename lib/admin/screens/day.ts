@@ -86,6 +86,22 @@ export function visitNeeds(data: AdminData, board: Pick<Board, "visits">, today:
   ];
 }
 
+/** AC-ADM-39: homes whose family waits for a plan that no dish could fill. Oldest first; `code` is the home's short name. */
+export function noPlanNeed(homes: { householdId: string; code: string }[]) {
+  const names = homes.slice(0, 3).map((h) => `#${h.code}`).join(", ");
+  return {
+    count: homes.length,
+    title: "Homes with no safe plan",
+    sub: homes.length ? `${names}${homes.length > 3 ? ` and ${homes.length - 3} more` : ""}. The family is waiting for us` : "",
+    href: homes.length === 1 ? `/admin/customers/${homes[0].householdId}` : "/admin/customers",
+    action: homes.length === 1 ? "Open home" : "Open customers",
+    urgent: true,
+  };
+}
+
+/** What the safety log says was stopped. */
+export const blockedWhat = (rule: string, ingredient: string | null) => ingredient ?? (rule === "GENERATION_REJECTED" ? "No safe plan could be made" : "The plan");
+
 export function slaLabel(minutesLeft: number): string {
   const n = Math.abs(minutesLeft);
   const size = n >= 24 * 60 ? `${Math.floor(n / (24 * 60))} day` : n >= 60 ? `${Math.floor(n / 60)} h` : `${n} min`;

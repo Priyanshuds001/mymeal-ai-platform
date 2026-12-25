@@ -53,7 +53,7 @@ describe("admin data from the database", () => {
 
   it("shows our own refusals and hides anything else", () => {
     expect(plainError({ message: "that sign-in name is already taken" })).toBe("That sign-in name is already taken");
-    expect(plainError({ message: "clash: cook_busy" })).toBe("That cook already has a home at that time");
+    expect(plainError({ message: "clash: cook_busy" })).toBe("That cook already has a home at that time, or keeps the time for a paused home");
     expect(plainError({ message: "duplicate key value violates unique constraint users_pkey" })).toBe("That did not save. Try again.");
   });
 });

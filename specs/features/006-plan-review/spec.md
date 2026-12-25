@@ -140,6 +140,7 @@ pre-checks, so a screen can disable a button and say why before asking.
 - AC-PLN-40 `save_generated_plan` is all-or-nothing, can be called only with the service role, and a plan that fails it leaves no recipes, meals or eaters behind.
 - AC-PLN-41 A signed-in customer sees and changes only their own household's plan; another customer's plan id gives "not found" (database row-level security, checked against the real project).
 - AC-PLN-43 When health details change before a plan is confirmed, the plan can never be confirmed. The customer is told so and asked to make a new plan, never to confirm or to wait for our team. Saving the new one closes every such plan that shares a day with it, in the same step; if the new one fails, the old ones stay. A confirmed week paused for the dietitian counts as unusable only when a meal from today on has an old check, because the approval looks at those alone. A running week, or a confirmed one that has begun, is never closed this way.
+- AC-PLN-44 The time to open a plan does not grow with the number of other homes. An access rule asks who the person is once for a read, never once for each row.
 - AC-PLN-42 In a production build the sample contexts and the development sign-in refuse to run.
 - AC-ONB-35 (spec 004) `save_household_answers` saves the household, people, allergies, targets and change record together, and a save based on an older version is refused with a message the screen shows.
 - AC-ONB-36 (spec 004) Consent and change records are appended in the same transaction as the save that caused them.

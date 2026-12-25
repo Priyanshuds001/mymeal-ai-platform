@@ -1,6 +1,6 @@
 import { listCooks } from "../directory";
 import { awaitingReply, bookingOn, isLiveOn, windowsOverlap } from "../overlap";
-import { LIVE, type MealSlot } from "../types";
+import { BOOKED, LIVE, type MealSlot } from "../types";
 import type { CookStatus } from "../verification";
 import { CHECKS, heldForCheck, MEAL_ORDER, nothingPlanned, VISIT_WINDOWS, type AdminAssignment, type AdminCook, type AdminData, type AdminHome, type CheckState } from "./data";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "./format";
@@ -255,12 +255,12 @@ export function assignView(data: AdminData, householdId: string, today: string, 
   const windows = meals.map((m) => VISIT_WINDOWS[m]);
   const from = home.startDate && home.startDate > today ? home.startDate : today;
   const until = home.endDate && home.endDate >= from ? home.endDate : null;
-  // the home's own bookings are not a clash: its cook is already there at that time
-  const live = data.assignments.filter((a) => a.householdId !== home.id && a.cookId !== null && running(a, today));
+  // the home's own bookings are not a clash: its cook is already there at that time. A paused home keeps its cook's hour
+  const booked = data.assignments.filter((a) => a.householdId !== home.id && a.cookId !== null && BOOKED.includes(a.status));
   const freeLabel = windows.length === 1 ? "Free at the visit" : windows.length === 2 ? "Free at both visits" : "Free at all visits";
   const listed = listCooks(data.cooks.filter((c) => !c.removed), data.assignments, { area: filters.area ? home.area : undefined, skills: filters.skill ? ["Allergy-aware"] : undefined }, today);
   let cooks = listed.map((row) => {
-    const busy = windows.filter((w) => live.some((a) => a.cookId === row.id && (a.endDate === null || a.endDate >= from) && windowsOverlap(a.window, w)));
+    const busy = windows.filter((w) => booked.some((a) => a.cookId === row.id && (a.endDate === null || a.endDate >= from) && windowsOverlap(a.window, w)));
     return {
       id: row.id,
       name: row.name,

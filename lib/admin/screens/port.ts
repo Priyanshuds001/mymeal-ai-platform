@@ -1,3 +1,4 @@
+import type { ActionState } from "../../../components/admin/action-form";
 import { validatePin } from "../../auth/pin";
 import type { AssignmentStatus, MealSlot } from "../types";
 import type { CookStatus } from "../verification";
@@ -88,7 +89,7 @@ export async function loadAdminData(db: ReadDb, from: string, to: string): Promi
   };
 }
 
-const CLASH: Record<string, string> = { cook_busy: "That cook already has a home at that time", home_covered: "This home already has a cook for those meals and dates" };
+const CLASH: Record<string, string> = { cook_busy: "That cook already has a home at that time, or keeps the time for a paused home", home_covered: "This home already has a cook for those meals and dates" };
 /** The refusals our own database functions write. Anything else stays private. */
 const OURS = [
   "that sign-in name is already taken", "that PIN is too easy to guess", "the PIN must be exactly 4 digits", "the sign-in name must be 1 to 40 characters",
@@ -97,10 +98,32 @@ const OURS = [
   "this home has no cook to replace", "choose a different cook", "choose today or a later date", "not allowed", "the replacement must be a different cook", "this home was deleted",
 ];
 
+/** The clashes the database found, in words. Staff may save past these by giving a reason (AC-ADM-14). */
+function clashes(message: string): string[] {
+  return /^clash: (.+)$/.exec(message)?.[1].split(",").map((k) => CLASH[k] ?? "There is a clash") ?? [];
+}
+
+/** What a form shows after a refusal: warnings with a place for the reason, or a plain message. */
+export function refusal(error: { message?: string }): { error: string; warnings?: string[] } {
+  const warnings = clashes(error.message ?? "");
+  return { error: plainError(error), ...(warnings.length ? { warnings } : {}) };
+}
+
+/** The reason counts only for the cook the warning was about, so another cook's clashes are still shown (AC-ADM-14). */
+export function clashReason(prev: ActionState, form: FormData): string | null {
+  const reason = form.get("reason");
+  return prev.warnedFor && prev.warnedFor === form.get("cookId") && typeof reason === "string" ? reason.trim() || null : null;
+}
+
+/** Remembers which cook the warnings are about. */
+export function warnedAbout(state: ActionState, form: FormData): ActionState {
+  return state.warnings?.length ? { ...state, warnedFor: String(form.get("cookId") ?? "") } : state;
+}
+
 export function plainError(error: { message?: string } | null | undefined): string {
   const message = error?.message ?? "";
-  const clash = /^clash: (.+)$/.exec(message);
-  if (clash) return clash[1].split(",").map((k) => CLASH[k] ?? "There is a clash").join(". ");
+  const clash = clashes(message);
+  if (clash.length) return clash.join(". ");
   if (message.startsWith("missing replacement")) return "Choose a replacement cook for each home first";
   return OURS.some((m) => message.startsWith(m)) ? message[0].toUpperCase() + message.slice(1) : "That did not save. Try again.";
 }

@@ -25,7 +25,7 @@ import { cookFigures, flagFor, needsAttention, totals, type CookStats } from "@/
 import { ADMIN_ROLES, roleMatrix } from "@/lib/admin/team";
 import type { Complaint } from "@/lib/admin/complaints";
 import { isLiveOn } from "@/lib/admin/overlap";
-import { allowedPages, complaintRows, todayVisits, visitLabel, visitNeeds } from "@/lib/admin/screens/day";
+import { allowedPages, blockedWhat, complaintRows, noPlanNeed, todayVisits, visitLabel, visitNeeds } from "@/lib/admin/screens/day";
 import { addDays, capital, columnDay, dayMonth, indiaDate, indiaTime, visitTime, weekLabel, weekStartOf } from "@/lib/admin/screens/format";
 import { loadAdminData, loadPlanned } from "@/lib/admin/screens/port";
 import { addToSafetyLog, closeComplaint, closeReport, coverLeave, decideChange, decideLeave, markPaid, recordAllPayouts, recordPayout, setPayRate, suspendFromComplaint } from "../day-actions";
@@ -89,6 +89,7 @@ interface AdminQueue {
   changeRequests: { id: string; householdId: string; code: string }[];
   plansWaiting: { planId: string; householdId: string; code: string }[];
   needNewCook: { assignmentId: string; householdId: string; code: string }[];
+  noPlan: { householdId: string; code: string }[];
 }
 
 const TYPES: Record<string, string> = { allergy_safety: "Allergy concern", food_quality: "Quality", cook_behaviour: "Cook behaviour", late_or_missed: "Late or missed", billing: "Billing", other: "Other" };
@@ -129,6 +130,7 @@ async function day(s: Session, screen: string) {
   const mayReview = allowedPages(s.me.session).includes("/admin/plans");
   const needs: Need[] = [
     { count: allergies.length, title: "Allergy reports", sub: allergies[0] ? `#${allergies[0].code}, reported ${when(allergies[0].openedAt)}` : "", href: "/admin/complaints?tab=safety", action: "Open report", urgent: true },
+    noPlanNeed(q.noPlan),
     ...visitNeeds(data, board, s.today, homeName),
     { count: board.openAssignments.length, title: "Homes waiting for a cook", sub: "No cook booked yet", href: "/admin/assignments?tab=empty", action: "Assign cook", urgent: true },
     { count: new Set(q.needNewCook.map((r) => r.householdId)).size, title: "Homes needing a new cook", sub: q.needNewCook[0] ? `#${q.needNewCook[0].code}, their cook needs replacing` : "", href: q.needNewCook[0] ? `/admin/assign?home=${q.needNewCook[0].householdId}&replace=${q.needNewCook[0].assignmentId}` : "/admin/assign", action: "Replace cook", urgent: true },
@@ -243,7 +245,7 @@ async function safety(s: Session, days: 1 | 7 | 30) {
         { label: "Health-data views", value: d.views?.length ?? "–", sub: d.views ? "last 30 days, all logged" : "super admin only" },
         { label: "Cooks flagged", value: d.cooksFlagged, sub: "suspended for review", tone: "#A35E00" },
       ]}
-      blocks={blocks.map((b) => ({ id: b.id, time: days === 1 ? indiaTime(b.at) : when(b.at), rule: b.rule, home: b.code ? `#${b.code}` : "–", what: b.ingredient ?? "The plan", blocked: b.outcome === "blocked" }))}
+      blocks={blocks.map((b) => ({ id: b.id, time: days === 1 ? indiaTime(b.at) : when(b.at), rule: b.rule, home: b.code ? `#${b.code}` : "–", what: blockedWhat(b.rule, b.ingredient), blocked: b.outcome === "blocked" }))}
       views={d.views && d.views.map((v) => ({ id: v.id, time: when(v.at), who: v.who ?? "–", role: capital((v.role ?? "–").replace("_", " ")), home: v.code ? `#${v.code}` : "–", reason: v.reason ?? "–" }))}
     />
   );

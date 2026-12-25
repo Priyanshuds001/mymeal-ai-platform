@@ -7,6 +7,8 @@ export interface ActionState {
   error?: string;
   /** Clashes the admin may save past by giving a reason (AC-ADM-14). */
   warnings?: string[];
+  /** The cook the warnings are about. A reason counts for that cook only. */
+  warnedFor?: string;
   done?: string;
   /** A new PIN, shown to the admin once. */
   pin?: string;
@@ -31,7 +33,7 @@ export function ActionForm({ id, action, fields, style, children }: { id?: strin
       {state.warnings?.length ? (
         <div style={{ background: "#FFF1D6", color: "#A35E00", borderRadius: 14, padding: "10px 14px", fontSize: 13, marginTop: 12 }}>
           {state.warnings.map((w) => <div key={w}>{w}</div>)}
-          <input name="reason" aria-label="Reason to continue" placeholder="Reason to continue" style={{ ...input, marginTop: 8 }} />
+          <input key={state.warnedFor} name="reason" aria-label="Reason to continue" placeholder="Reason to continue" style={{ ...input, marginTop: 8 }} />
           <button type="submit" disabled={pending} style={{ ...button.dark, marginTop: 8 }}>Save anyway</button>
         </div>
       ) : null}

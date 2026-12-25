@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SessionUser } from "../../auth/types";
 import { buildBoard } from "../board";
 import type { AdminData } from "./data";
-import { allowedPages, complaintRows, slaLabel, todayVisits, visitLabel, visitNeeds } from "./day";
+import { allowedPages, blockedWhat, complaintRows, noPlanNeed, slaLabel, todayVisits, visitLabel, visitNeeds } from "./day";
 
 const admin = (adminRole: string): SessionUser => ({ role: "admin", adminRole, active: true }) as SessionUser;
 
@@ -108,6 +108,23 @@ describe("AC-ADM-22 what needs a person today", () => {
   it("shortens a long list of homes", () => {
     const asked = ["h1", "h2", "h3", "h4", "h5"].map((householdId) => ({ ...data.assignments[0], id: householdId, householdId, status: "requested" as const }));
     expect(at({ ...data, assignments: asked }, 9 * 60)[0].sub).toBe("#h1, #h2, #h3 and 2 more");
+  });
+});
+
+describe("AC-ADM-39 homes with no possible plan", () => {
+  const homes = (n: number) => Array.from({ length: n }, (_, i) => ({ householdId: `h${i + 1}`, code: `H-${i + 1}` }));
+
+  it("one home is named and opens directly", () => {
+    expect(noPlanNeed(homes(1))).toMatchObject({ count: 1, sub: "#H-1. The family is waiting for us", href: "/admin/customers/h1", action: "Open home", urgent: true });
+  });
+  it("several homes are named, up to three, and none shows nothing", () => {
+    expect(noPlanNeed(homes(5))).toMatchObject({ count: 5, sub: "#H-1, #H-2, #H-3 and 2 more. The family is waiting for us", href: "/admin/customers" });
+    expect(noPlanNeed([]).count).toBe(0);
+  });
+  it("the safety log says what happened in words", () => {
+    expect(blockedWhat("GENERATION_REJECTED", null)).toBe("No safe plan could be made");
+    expect(blockedWhat("ALLERGEN", "Peanut")).toBe("Peanut");
+    expect(blockedWhat("ALLERGEN", null)).toBe("The plan");
   });
 });
 
