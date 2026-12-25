@@ -1,6 +1,7 @@
 import { customerFromRequest } from "@/lib/auth/token-customer";
 import { KIND_LABEL, KINDS, type BillingKind } from "@/lib/billing/plans";
 import { openCheckout } from "@/lib/billing/checkout";
+import { lastPaymentPage } from "@/lib/billing/home-page";
 import { gatewayEnv } from "@/lib/billing/gateway";
 import { adminClient } from "@/lib/supabase/admin";
 
@@ -54,11 +55,7 @@ export async function POST(request: Request) {
     const server = adminClient();
     const result = await openCheckout(
       {
-        last: async () => {
-          const { data, error } = await server.rpc("last_payment_page", { p_household: home.id }).maybeSingle<{ link_id: string; waiting: boolean }>();
-          if (error) throw error;
-          return data && { linkId: data.link_id, waiting: data.waiting };
-        },
+        last: () => lastPaymentPage(home.id),
         begin: async () => {
           if (renew) {
             const { data, error } = await who.client.rpc("begin_renewal", { p_household: home.id }).maybeSingle<{ subscription_id: string; amount_paise: number; closes_at: string }>();

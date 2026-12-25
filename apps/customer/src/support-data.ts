@@ -3,6 +3,7 @@ import { onboardingFrom } from "@core/onboarding/context-from-client";
 import { CONSENT_VERSION } from "@core/onboarding/service";
 import { todaysMeals } from "@core/plan-review/screen-view";
 import type { Category } from "@core/support/support";
+import { closePaymentPageOnServer } from "./api";
 import { loadPlan } from "./plan-data";
 import { supabase } from "./supabase";
 
@@ -104,7 +105,11 @@ export async function downloadExport(householdId: string): Promise<{ ok: true; j
   const r = await call("export_my_data", { p_household: householdId });
   return r.ok ? { ok: true, json: JSON.stringify(r.value, null, 2) } : r;
 }
-export const requestDelete = (householdId: string) => call("request_delete", { p_household: householdId });
+/** This also cancels the plan, so an open payment page is closed first. */
+export async function requestDelete(householdId: string): Promise<Result<unknown>> {
+  const closed = await closePaymentPageOnServer();
+  return closed.ok ? call("request_delete", { p_household: householdId }) : closed;
+}
 export const cancelDelete = (householdId: string) => call("cancel_delete", { p_household: householdId });
 
 /** The health-data switch is the consent kept for the account holder: a new record each time, never an edit (spec 004). */

@@ -18,17 +18,23 @@ export type CheckoutReply =
   | { status: Refusal | "gateway_error" | "payment_received" };
 
 /**
+ * Closes the page a home opened last, before a new one opens or the plan is cancelled (AC-SUB-12, 18). "payment_received": it was paid a
+ * moment ago and the gateway's signed message is still on its way. "gateway_error": it may still take money.
+ */
+export async function closeLastPage(last: { linkId: string; waiting: boolean } | null, env: GatewayEnv, fetcher?: Fetch): Promise<"closed" | "payment_received" | "gateway_error"> {
+  if (!last) return "closed";
+  const state = await closePaymentPage(last.linkId, env, fetcher);
+  return state === "open" ? "gateway_error" : state === "paid" && last.waiting ? "payment_received" : "closed";
+}
+
+/**
  * Opens a payment page and leaves no older one open (AC-SUB-12), so a family cannot pay for a plan they no longer chose, or twice.
  * The older page is closed BEFORE the checkout changes: if it cannot be closed, it still matches the plan and price on record.
  */
 export async function openCheckout(db: CheckoutDb, env: GatewayEnv, description: string, fetcher?: Fetch): Promise<CheckoutReply> {
   const last = await db.last();
-  if (last) {
-    const state = await closePaymentPage(last.linkId, env, fetcher);
-    if (state === "open") return { status: "gateway_error" };
-    // paid a moment ago, and the gateway's signed message is still on its way: a second page would charge them again
-    if (state === "paid" && last.waiting) return { status: "payment_received" };
-  }
+  const closed = await closeLastPage(last, env, fetcher);
+  if (closed !== "closed") return { status: closed }; // after "payment_received" a second page would charge them again
 
   const checkout = await db.begin();
   if (!checkout.ok) return { status: checkout.status };

@@ -41,6 +41,16 @@ export const startCheckoutOnServer = (kind: string): Promise<CheckoutResult> => 
 /** AC-SUB-25: a payment page for the next days of the plan the family has. Nothing about the plan or price is sent. */
 export const startRenewalOnServer = (): Promise<CheckoutResult> => callServer<CheckoutResult>("/api/billing/checkout", { renew: true }) as Promise<CheckoutResult>;
 
+/**
+ * AC-SUB-18: before a plan is cancelled the server closes any payment page still open in a browser, so nobody pays for a cancelled plan.
+ * When that fails nothing may be cancelled yet.
+ */
+export async function closePaymentPageOnServer(): Promise<{ ok: true } | { ok: false; text: string }> {
+  const r = await callServer<{ status: "closed" | "payment_received" | "gateway_error" | "forbidden" }>("/api/billing/close-page", {});
+  if (r.status === "closed") return { ok: true };
+  return { ok: false, text: r.status === "payment_received" ? "We just received a payment from you, and it reaches your plan in a few minutes. Nothing was changed. Please try again then." : "We could not save that. Nothing was changed. Please try again." };
+}
+
 export const makePlanOnServer = (dates: { from?: string; until?: string | null } = {}): Promise<MakePlanResult> => callServer<MakePlanResult>("/api/plan/generate", dates) as Promise<MakePlanResult>;
 
 /** AC-NAT-07: the checked alternatives for one meal. Choosing one is done on the phone as the customer; the database re-checks it. */

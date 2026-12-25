@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Alert, Linking, Platform, Pressable, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { startCheckoutOnServer, startRenewalOnServer, type CheckoutResult } from "../../api";
+import { closePaymentPageOnServer, startCheckoutOnServer, startRenewalOnServer, type CheckoutResult } from "../../api";
 import { KINDS, KIND_LABEL, formatRupees, priceFor, type BillingKind } from "@core/billing/plans";
 import { isOpen, periodEndWords, statusLabel, trialNoticeDue, trialNoticeText } from "@core/billing/lifecycle";
 import { renewalFor } from "@core/billing/renewal";
@@ -31,13 +31,14 @@ function Subscription() {
   const live = !!sub && (isOpen(sub.status) || (sub.status === "cancelled" && !!sub.periodEndsOn && sub.periodEndsOn >= (data?.today ?? "")));
   const hasPaid = !!data && data.invoices.length > 0;
 
-  async function act(fn: string, args: Record<string, unknown>, done: string) {
+  async function act(fn: string, args: Record<string, unknown>, done: string, first?: typeof closePaymentPageOnServer) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setMessage(null);
     try {
-      const r = await billingCall(fn, args);
+      const ready = first ? await first() : { ok: true as const };
+      const r = ready.ok ? await billingCall(fn, args) : ready;
       if (!r.ok) return setMessage({ kind: "error", text: r.text });
       setChanging(false);
       await reload();
@@ -73,7 +74,7 @@ function Subscription() {
     if (!sub) return;
     const keeps = sub.periodEndsOn && hasPaid ? `You keep your service until ${fmt(sub.periodEndsOn)}. ` : "";
     const text = `${keeps}We do not refund the days already paid for. You can choose a plan again any time.`;
-    const run = () => void act("cancel_subscription", { p_subscription: sub.id }, "Your subscription is cancelled.");
+    const run = () => void act("cancel_subscription", { p_subscription: sub.id }, "Your subscription is cancelled.", closePaymentPageOnServer);
     // Alert buttons do nothing on the web build, so the browser's own confirm is used there
     if (Platform.OS === "web") {
       if (window.confirm(`Cancel your subscription?\n\n${text}`)) run();
@@ -88,9 +89,9 @@ function Subscription() {
   const label = sub ? statusLabel(sub.status, sub.trialEndsOn, data?.today ?? "", hasPaid) : "";
   const trialNote = sub?.isTrial && sub.trialEndsOn && data ? trialNoticeDue(data.today, sub.trialEndsOn) : null;
   const renewal = sub && data ? renewalFor(sub, data.prices, data.graceDays, data.today) : null;
-  // a failed try matters only while a payment is due: news of an earlier one can arrive after the payment that worked
+  // graceUntil is set by a failed try, and on resuming after the last day to pay. It matters only while a payment is due
   const notice = sub?.status === "paused" ? "Your service is paused. Resume it any time."
-    : renewal && sub?.graceUntil ? `Your last payment did not go through. Please pay by ${fmt(renewal.payBy)} to keep your service.`
+    : renewal && sub?.graceUntil ? `We have not received your payment. Please pay by ${fmt(renewal.payBy)} to keep your service.`
     : renewal?.late ? `Your paid days have ended. Renew by ${fmt(renewal.payBy)} to keep your meals coming.` : null;
   const price = sub?.kind && data ? priceFor(data.prices, sub.kind) : null;
   const title = !sub ? "" : sub.isTrial ? `${data?.planName} · Free trial` : `${data?.planName} · ${sub.kind ? KIND_LABEL[sub.kind] : ""}`;
@@ -149,11 +150,12 @@ function Subscription() {
             <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 10 }}>
               <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>CHANGE TO, FROM YOUR NEXT PERIOD</Text>
               <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-                {KINDS.filter((k) => k !== sub.kind).map((k: BillingKind) => {
+                {/* the plan they have is offered too once another is scheduled: choosing it takes that change back */}
+                {KINDS.filter((k) => k !== sub.kind || sub.nextKind).map((k: BillingKind) => {
                   const p = priceFor(data.prices, k);
                   return (
-                    <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Change to ${KIND_LABEL[k]}, ${p === null ? "not available yet" : formatRupees(p)}${sub.nextKind === k ? ", already scheduled" : ""}`} disabled={p === null || busy}
-                      onPress={() => void act("change_plan", { p_subscription: sub.id, p_kind: k }, `We will move you to ${KIND_LABEL[k]} when this period ends.`)}
+                    <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${k === sub.kind ? "Stay on" : "Change to"} ${KIND_LABEL[k]}, ${p === null ? "not available yet" : formatRupees(p)}${sub.nextKind === k ? ", already scheduled" : ""}`} disabled={p === null || busy}
+                      onPress={() => void act("change_plan", { p_subscription: sub.id, p_kind: k }, k === sub.kind ? `You stay on ${KIND_LABEL[k]}.` : `We will move you to ${KIND_LABEL[k]} when this period ends.`)}
                       style={{ flex: 1, minHeight: 56, borderRadius: 18, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", opacity: p === null ? 0.5 : 1 }}>
                       <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{KIND_LABEL[k]}</Text>
                       <Text style={{ fontSize: 11, color: colors.muted }}>{p === null ? "Not available yet" : formatRupees(p)}</Text>

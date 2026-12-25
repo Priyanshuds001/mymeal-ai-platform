@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/admin/action-form";
 import { plainError } from "@/lib/admin/screens/port";
+import { can } from "@/lib/auth/permissions";
+import { closeHomePage } from "@/lib/billing/home-page";
 import { adminClient } from "@/lib/supabase/admin";
 import { signedIn } from "./load";
 
@@ -82,12 +84,25 @@ export async function removeMember(_: ActionState, form: FormData): Promise<Acti
   redirect(`/admin/customers/${text(form, "householdId")}`);
 }
 
+const PAGE_OPEN = "This home's payment page could not be closed, so nothing was changed. Try again in a few minutes.";
+
+/** Before a plan is cancelled its payment page is closed (AC-SUB-18). The database checks the role again; here it stops staff who may not cancel. */
+async function closePage(form: FormData) {
+  const s = await signedIn();
+  return can(s.me.session, "view_customers") && text(form, "reason") ? closeHomePage(text(form, "householdId")) : "closed";
+}
+
 export async function changeHomeService(_: ActionState, form: FormData): Promise<ActionState> {
   const to = text(form, "to");
-  return save("set_service", { p_household: text(form, "householdId"), p_to: to, p_reason: text(form, "reason") }, to === "paused" ? "Paused." : "Cancelled.");
+  const page = to === "cancelled" ? await closePage(form) : "closed";
+  if (page === "gateway_error") return { error: PAGE_OPEN };
+  return save("set_service", { p_household: text(form, "householdId"), p_to: to, p_reason: text(form, "reason") }, to === "paused" ? "Paused." : page === "payment_received" ? "Cancelled. This home paid a moment ago, so check that payment for a refund." : "Cancelled.");
 }
 
 export async function deleteHome(_: ActionState, form: FormData): Promise<ActionState> {
+  const page = await closePage(form);
+  if (page === "gateway_error") return { error: PAGE_OPEN };
+  if (page === "payment_received") return { error: "This home paid a moment ago. Cancel its service first, check that payment for a refund, then delete the home." };
   const out = await save("delete_home", { p_household: text(form, "householdId"), p_reason: text(form, "reason") }, "Deleted.");
   if (out.error) return out;
   redirect("/admin/customers");
