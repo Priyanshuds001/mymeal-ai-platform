@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 import type { ChoiceField, Field, TextFieldSpec } from "@core/onboarding/form-spec";
 import type { Values } from "@core/onboarding/values";
 import { Chip, NumberCard } from "./components";
+import { HeightSelect } from "./height-select";
 import { colors, ui } from "./theme";
 import { Text, TextInput } from "./ui";
 
@@ -123,7 +124,9 @@ export function FieldList({ fields, values, errors, onChange, activityCards }: {
     out.push(
       <View key={run[0].name} style={{ marginTop: 14 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 }}>
-          {run.map((n) => (
+          {run.map((n) => n.name === "heightCm" ? (
+            <HeightSelect key={n.name} value={values.heightCm?.[0] ?? ""} age={values.ageYears?.[0]} birthDate={values.birthDate?.[0]} onPick={(cm) => onChange("heightCm", [cm])} />
+          ) : (
             <NumberCard key={n.name} label={n.label} unit={n.unit ?? ""} optional={n.optional} value={values[n.name]?.[0] ?? ""} onChangeText={(t) => onChange(n.name, [t])} />
           ))}
         </View>
