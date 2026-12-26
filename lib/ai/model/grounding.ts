@@ -6,7 +6,7 @@ export const ALLERGEN_WORDS: Record<string, string[]> = {
   peanut: ["peanut", "groundnut", "moongphali", "mungfali", "moongfali", "singdana", "shengdana", "sing dana"],
   tree_nut: ["nut", "akhrot", "almond", "badam", "cashew", "kaju", "walnut", "pistachio", "pista", "hazelnut", "pecan"],
   milk: ["milk", "butter", "ghee", "curd", "dahi", "yoghurt", "yogurt", "cream", "malai", "cheese", "paneer", "khoya", "mawa", "buttermilk", "chaas", "makhan", "doodh", "dudh", "lassi", "shrikhand"],
-  gluten: ["wheat", "atta", "maida", "bread", "semolina", "rava", "sooji", "seviyan", "vermicelli", "gehun", "dalia", "daliya"],
+  gluten: ["wheat", "atta", "maida", "bread", "semolina", "rava", "sooji", "suji", "naan", "kulcha", "pasta", "noodle", "barley", "jau", "hing", "asafoetida", "seviyan", "vermicelli", "gehun", "dalia", "daliya"],
   soy: ["soy", "soya", "tofu"],
   sesame: ["sesame", "til", "tahini"],
   mustard: ["mustard", "sarson", "sarso", "rai"],
@@ -22,8 +22,11 @@ export const namesOf = (i: Ingredient) => i.name.toLowerCase().split(/[(),]/).ma
 
 /** Kitchen names for foods whose listed name is longer or in English. */
 const ALSO_CALLED: Record<string, string[]> = {
-  turmeric: ["haldi"], cumin: ["jeera", "zeera"], coriander_leaves: ["dhania", "cilantro", "kothimbir"], green_chilli: ["chili", "chilies", "chillies", "mirch", "mirchi"],
+  turmeric: ["haldi"], cumin: ["jeera", "zeera"], coriander_leaves: ["dhania", "cilantro", "kothimbir"], semolina: ["suji", "sooji"], green_chilli: ["chili", "chilies", "chillies", "mirch", "mirchi"],
 };
+
+/** Foods a cook would add that we hold no figures for, so no dish can list them (MYAI-086). */
+const NOT_HELD = ["honey", "shahad", "papad"];
 
 /** "Turmeric powder" is written as "turmeric" and "Cumin seeds" as "cumin": the food without its form. "Gram flour" stays whole, as "gram" is also a weight. */
 const cookNames = (i: Ingredient) => [
@@ -46,6 +49,9 @@ export function mentionsUnlisted(raw: string, lines: RecipeLine[], ingredients: 
       const plain = name.replace(/[^a-z ]/g, "");
       if (says(text, plain) && !says(listedNames, plain)) return plain;
     }
+
+  const held = NOT_HELD.find((w) => says(text, w) && !says(listedNames, w));
+  if (held) return held;
 
   const present = new Set(listed.flatMap((i) => i.allergens ?? []));
   for (const [allergen, words] of Object.entries(ALLERGEN_WORDS)) {

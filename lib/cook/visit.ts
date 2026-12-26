@@ -16,6 +16,14 @@ export function missingToStart(avoid: string[], checklist: string[], ticked: str
   ];
 }
 
+/** MYAI-076: a warning only. The cook may have found more, so Start stays open. */
+export function finishedNote(ingredients: { id: string; name: string }[], out: string[]): string | null {
+  const names = ingredients.filter((i) => out.includes(i.id)).map((i) => i.name);
+  if (!names.length) return null;
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${list} ${names.length === 1 ? "is" : "are"} marked as finished. Check with the home or ask the admin team before you start.`;
+}
+
 const TO_SERVE: [string, string][] = [["served", "that the meal was served"], ["portions", "the portions"], ["kitchen", "the clean kitchen"]];
 
 export const missingToServe = (ticked: string[]) => TO_SERVE.filter(([key]) => !ticked.includes(key)).map(([, what]) => what);

@@ -12,7 +12,7 @@ import { colors } from "../theme";
 /** Board 45, Ingredients for the visit. */
 export default function Ingredients() {
   const router = useRouter();
-  const [visit, tick] = useVisit();
+  const [visit, tick, , mark] = useVisit();
   const [day, setDay] = useState<"Today" | "Tomorrow">("Today");
   const [note, setNote] = useState<string | null>(null);
   const meal = visit.visit;
@@ -31,6 +31,7 @@ export default function Ingredients() {
     if (r.ok && levels.length) r = await saveStockCheck(meal.mealId, levels);
     setBusy(false);
     if (!r.ok) return setNote(r.message ?? "We could not save that. Please try again.");
+    mark(levels);
     // stock marked here needs no second screen
     router.replace(levels.length ? `/visit/${meal.mealId}` : "/stock-check");
   };

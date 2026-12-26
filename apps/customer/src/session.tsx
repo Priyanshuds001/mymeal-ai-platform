@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
-import { toSessionUser } from "@core/auth/session-user";
+import { readWho } from "@core/auth/who";
 import type { SessionUser } from "@core/auth/types";
 import { supabase } from "./supabase";
 import { clearTrail } from "./nav";
@@ -9,26 +9,21 @@ import { clearAvatar } from "./avatar";
 import { clearSuggestions } from "./meal-suggest";
 
 /** `undefined` while the stored session is being read, `null` when nobody is signed in. */
-type Value = { user: SessionUser | null | undefined; signOut: () => Promise<void> };
-const Ctx = createContext<Value>({ user: undefined, signOut: async () => {} });
+type Value = { user: SessionUser | null | undefined; /** The account could not be checked: no network, or a server fault. */ unreachable: boolean; retry: () => Promise<void>; signOut: () => Promise<void> };
+const Ctx = createContext<Value>({ user: undefined, unreachable: false, retry: async () => {}, signOut: async () => {} });
 
 /** Who the database says is signed in: the token is checked with Supabase, then the person's role row is read (same rule as the web app). */
-async function whoIsSignedIn(): Promise<SessionUser | null> {
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
-  const { data: row } = await supabase.from("users").select("role, admin_role, active").eq("id", data.user.id).maybeSingle();
-  return toSessionUser(row);
-}
+const whoIsSignedIn = () => readWho(() => supabase.auth.getUser(), (id) => supabase.from("users").select("role, admin_role, active").eq("id", id).maybeSingle());
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  const [unreachable, setUnreachable] = useState(false);
 
   const refresh = useCallback(async () => {
-    try {
-      setUser(await whoIsSignedIn());
-    } catch {
-      setUser(null);
-    }
+    const who = await whoIsSignedIn();
+    setUnreachable(who === "unreachable");
+    // someone already in the app stays in it while the connection is gone
+    if (who !== "unreachable") setUser(who);
   }, []);
 
   useEffect(() => {
@@ -54,7 +49,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, signOut }), [user, signOut]);
+  const value = useMemo(() => ({ user, unreachable, retry: refresh, signOut }), [user, unreachable, refresh, signOut]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

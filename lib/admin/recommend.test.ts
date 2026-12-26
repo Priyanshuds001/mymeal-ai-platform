@@ -13,6 +13,15 @@ describe("plan review recommendation", () => {
     expect(recommend([man], day(1955, 110), [])).toEqual({ verdict: "good", changes: [], byHand: [] });
   });
 
+  it("MYAI-056 gives no calorie advice when the pace of someone losing or gaining weight is not known", () => {
+    for (const goal of ["lose", "gain"] as const) {
+      const r = recommend([{ ...man, body: { ...man.body!, goal, pace: null } }], day(1500, 110), []);
+      expect(r.changes).toEqual([]);
+      expect(r.byHand).toContain("A: not enough details to compare with a daily target.");
+    }
+    expect(recommend([{ ...man, body: { ...man.body!, goal: "maintain", pace: null } }], day(1500, 110), []).changes[0]).toContain("raise calories");
+  });
+
   it("asks for protein when the plan falls short", () => {
     const r = recommend([man], day(1955, 69), []);
     expect(r.verdict).toBe("changes");
@@ -31,6 +40,14 @@ describe("plan review recommendation", () => {
     expect(recommend([man], two(1174, 67), [])).toEqual({ verdict: "good", changes: [], byHand: [] });
     expect(recommend([man], two(1174, 40), []).changes).toEqual([expect.stringContaining("(plan 40 g, target 67 g for these meals)")]);
     expect(recommend([man], two(1957, 112), []).changes[0]).toContain("lower calories by about 783 a day");
+  });
+
+  it("MYAI-057 never suggests protein beside a kidney problem in the customer's words, or a condition it does not know", () => {
+    for (const c of ["kidney", "CKD stage 4", "lupus"]) {
+      const r = recommend([{ ...man, conditions: ["diabetes", c] }], day(1955, 40), []);
+      expect(r.changes.join()).not.toContain("protein");
+    }
+    expect(recommend([{ ...man, conditions: ["diabetes"] }], day(1955, 40), []).changes.join()).toContain("protein");
   });
 
   it("points the dietitian at the dishes to look at first (AC-PLN-50)", () => {

@@ -12,7 +12,7 @@ import { colors } from "../theme";
 /** Board 69, Check stock before cooking. */
 export default function StockCheck() {
   const router = useRouter();
-  const [{ visit }] = useVisit();
+  const [{ visit }, , , mark] = useVisit();
   const [stock, setStock] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,6 +27,7 @@ export default function StockCheck() {
     const r = await saveStockCheck(visit.mealId, levels);
     setBusy(false);
     if (!r.ok) return setNote(r.message);
+    mark(levels);
     router.navigate(`/visit/${visit.mealId}`);
   };
   return (

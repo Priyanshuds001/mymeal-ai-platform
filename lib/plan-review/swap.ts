@@ -29,7 +29,8 @@ export type SwapError =
   | "meal_skipped"
   | "after_cutoff"
   | "too_late_to_swap"
-  | "no_consent";
+  | "no_consent"
+  | "search_failed";
 
 export interface SwapContext {
   engine: AiEngine;
@@ -159,6 +160,7 @@ export async function swapOptions(plan: ReviewPlan, key: string, ctx: SwapContex
   const avoid = new Set(plan.meals.filter((m) => m.personIds.some((id) => meal.personIds.includes(id))).map((m) => m.name));
   const sameDayIngredients = plan.meals.filter((m) => m !== meal && m.day === meal.day && m.personIds.some((id) => meal.personIds.includes(id))).flatMap((m) => m.lines.map((l) => l.ingredientId));
   const options: SwapOption[] = [];
+  let failed = false;
 
   for (let ask = 0; ask < MAX_ASKS && options.length < max; ask++) {
     let raw: unknown;
@@ -174,10 +176,14 @@ export async function swapOptions(plan: ReviewPlan, key: string, ctx: SwapContex
         ENGINE_TIMEOUT_MS,
       );
     } catch {
+      failed = true;
       break;
     }
     const parsed = parsePlanOutput(raw);
-    if (!parsed.ok) break;
+    if (!parsed.ok) {
+      failed = true;
+      break;
+    }
     const em = parsed.plan.meals.find((m) => m.day === meal.day && m.slot === meal.slot && sameSet(m.personIds, meal.personIds));
     if (!em) break;
     if (avoid.has(em.name)) break; // an engine that ignores "avoid" would loop on the same dish
@@ -198,7 +204,7 @@ export async function swapOptions(plan: ReviewPlan, key: string, ctx: SwapContex
     if (built.drifted) continue;
     options.push({ meal: built.meal });
   }
-  return { ok: true, options };
+  return failed && options.length === 0 ? { ok: false, error: "search_failed" } : { ok: true, options };
 }
 
 /**

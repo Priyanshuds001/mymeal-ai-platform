@@ -104,6 +104,12 @@ describe("rows to ReviewPlan (AC-PLN-39)", () => {
     expect(rohan.conditions).toEqual(["diabetes"]);
   });
 
+  it("MYAI-057 reads a condition written in the customer's own words, for people saved before too", () => {
+    const r = rows();
+    r.profiles[0] = { ...r.profiles[0], conditions: [], unmapped_conditions: ["CKD stage 4"] };
+    expect(load(r).plan.people.find((p) => p.id === ASHA)).toMatchObject({ conditions: ["kidney"], unmappedConditions: ["CKD stage 4"] });
+  });
+
   it("a person who eats a meal but lacks required health fields is refused loudly", () => {
     const r = rows();
     r.profiles[0] = { ...r.profiles[0], height_cm: null };

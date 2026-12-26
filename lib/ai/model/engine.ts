@@ -71,7 +71,7 @@ export interface ModelEngineOptions {
 }
 
 type RawMeal = { personIds?: unknown; name?: unknown; method?: unknown; lines?: unknown };
-type Accepted = RawMeal & { personIds: string[]; day?: unknown; slot?: unknown };
+type Accepted = RawMeal & { personIds: string[]; engineVersion?: string; promptVersion?: string; day?: unknown; slot?: unknown };
 /** AC-AI-34: grams in one reference serving, as in the built-in dishes. Four meals then stay near the 5 g a day WHO advises. */
 const SALT_GRAMS = 1;
 const lessSalt = (l: unknown) => {
@@ -113,6 +113,10 @@ export class ModelEngine implements AiEngine {
     // children stay with the rule-based engine until a dietitian sets their limits (spec 020, decision 2)
     if (this.o.planWithModel === false || this.down || eaters.some((e) => e.ageYears < 18 || !this.o.consented(e.id))) return this.o.fallback.generatePlan(req);
 
+    // MYAI-069: a model whose dishes keep being refused must not cost the customer their plan. It gets one more try, and none when
+    // nothing it sent could be used.
+    if (this.submitted >= 2 || (this.submitted === 1 && req.slots.length >= this.lastAsked)) return this.o.fallback.generatePlan(req);
+
     const built = buildModelRequest(req, this.o.cuisines, this.o.answers ?? {});
     const ctx: ToolContext = {
       people: new Map([...built.realId].map(([alias, id]) => [alias, { ...eaters.find((e) => e.id === id)!, fastingToday: undefined }])),
@@ -146,12 +150,14 @@ export class ModelEngine implements AiEngine {
           if (!Array.isArray(out.meals)) return this.o.fallback.generatePlan(req);
           let meals: unknown[];
           try {
-            meals = this.suited((out.meals as RawMeal[]).flatMap((m) => this.accept(m, built.realId)), req.slots);
+            meals = this.suited((out.meals as RawMeal[]).flatMap((m) => this.accept(m, built.realId, reply.model)), req.slots);
           } catch {
             // a reply of the wrong shape, such as an empty entry: the customer still gets a plan (AC-MOD-12)
             return this.o.fallback.generatePlan(req);
           }
           this.used = reply.model;
+          this.submitted++;
+          this.lastAsked = req.slots.length;
           this.keepNotes(out.reviewNotes, eaters, built.realId);
           return { engineVersion: reply.model, promptVersion: PROMPT_VERSION, meals };
         }
@@ -207,6 +213,9 @@ export class ModelEngine implements AiEngine {
     if (!this.reviewNotes.includes(text)) this.reviewNotes.push(text);
   }
 
+  private submitted = 0;
+  private lastAsked = 0;
+
   /** The reviewer sees every medical answer, "I don't know" included (AC-DIE-08). */
   private noteAnswers(eaters: Person[]) {
     for (const p of new Map(eaters.map((e) => [e.id, e])).values())
@@ -249,12 +258,12 @@ export class ModelEngine implements AiEngine {
   }
 
   /** Drops a dish that names someone who was not asked about, or says something its ingredients do not. */
-  private accept(m: RawMeal, realId: Map<string, string>): Accepted[] {
+  private accept(m: RawMeal, realId: Map<string, string>, model: string): Accepted[] {
     const ids = Array.isArray(m.personIds) ? m.personIds.map((a) => realId.get(String(a))) : [];
     if (ids.length === 0 || ids.some((id) => !id)) return [];
     const lines = Array.isArray(m.lines) ? m.lines : [];
     if (mentionsUnlisted(`${String(m.name)}. ${String(m.method)}`, lines, this.o.ingredients)) return [];
-    return [{ ...m, lines: Array.isArray(m.lines) ? m.lines.map(lessSalt) : m.lines, personIds: ids as string[] }];
+    return [{ ...m, engineVersion: model, promptVersion: PROMPT_VERSION, lines: Array.isArray(m.lines) ? m.lines.map(lessSalt) : m.lines, personIds: ids as string[] }];
   }
 
   generateRecipe(r: RecipeRequest) {

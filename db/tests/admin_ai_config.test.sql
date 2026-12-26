@@ -50,5 +50,13 @@ BEGIN
   j := pg_temp.run(boss, 'select mymeal.admin_ai_config()::text')::jsonb;
   IF (j->>'trialDays')::int <> 9 OR j->'generation' <> 'false'::jsonb OR NOT j ? 'latest' THEN RAISE EXCEPTION 'FAIL config %', j; END IF; n := n + 1;
 
+  -- MYAI-070: staff can see when the AI stops answering; 'ok' and 'end_turn' are answers
+  IF j->'calls' IS DISTINCT FROM '{"total": 0, "failed": 0, "lastFailure": null}'::jsonb THEN RAISE EXCEPTION 'FAIL no calls yet %', j->'calls'; END IF; n := n + 1;
+  INSERT INTO mymeal.households (id, owner_id, name) VALUES ('00000000-0000-4000-8000-0000000070a1', cust, 'Home');
+  INSERT INTO mymeal.model_usage (household_id, model, prompt_version, input_tokens, output_tokens, ms, outcome, created_at)
+    SELECT '00000000-0000-4000-8000-0000000070a1', 'm', 'p', 0, 0, 1, x.o, now() - x.ago FROM (VALUES ('ok', interval '1 hour'), ('end_turn', interval '1 hour'), ('error', interval '2 hours'), ('timeout', interval '1 day'), ('error', interval '8 days')) x(o, ago);
+  j := pg_temp.run(boss, 'select mymeal.admin_ai_config()::text')::jsonb -> 'calls';
+  IF (j->>'total')::int <> 4 OR (j->>'failed')::int <> 2 OR j->>'lastFailure' IS NULL THEN RAISE EXCEPTION 'FAIL calls %', j; END IF; n := n + 1;
+
   RAISE EXCEPTION 'PASSED % assertions', n;
 END $t$;

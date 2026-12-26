@@ -19,6 +19,7 @@ const WORDS: Record<string, string> = {
   no_such_meal: "We could not find that meal.",
   no_such_plan: "We could not find that plan.",
   no_consent: "Consent to use health data is needed before this meal can change.",
+  search_failed: "We could not look for other dishes just now. Please try again in a minute.",
   meal_skipped: "This meal is skipped.",
   no_such_option: "That choice is no longer available. Please look again.",
   option_mismatch: "That choice is no longer available. Please look again.",

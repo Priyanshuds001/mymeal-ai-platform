@@ -28,6 +28,9 @@ const meal = z.object({
   packed: z.boolean().optional().default(false),
   /** A water-only meal is never planned, so at least one ingredient is required (SAF-13). */
   lines: z.array(line).min(1),
+  /** Who wrote this dish, when one plan holds dishes from two engines. Set by our code, never by a model. */
+  engineVersion: z.string().min(1).optional(),
+  promptVersion: z.string().min(1).optional(),
 });
 
 const planOutput = z.object({

@@ -25,7 +25,7 @@ export function VerificationScreen({ view, canReopen, setCheck, review, extras }
       <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
         <div style={{ ...card, flex: "1.3 1 460px", alignSelf: "flex-start" }}>
           <CardHead title="Applications" />
-          <div className="scroll">
+          <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
             <table className="t">
               <thead><tr><th>Cook</th><th>Applied</th><th>Step</th><th>Checks</th></tr></thead>
               <tbody>

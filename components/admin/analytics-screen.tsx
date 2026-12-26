@@ -68,7 +68,7 @@ export function AnalyticsScreen({ range, tiles, weeks, months, areas }: {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         <div style={{ ...card, flex: "1 1 400px", minWidth: 0 }}>
           <CardHead title="By area" action={<Link href="/admin/settings" style={{ ...button.plain, ...small }}>Open settings</Link>} />
-          <div className="scroll">
+          <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
             <table className="t">
               <thead><tr><th>Area</th><th>Households</th><th>Cooks</th><th>Late visits</th><th>Rating</th></tr></thead>
               <tbody>

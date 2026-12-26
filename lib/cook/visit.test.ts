@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { allergyTick, missingToServe, missingToStart, readyCount, amount, clock, nextVisit, portions, visitState, homeColor, homeTag } from "./visit";
+import { finishedNote, allergyTick, missingToServe, missingToStart, readyCount, amount, clock, nextVisit, portions, visitState, homeColor, homeTag } from "./visit";
+
+describe("MYAI-076 an ingredient marked as finished", () => {
+  it("is named before the cook starts, and only for this dish", () => {
+    const list = [{ id: "spinach", name: "Spinach" }, { id: "dal", name: "Toor dal" }, { id: "oil", name: "Oil" }];
+    expect(finishedNote(list, [])).toBeNull();
+    expect(finishedNote(list, ["rice"])).toBeNull();
+    expect(finishedNote(list, ["spinach"])).toBe("Spinach is marked as finished. Check with the home or ask the admin team before you start.");
+    expect(finishedNote(list, ["oil", "spinach"])).toBe("Spinach and Oil are marked as finished. Check with the home or ask the admin team before you start.");
+  });
+});
 
 describe("AC-COOK-19 what is still to confirm is counted", () => {
   it("counts only the ticks that belong to the list", () => {

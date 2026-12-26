@@ -14,6 +14,8 @@ export interface PlanMeal extends StoredMeal {
   changedAfterConfirm?: boolean;
   /** AC-PLN-51: ISO instant the cook's visit starts, when swapping closes. Null once cooking has begun; undefined when the database did not say. */
   swapClosesAt?: string | null;
+  /** Already on the table, so a later health change cannot hold it. */
+  served?: boolean;
 }
 
 export interface Review {

@@ -27,14 +27,16 @@ const TAGS: Record<string, string> = {
 /** Every tag a picked or typed allergy can map to; anything else is not a tag the safety rules know. */
 export const KNOWN_ALLERGENS: ReadonlySet<string> = new Set(Object.values(TAGS));
 
-const SPEAKS_OF_ALLERGY = /allerg|intoleran|c?oeliac|celiac|anaphyla|gluten[ -]sensitiv/i;
-// These word lists are copied into mymeal.written_allergies (migration 0097) for the cook; allergens.test.ts fails if they differ.
+// how people spell allergy, allergic and allergies: alergy, allegic, elergy, alargic (MYAI-060)
+const MISSPELT = /^(al+[ea]r+g|al+eg|el+[ea]rg)(y|ies|ie|ic|i|ys|en|ens)$/;
+const SPEAKS_OF_ALLERGY = /allerg|intoleran|c?oeliac|celiac|anaphyla|gluten[ -]sensitiv|reaction|\b(al+[ea]r+g|al+eg|el+[ea]rg)(y|ies|ie|ic|i|ys|en|ens)\b|[एअॲऍ]लर्ज/i;
+// These word lists are copied into mymeal.written_allergies (migration 0133) for the cook; allergens.test.ts fails if they differ.
 // things people are allergic to that are not food
 const NOT_FOOD = new Set("dust pollen mite mites pet pets cat cats dog dogs animal animals insect insects bee bees latex nickel penicillin sulfa drug drugs medicine medicines seasonal skin".split(" "));
 // words that go with those and name no food; any other word beside them may be a food ("skin allergy from brinjal")
 const AROUND_NOT_FOOD = new Set("hair fur dander sting stings bite bites hay fever rhinitis asthma eczema dermatitis rash rashes hives itching itchy winter summer spring monsoon season seasons weather cream creams soap soaps detergent perfume smoke medication medications antibiotic antibiotics tablet tablets injection injections house in on during only when due gets get causes cause".split(" "));
 const EXTRA: Record<string, string> = { coeliac: "gluten", celiac: "gluten", lactose: "milk" };
-const FILLER = new Set("and or to of a an the my i is am has have also with from severe severely mild allergy allergies allergic intolerance intolerant disease free food foods sensitivity sensitive anaphylaxis".split(" "));
+const FILLER = new Set("and or to of a an the my i is am has have also with from severe severely mild allergy allergies allergic intolerance intolerant disease free food foods sensitivity sensitive anaphylaxis bad reaction reactions".split(" "));
 // a sentence that starts like this may be a denial ("no known allergies") or not ("no peanuts, severe allergy")
 const STARTS_WITH_NO = /^\s*(no|nil|none)\b/i;
 const DENIAL = new Set("no nil none not known any other except but than apart please anything at all history that know so far intolerances".split(" "));
@@ -51,7 +53,7 @@ export function allergiesInText(texts: string[]): { allergens: string[]; unknown
   for (const text of texts) {
     if (!SPEAKS_OF_ALLERGY.test(text)) continue;
     const negated = STARTS_WITH_NO.test(text);
-    let rest = ` ${text.toLowerCase().replace(/[^a-z]+/g, " ")} `;
+    let rest = ` ${text.toLowerCase().replace(/[^a-z]+/g, " ").split(" ").map((w) => (MISSPELT.test(w) ? "allergy" : w)).join(" ")} `;
     const notFood = rest.split(" ").some((w) => NOT_FOOD.has(w));
     let named = false;
     // longest first, so "tree nuts" is read before anything inside it

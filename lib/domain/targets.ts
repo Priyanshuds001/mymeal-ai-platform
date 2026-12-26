@@ -70,8 +70,12 @@ export interface Targets {
   flooredAtMinimum: boolean;
 }
 
-/** Losing weight is not planned for someone already underweight (WHO BMI below 18.5). */
-const underweightAndLosing = (p: Person): boolean => p.goal === "lose" && p.weightKg / (p.heightCm / 100) ** 2 < CONFIG.underweightBmi;
+type Body = Pick<Person, "ageYears" | "heightCm" | "weightKg">;
+/** WHO: an adult BMI below 18.5. A child's BMI is read against age, and every child is checked anyway. */
+export const isUnderweight = (p: Body): boolean => p.ageYears >= CONFIG.adultAge && p.weightKg / (p.heightCm / 100) ** 2 < CONFIG.underweightBmi;
+
+/** A person losing weight towards a weight that would itself be underweight. */
+export const aimsTooLow = (p: Body & Pick<Person, "goal" | "targetWeightKg">): boolean => p.goal === "lose" && isUnderweight({ ...p, weightKg: p.targetWeightKg });
 
 export function isMedicallyFlagged(p: Person): boolean {
   return (
@@ -81,7 +85,8 @@ export function isMedicallyFlagged(p: Person): boolean {
     p.pregnant ||
     p.breastfeeding ||
     p.ageYears < CONFIG.adultAge ||
-    underweightAndLosing(p) ||
+    isUnderweight(p) ||
+    aimsTooLow(p) ||
     (p.goal === "lose" && p.paceKgPerWeek > active.reviewAbove)
   );
 }
@@ -92,7 +97,7 @@ export function calculateTargets(p: Person): Targets {
   const daily = (Math.min(p.paceKgPerWeek, active.maxPace) * CONFIG.kcalPerKg) / 7;
   // a cut for someone still growing is for a dietitian to set, never automatic
   // nor in pregnancy or breastfeeding, whatever goal was picked
-  const mayCut = p.ageYears >= CONFIG.adultAge && !underweightAndLosing(p) && !p.pregnant && !p.breastfeeding;
+  const mayCut = p.ageYears >= CONFIG.adultAge && !isUnderweight(p) && !p.pregnant && !p.breastfeeding;
   let kcal = p.goal === "lose" && mayCut ? tdee - daily : p.goal === "gain" ? tdee + daily : tdee;
   // when the sex is not known the higher minimum applies: eating too little is the risk to avoid
   const floor = p.ageYears < CONFIG.adultAge ? childMinimum(p.sex, p.ageYears) : p.sex === "female" ? active.minKcalFemale : active.minKcalMale;

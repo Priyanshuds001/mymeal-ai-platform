@@ -19,6 +19,20 @@ describe("an allergy that also names something that is not food (AC-SF-03)", () 
   });
 });
 
+describe("MYAI-060 an allergy that is misspelled or written in Hindi", () => {
+  it("still blocks the food it names", () => {
+    for (const text of ["alergic to peanuts", "peanut alergy", "allegic to peanut", "Peanuts - allergie", "alargic to peanuts", "elergy peanut", "allergi peanut", "bad reaction to peanuts", "peanut reactions"])
+      expect(allergiesInText([text]), text).toEqual({ allergens: ["peanut"], unknown: [] });
+    expect(allergiesInText(["prawn alergy and kiwi"])).toEqual({ allergens: ["shellfish"], unknown: ["prawn alergy and kiwi"] });
+  });
+  it("blocks every dish when the food cannot be read, until the team has matched it", () => {
+    for (const text of ["मूंगफली से एलर्जी", "दूध की अलर्जी", "शेंगदाण्याची ॲलर्जी"]) expect(allergiesInText([text]), text).toEqual({ allergens: [], unknown: [text] });
+  });
+  it("leaves ordinary dislikes and denials alone", () => {
+    for (const text of ["large onions", "allegedly healthy food", "peanuts", "no alergies", "dust alergy", "energy drinks"]) expect(allergiesInText([text]), text).toEqual({ allergens: [], unknown: [] });
+  });
+});
+
 describe("writtenAllergies, for the screens that list allergies (AC-SF-03)", () => {
   it("reads conditions, own dislikes and the household's, and leaves out what was also picked", () => {
     expect(writtenAllergies({ allergies: [{ allergen: "peanut" }], typedConditions: ["milk allergy"], dislikes: ["peanut allergy", "okra"] }, ["kiwi allergy"]))
@@ -27,7 +41,7 @@ describe("writtenAllergies, for the screens that list allergies (AC-SF-03)", () 
 });
 
 describe("the database reads a sentence with the same words", () => {
-  const sql = readFileSync(join(process.cwd(), "db/migrations/0122_typed_allergy_words.sql"), "utf8");
+  const sql = readFileSync(join(process.cwd(), "db/migrations/0133_misspelled_allergies.sql"), "utf8");
   const list = (name: string) => new RegExp(`\\b${name} constant text\\[\\] := string_to_array\\('([^']*)'`).exec(sql)?.[1].split(" ").sort();
 
   it("has the same foods and word lists as this file", () => {

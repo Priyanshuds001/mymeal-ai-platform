@@ -14,7 +14,7 @@ const SECONDARY = ["plan", "pause", "household", "notifications", "fasting", "on
 
 /** AC-NAT-05, 06: every screen in this group is behind the gate. Signed-out goes to sign-in; another role is told this is the wrong app. */
 export default function AppLayout() {
-  const { user, signOut } = useSession();
+  const { user, unreachable, retry, signOut } = useSession();
   const gate = nativeGate(user, "customer");
   useTrail();
   // goals shown here use the same limits as the planner
@@ -22,6 +22,19 @@ export default function AppLayout() {
     if (gate === "allowed") void loadPlanLimits(supabase);
   }, [gate]);
   if (gate === "loading") {
+    if (unreachable) {
+      return (
+        <View style={ui.page}>
+          <View style={ui.card}>
+            <Text accessibilityRole="alert" style={ui.title}>We could not connect</Text>
+            <Text style={ui.body}>You are still signed in. Check your internet and try again.</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Try again" onPress={() => void retry()} style={ui.button}>
+              <Text style={ui.buttonText}>Try again</Text>
+            </Pressable>
+          </View>
+        </View>
+      );
+    }
     return (
       <View style={ui.page}>
         <ActivityIndicator accessibilityLabel="Loading" />

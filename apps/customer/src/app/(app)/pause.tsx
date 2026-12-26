@@ -80,7 +80,7 @@ function PauseScreen() {
           <Calendar start={today} min={today} today={today} range={range} onPick={(iso) => setRange((r) => pickRange(r, iso))} />
           <View style={{ backgroundColor: colors.limeTint, borderRadius: 18, padding: 12, marginTop: 12 }}>
             <Text accessibilityRole="alert" style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{rangeSummary(range.start, range.end)}</Text>
-            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{`${withCookTold("Meals on these days are not cooked or charged.", cook, "Your cook is told.")}${range.end ? ` Service resumes ${resumeOn(range.end)}.` : ""}`}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{`${withCookTold("Meals on these days are not cooked.", cook, "Your cook is told.")}${range.end ? ` Service resumes ${resumeOn(range.end)}.` : ""}`}</Text>
           </View>
         </>
       ) : null}

@@ -9,7 +9,9 @@ DECLARE
 BEGIN
   -- the same sentences as lib/onboarding/allergens.test.ts and to-household-draft.test.ts
   FOR r IN SELECT * FROM (VALUES
-    ('peanut allergy', '{peanut}'::text[]), ('No peanuts - severe allergy', '{peanut}'), ('No known allergies except peanut', '{peanut}'),
+    ('peanut allergy', '{peanut}'::text[]), ('alergic to peanuts', '{peanut}'), ('peanut alergy', '{peanut}'), ('allegic to peanut', '{peanut}'), ('elergy peanut', '{peanut}'),
+    ('bad reaction to peanuts', '{peanut}'), ('prawn alergy and kiwi', '{prawn alergy and kiwi,shellfish}'), ('मूंगफली से एलर्जी', '{मूंगफली से एलर्जी}'), ('शेंगदाण्याची ॲलर्जी', '{शेंगदाण्याची ॲलर्जी}'),
+    ('large onions', '{}'), ('no alergies', '{}'), ('dust alergy', '{}'), ('energy drinks', '{}'), ('No peanuts - severe allergy', '{peanut}'), ('No known allergies except peanut', '{peanut}'),
     ('Tree nuts allergy', '{tree_nut}'), ('coeliac disease', '{gluten}'), ('Lactose intolerant', '{milk}'),
     ('kiwi allergy', '{kiwi allergy}'), ('peanut and kiwi allergy', '{peanut,peanut and kiwi allergy}'), ('No brinjal - allergy', '{no brinjal - allergy}'),
     ('Skin allergy from brinjal', '{skin allergy from brinjal}'), ('Dust and kiwi allergy', '{dust and kiwi allergy}'),

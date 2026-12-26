@@ -3,6 +3,7 @@ import { poorChoice, proteinFamilies } from "../domain/suits";
 import { shareOf } from "../domain/slot-share";
 import { calculateTargets } from "../domain/targets";
 import type { Activity, Goal, Sex } from "../domain/types";
+import { conditionsInText, KNOWN_CONDITIONS, withWritten } from "../onboarding/conditions";
 
 /** What the plan review screen suggests. Worked out from the app's own target rules, not by a language model. */
 export interface ReviewPerson {
@@ -24,11 +25,13 @@ export interface Recommendation {
 const idByName = new Map(Object.values(sampleIngredients).map((i) => [i.name.toLowerCase(), i.id]));
 const linesOf = (m: ReviewMeal) => (m.lines ?? []).flatMap((l) => { const id = idByName.get(l.name.toLowerCase()); return id ? [{ ingredientId: id, grams: l.grams }] : []; });
 const SHOWN = 6;
+/** The page gives picked conditions and the customer's own words in one list. */
+const known = (conditions: string[]) => withWritten(conditions.filter((c) => KNOWN_CONDITIONS.has(c)), conditions);
 
 /** AC-PLN-50: the dishes to look at first for this person, and days with soya at more than one meal. */
 function lookFirst(p: ReviewPerson, meals: ReviewMeal[]): string[] {
   const mine = meals.filter((m) => m.dish && m.eaters.some((e) => e.name === p.name));
-  const eater = { conditions: p.conditions, pregnant: p.pregnant, ageYears: p.ageYears ?? 99 };
+  const eater = { conditions: known(p.conditions), pregnant: p.pregnant, ageYears: p.ageYears ?? 99 };
   const dishes = [...new Set(mine.flatMap((m) => {
     const why = poorChoice(eater, linesOf(m), sampleIngredients);
     return why.length ? [`${m.dish} (${why.map((w) => (w === "protein" ? "high in protein" : sampleIngredients[w].name.toLowerCase())).join(", ")})`] : [];
@@ -55,14 +58,14 @@ export function recommend(people: ReviewPerson[], meals: ReviewMeal[], blocked: 
 
     const mine = meals.flatMap((m) => m.eaters.filter((e) => e.name === p.name).map((e) => ({ ...e, date: m.date, meal: m.meal })));
     const b = p.body;
-    if (!mine.length || !b?.sex || !b.heightCm || !b.weightKg || !b.activity || !b.goal || p.ageYears === null) {
+    if (!mine.length || !b?.sex || !b.heightCm || !b.weightKg || !b.activity || !b.goal || p.ageYears === null || ((b.goal === "lose" || b.goal === "gain") && b.pace === null)) {
       byHand.push(`${p.name}: not enough details to compare with a daily target.`);
       continue;
     }
     const t = calculateTargets({
       id: p.name, name: p.name, sex: b.sex, ageYears: p.ageYears, heightCm: b.heightCm, weightKg: b.weightKg, targetWeightKg: b.weightKg,
       goal: b.goal, paceKgPerWeek: b.pace ?? 0, activity: b.activity, diet: "vegetarian", allergies: [], unmappedAllergies: [],
-      conditions: p.conditions, unmappedConditions: [], medicines: p.medicines, pregnant: p.pregnant, breastfeeding: p.breastfeeding,
+      conditions: known(p.conditions), unmappedConditions: [], medicines: p.medicines, pregnant: p.pregnant, breastfeeding: p.breastfeeding,
     });
     const dates = [...new Set(mine.map((e) => e.date))], days = dates.length;
     // the target for the meals in this plan, averaged over its days: meals the home did not ask for are not missing food
@@ -75,8 +78,9 @@ export function recommend(people: ReviewPerson[], meals: ReviewMeal[], blocked: 
     if (Math.abs(kcal - wantKcal) > wantKcal * 0.1) {
       changes.push(`${p.name}: ${kcal > wantKcal ? "lower" : "raise"} calories by about ${Math.abs(kcal - wantKcal)} a day (plan ${kcal}, target ${wantKcal}${part}).`);
     }
-    // with a kidney condition, more protein is never suggested by the software
-    if (protein < wantProtein * 0.9 && !p.conditions.includes("kidney")) {
+    // with a kidney condition, or one we cannot name, more protein is never suggested by the software
+    const unnamed = p.conditions.some((c) => !KNOWN_CONDITIONS.has(c) && !conditionsInText([c]).length);
+    if (protein < wantProtein * 0.9 && !unnamed && !known(p.conditions).includes("kidney")) {
       changes.push(`${p.name}: add about ${wantProtein - protein} g of protein a day (plan ${protein} g, target ${wantProtein} g${part}), with foods that suit their diet and allergies.`);
     }
   }

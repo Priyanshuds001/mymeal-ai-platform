@@ -6,6 +6,7 @@ import { medicalWeekStarted, swapOpen } from "./swap";
 import { mealKey } from "./plan";
 import { unskipMeal } from "./skip-pause";
 import { isHeld } from "./recheck";
+import { planWords } from "./error-words";
 import type { PlanMeal, ReviewPlan } from "./types";
 
 /** What the Weekly plan, Today's meals and Skip screens show (AC-PLN-02, 14, 22). Pure: the screens only draw it. */
@@ -87,8 +88,10 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
   const consentMissing = m.personIds.length === 0 || m.personIds.some((id) => !ctx.hasConsent(id));
   const running = medicalWeekStarted(plan, ctx.now);
 
-  const canPortion = !m.skip && !closed && before && !consentMissing;
-  const canSwap = !m.skip && !closed && !consentMissing && swapOpen(plan, m, ctx.now) && plan.status !== "pending_dietitian_review" && !running;
+  const waiting = plan.status === "pending_dietitian_review";
+
+  const canPortion = !m.skip && !closed && before && !consentMissing && !waiting && !running;
+  const canSwap = !m.skip && !closed && !consentMissing && swapOpen(plan, m, ctx.now) && !waiting && !running;
   const canChange = canPortion || canSwap;
 
   let lockedReason: string | null = null;
@@ -98,6 +101,7 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
   else if (!before && m.swapClosesAt !== undefined && !swapOpen(plan, m, ctx.now)) lockedReason = "It is too late to change this meal.";
   else if (!before) lockedReason = cutoffSentence(date);
   else if (consentMissing) lockedReason = "Waiting for consent to use health data";
+  else if (running) lockedReason = planWords("plan_started");
 
   const canSkip = !m.skip && !closed && before;
 
@@ -109,7 +113,7 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
     fasting: m.personIds.some((id) => plan.fasting.some((f) => f.memberId === id && f.day === m.day && fastCovers(f, m.slot))),
     skipped: !!m.skip,
     skippedBecause: m.skip?.reason ?? null,
-    held: !m.skip && date >= indiaToday(ctx.now) && (isHeld(plan, m) || (plan.status === "pending_dietitian_review" && !!plan.confirmedAt)),
+    held: !m.skip && !m.served && date >= indiaToday(ctx.now) && (isHeld(plan, m) || (plan.status === "pending_dietitian_review" && !!plan.confirmedAt)),
     changedAfterConfirm: !!m.changedAfterConfirm,
     canChange,
     canSwap,

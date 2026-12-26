@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SAMPLE, SAMPLE_TODAY } from "@/lib/admin/screens/sample";
 import { assignView, assignmentsView, directoryView, mealPanel, profileView, scheduleView, verificationView } from "@/lib/admin/screens/views";
+import { AiScreen, type AiConfig } from "./ai-screen";
 import { AssignPage } from "./assign-screen";
 import { AssignmentsScreen } from "./assignments-screen";
 import { HomeScreen, MemberForm } from "./customer-screens";
@@ -24,6 +25,16 @@ describe("spec 025 visit notes", () => {
 
   it("AC-VN-06 says when there is nothing", () => {
     has(html(<VisitNotesScreen days={30} rows={[]} />), "No unchecked dishes or leftovers in the last 30 days.");
+  });
+});
+
+describe("MYAI-070 the AI page", () => {
+  const config: AiConfig = { generation: true, modelPlanner: true, trialDays: 7, minKcalFemale: 1200, minKcalMale: 1500, maxPace: 0.75, reviewAbove: 0.5, latest: null, calls: { total: 0, failed: 0, lastFailure: null } };
+  const page = (calls: AiConfig["calls"]) => html(<AiScreen config={{ ...config, calls }} onSave={noop} />);
+  it("says when the AI is not answering", () => {
+    has(page(config.calls), "No calls in the last 7 days");
+    has(page({ total: 12, failed: 0, lastFailure: null }), "12 calls in the last 7 days, all answered");
+    has(page({ total: 4, failed: 4, lastFailure: "2026-12-26T06:00:00Z" }), "4 of 4 calls failed in the last 7 days", "26 Dec", "Check the Groq key", "role=\"alert\"");
   });
 });
 

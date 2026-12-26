@@ -8,7 +8,7 @@ import type { PlanMeal, ReviewPlan } from "./types";
 
 /** The same rule as the cook's view (`mymeal.cook_meals`): a flagged week, and the meal unchecked or checked before an eater changed. */
 export function isHeld(plan: ReviewPlan, meal: PlanMeal): boolean {
-  if (!plan.unsafeFlags.length) return false;
+  if (!plan.unsafeFlags.length || meal.served) return false;
   if (!meal.checked || !meal.checkedAt) return true;
   const checked = Date.parse(meal.checkedAt);
   return meal.personIds.some((id) => Date.parse(plan.healthChangedAt?.[id] ?? "") > checked);

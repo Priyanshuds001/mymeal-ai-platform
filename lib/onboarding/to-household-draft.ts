@@ -2,6 +2,7 @@ import { CUISINES, NOT_SURE } from "./form-spec";
 import type { FastingDay, HouseholdDraft, MemberDraft } from "../ai/types";
 import { allergiesInText } from "./allergens";
 import { daysBetween, parseIsoDate, weekdayIndex } from "./dates";
+import { withWritten } from "./conditions";
 import { ageOf, paceToKg, toDomainGoal } from "./member";
 import type { HouseholdAnswers, MemberAnswers } from "./types";
 
@@ -34,7 +35,7 @@ function toMemberDraft(m: MemberAnswers, today: string, homeDislikes: string[] =
   }
   draft.unmappedAllergies = [...(m.typedAllergies ?? []), ...written.unknown];
   draft.conditionsDeclared = m.conditionsDeclared === true;
-  draft.conditions = m.conditions ?? [];
+  draft.conditions = withWritten(m.conditions ?? [], m.typedConditions ?? []);
   draft.unmappedConditions = m.typedConditions ?? [];
   draft.medicines = m.medicines ?? [];
   draft.pregnant = m.pregnant ?? false;
