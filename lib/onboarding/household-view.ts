@@ -112,6 +112,12 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
   };
 }
 
+/**
+ * AC-ONB-41: a new account has a home but no answers. No plan can be made without a chosen meal, so it is sent to the household steps
+ * before any plan screen. False when the answers could not be read: nobody is sent back to sign-up because of a bad connection.
+ */
+export const needsDetails = (h: HouseholdAnswers | null | undefined): boolean => !!h && h.mealsWanted.length === 0;
+
 /** The Household screen's data. `h` must carry `consentGiven` read from the consent records, never from the form. */
 export function buildHouseholdView(h: HouseholdAnswers, today: string): HouseholdView {
   const holder = h.members.find((m) => m.isAccountHolder);

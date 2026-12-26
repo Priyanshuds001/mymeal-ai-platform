@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { outcomeFromReply } from "./phone-reply";
-import { SmsNotEnabled, askForCode, checkCode, codeErrorKind } from "./phone-sign-in";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { askPhoneRoute, outcomeFromReply, outcomeMessage, tokensFromReply } from "./phone-reply";
+import { AskedTooSoon, CodeNotSent, SmsNotEnabled, askForCode, checkCode, codeErrorKind, sendErrorKind } from "./phone-sign-in";
 import type { CodeProvider } from "./ports";
 import { FakeCodeProvider, fakeClock, memoryThrottle } from "./test-helpers";
 
@@ -86,6 +86,71 @@ describe("checking a code (AC-AUTH-03, 05, 11)", () => {
     await askForCode(deps, { phone: NUMBER }, "ip");
     expect(await checkCode(deps, { phone: NUMBER, code: provider.code })).toEqual({ status: "inactive" });
     expect(signedOut).toHaveLength(1);
+  });
+});
+
+describe("the cook app uses the same limits (AC-AUTH-33)", () => {
+  it("lets a cook in, and a customer who comes to apply, but no staff", async () => {
+    for (const [role, status] of [["cook", "ok"], ["customer", "ok"], ["admin", "different_app"], ["dietitian", "different_app"]] as const) {
+      const { deps, provider } = setup();
+      provider.addUser("+919876543210", role);
+      await askForCode(deps, { app: "cook", phone: NUMBER }, "ip");
+      expect((await checkCode(deps, { app: "cook", phone: NUMBER, code: provider.code })).status).toBe(status);
+    }
+  });
+
+  it("counts requests from both apps together, and still refuses a switched-off cook", async () => {
+    const { deps, provider } = setup();
+    provider.addUser("+919876543210", "cook", false);
+    await askForCode(deps, { app: "cook", phone: NUMBER }, "ip");
+    expect(await checkCode(deps, { app: "cook", phone: NUMBER, code: provider.code })).toEqual({ status: "inactive" });
+    await askForCode(deps, { phone: NUMBER }, "ip");
+    await askForCode(deps, { app: "cook", phone: NUMBER }, "ip");
+    expect((await askForCode(deps, { app: "cook", phone: NUMBER }, "ip")).status).toBe("too_many_requests");
+  });
+});
+
+describe("a text that was not sent (AC-AUTH-32)", () => {
+  it("says to wait a minute, or that it could not be sent, and never blames the internet", async () => {
+    const { deps } = setup();
+    expect(await askForCode({ ...deps, provider: broken(new AskedTooSoon()) }, { phone: NUMBER }, "ip")).toEqual({ status: "too_many_requests", retryAfterSec: 60 });
+    expect(await askForCode({ ...deps, provider: broken(new CodeNotSent()) }, { phone: NUMBER }, "ip")).toEqual({ status: "not_sent" });
+    expect(outcomeMessage({ ok: false, reason: "not_sent" })).toBe("We could not send the code just now. Try again in a few minutes.");
+    expect(outcomeMessage({ ok: false, reason: "too_many_requests", retryAfterSec: 60 })).toContain("1 minute.");
+  });
+
+  it("tells asking too soon from the project's limit and a gateway fault", () => {
+    const code = "over_sms_send_rate_limit";
+    expect(sendErrorKind({ code, status: 429, message: "For security purposes, you can only request this after 41 seconds." })).toBe("too_soon");
+    expect(sendErrorKind({ code, status: 429, message: "SMS rate limit exceeded" })).toBe("not_sent");
+    expect(sendErrorKind({ code: "sms_send_failed", status: 422, message: "Error sending" })).toBe("not_sent");
+    expect(sendErrorKind({ code: "phone_provider_disabled", status: 400 })).toBe("off");
+  });
+});
+
+describe("what the phone sends and keeps", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("asks the website, and answers null when it is not reached", async () => {
+    const fetched = vi.fn(async () => Response.json({ status: "sent" }));
+    vi.stubGlobal("fetch", fetched);
+    expect(await askPhoneRoute("https://site.test/", { action: "send" })).toEqual({ status: "sent" });
+    expect(fetched).toHaveBeenCalledWith("https://site.test/api/auth/phone", expect.objectContaining({ method: "POST" }));
+    vi.stubGlobal("fetch", async () => { throw new Error("offline"); });
+    expect(await askPhoneRoute("https://site.test", {})).toBeNull();
+    expect(await askPhoneRoute(undefined, {})).toBeNull();
+  });
+  it("gives up after 20 seconds with no answer", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", (_: string, o: RequestInit) => new Promise((_ok, no) => o.signal?.addEventListener("abort", () => no(new Error("aborted")))));
+    const asked = askPhoneRoute("https://site.test", {});
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await asked).toBeNull();
+    vi.useRealTimers();
+  });
+  it("takes a session only when both parts are there", () => {
+    expect(tokensFromReply({ accessToken: "a", refreshToken: "r" })).toEqual({ access_token: "a", refresh_token: "r" });
+    expect(tokensFromReply({ accessToken: "a" })).toBeNull();
+    expect(tokensFromReply(null)).toBeNull();
   });
 });
 

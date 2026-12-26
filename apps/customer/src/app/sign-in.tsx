@@ -6,7 +6,10 @@ import { nativeGate } from "@core/auth/native-guard";
 import { RESEND_SECONDS, canSignIn, displayNumber, resendLabel } from "@core/auth/code-entry";
 import { AuthBanner, AuthButton, CodeBoxes, OrDivider, PhoneField, SwitchLine } from "../auth-ui";
 import { Icon } from "../icons";
-import { GOOGLE_READY, continueWithGoogle, outcomeMessage, requestCode, verifyCode } from "../phone-auth";
+import { googleMessage } from "@core/auth/google-return";
+import { outcomeMessage } from "@core/auth/phone-reply";
+import { continueWithGoogle, useGoogleOn } from "../google-auth";
+import { requestCode, verifyCode } from "../phone-auth";
 import { useSession } from "../session";
 import { devSignInOn, supabase } from "../supabase";
 import { colors, ui } from "../theme";
@@ -14,18 +17,19 @@ import { Text, TextInput } from "../ui";
 
 /**
  * Board 20, "Sign in": mobile number, the code we sent, "Resend code in 0:24", Sign in, Continue with Google, Create an account.
- * The code path answers "not switched on yet" until an SMS provider is on, and Google until its app IDs exist (phone-auth.ts). Below them, in
+ * The code path answers "not switched on yet" until an SMS provider is on; the Google button shows once Google is on. Below them, in
  * development builds only, the email and password form carried over from AC-PLN-42 keeps testing possible; it never says which of the two was wrong.
  */
 export default function SignIn() {
   const { user } = useSession();
-  const params = useLocalSearchParams<{ phone?: string; sent?: string }>();
+  const params = useLocalSearchParams<{ phone?: string; sent?: string; google?: string }>();
   const [number, setNumber] = useState(displayNumber(params.phone ?? ""));
   const [code, setCode] = useState("");
   const [left, setLeft] = useState(params.sent ? RESEND_SECONDS : 0);
   const [asked, setAsked] = useState(Boolean(params.sent));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(googleMessage(params.google));
   const [busy, setBusy] = useState(false);
+  const googleOn = useGoogleOn();
 
   useEffect(() => {
     if (left <= 0) return;
@@ -56,8 +60,9 @@ export default function SignIn() {
 
   async function google() {
     setError(null);
-    const r = await continueWithGoogle();
-    if (!r.ok) setError(outcomeMessage(r, "google"));
+    setBusy(true);
+    setError(googleMessage(await continueWithGoogle()));
+    setBusy(false);
   }
 
   const wait = resendLabel(left);
@@ -99,7 +104,7 @@ export default function SignIn() {
         <View style={{ marginTop: 10 }}>
           <AuthButton label="Sign in" tone="dark" disabled={busy || !canSignIn(number, code)} onPress={() => void signIn()} />
         </View>
-        {GOOGLE_READY ? <><OrDivider /><AuthButton label="Continue with Google" tone="white" onPress={() => void google()} /></> : null}
+        {googleOn ? <><OrDivider /><AuthButton label="Continue with Google" tone="white" disabled={busy} onPress={() => void google()} /></> : null}
         <SwitchLine text="New here?" action="Create an account" onPress={() => router.push("/sign-up")} />
 
         <DevSignIn />

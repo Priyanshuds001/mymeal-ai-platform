@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import Svg, { Circle, Rect } from "react-native-svg";
+import { RESEND_SECONDS, resendLabel } from "@core/auth/code-entry";
 import { Button, Label, Message, Page, Wordmark } from "../components";
 import { Text, TextInput } from "../ui";
 import { readMe, sendCode, verifyCode } from "../cook-data";
@@ -15,6 +16,20 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
+  const again = async () => {
+    if (busy || left > 0) return;
+    setBusy(true);
+    const r = await sendCode(phone);
+    setBusy(false);
+    if (r.ok) { setCode(""); setLeft(RESEND_SECONDS); }
+    setNote(r.ok ? "We sent a new code to your phone." : r.message);
+  };
   const submit = async () => {
     if (busy) return;
     if (phone.length !== 10) return setNote("Enter your 10-digit mobile number.");
@@ -26,6 +41,7 @@ export default function SignIn() {
     if (!r.ok) return setNote(r.message);
     if (!sent) {
       setSent(true);
+      setLeft(RESEND_SECONDS);
       return setNote("We sent a code to your phone.");
     }
     router.replace(cook ? "/today" : "/application");
@@ -62,6 +78,11 @@ export default function SignIn() {
       ) : null}
       <Message text={note} />
       <Button tone="green" label={busy ? "Please wait…" : sent ? "Verify code" : "Send code"} onPress={() => void submit()} />
+      {sent ? (
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || left > 0 }} disabled={busy || left > 0} onPress={() => void again()} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 14, fontWeight: "800", color: left > 0 ? "#686D84" : "#3F7A0A" }}>{resendLabel(left) ?? "Send a new code"}</Text>
+        </Pressable>
+      ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 8 }}>
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
         <Text style={{ fontSize: 12, color: colors.muted }}>new to MyMeal AI?</Text>

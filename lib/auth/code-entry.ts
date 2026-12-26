@@ -1,8 +1,9 @@
 import { normalizeIndianMobile } from "./phone";
 
-/** Board 20: six boxes for the code (AC-AUTH-03) and a 30 second wait before "Resend code" works again. */
+/** Board 20: six boxes for the code (AC-AUTH-03) and the wait before "Resend code" works again.
+ * Supabase sends one number at most one text a minute, so a shorter wait would offer a resend that is refused. */
 export const CODE_LENGTH = 6;
-export const RESEND_SECONDS = 30;
+export const RESEND_SECONDS = 60;
 
 /** What a code box row accepts: digits only, at most six. */
 export const codeDigits = (raw: string): string => raw.replace(/\D/g, "").slice(0, CODE_LENGTH);

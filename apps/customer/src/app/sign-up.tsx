@@ -5,7 +5,10 @@ import { nativeGate } from "@core/auth/native-guard";
 import { normalizeIndianMobile } from "@core/auth/phone";
 import { AuthBanner, AuthButton, OrDivider, PhoneField, SwitchLine } from "../auth-ui";
 import { Icon } from "../icons";
-import { GOOGLE_READY, continueWithGoogle, outcomeMessage, requestCode } from "../phone-auth";
+import { googleMessage } from "@core/auth/google-return";
+import { outcomeMessage } from "@core/auth/phone-reply";
+import { continueWithGoogle, useGoogleOn } from "../google-auth";
+import { requestCode } from "../phone-auth";
 import { useSession } from "../session";
 import { colors, ui } from "../theme";
 import { Text } from "../ui";
@@ -14,7 +17,7 @@ import { Text } from "../ui";
  * Board 19, "Sign up": the wordmark with a Sign in pill, the plates banner, "Meals planned for you, cooked at home", the mobile number,
  * Send code, Continue with Google, "Already have an account? Sign in" and the terms line. The first sign-in with a number makes the
  * customer account (AC-AUTH-06), so "Send code" leads to the same code screen as Sign in. Until the SMS provider is registered the
- * answer is "not switched on yet" (phone-auth.ts); nothing here says a code was sent when none was.
+ * answer is "not switched on yet" (phone-reply.ts); nothing here says a code was sent when none was.
  * The Terms and Privacy Policy words are plain text as in the board; the customer's own Privacy screen is inside the app after sign-in.
  */
 export default function SignUp() {
@@ -22,6 +25,7 @@ export default function SignUp() {
   const [number, setNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const googleOn = useGoogleOn();
 
   if (nativeGate(user, "customer") === "allowed") return <Redirect href="/" />;
 
@@ -36,8 +40,9 @@ export default function SignUp() {
 
   async function google() {
     setError(null);
-    const r = await continueWithGoogle();
-    if (!r.ok) setError(outcomeMessage(r, "google"));
+    setBusy(true);
+    setError(googleMessage(await continueWithGoogle()));
+    setBusy(false);
   }
 
   return (
@@ -72,7 +77,7 @@ export default function SignUp() {
         <View style={{ marginTop: 12 }}>
           <AuthButton label="Send code" tone="green" disabled={busy} onPress={() => void send()} />
         </View>
-        {GOOGLE_READY ? <><OrDivider /><AuthButton label="Continue with Google" tone="white" onPress={() => void google()} /></> : null}
+        {googleOn ? <><OrDivider /><AuthButton label="Continue with Google" tone="white" disabled={busy} onPress={() => void google()} /></> : null}
         <SwitchLine text="Already have an account?" action="Sign in" onPress={() => router.push("/sign-in")} />
         <Text style={{ fontSize: 11, color: colors.muted, textAlign: "center", marginTop: 6 }}>By continuing you agree to the Terms and the Privacy Policy.</Text>
       </ScrollView>

@@ -24,12 +24,14 @@ export type VerifyResult =
 export interface AuthDeps {
   provider: CodeProvider;
   throttle: Throttle;
+  /** The roles that may use the app, when more than its own role may (applying to be a cook is done as a customer, AC-CKR-13). */
+  mayEnter?: readonly Role[];
   /** Accepted so callers can share one clock with their throttle; the service itself keeps no time. */
   now?: () => number;
 }
 
 /** The mobile-code sign-in flow for customers and cooks. Staff do not use it. */
-export function createAuthService({ provider, throttle }: AuthDeps) {
+export function createAuthService({ provider, throttle, mayEnter }: AuthDeps) {
   const roleFor = (app: App): Role => (app === "cook" ? "cook" : "customer");
 
   return {
@@ -89,7 +91,7 @@ export function createAuthService({ provider, throttle }: AuthDeps) {
       if (!r.ok) return wrong();
 
       await throttle.reset(`fail:${phone}`);
-      if (r.user.role !== intended) return { ok: false, reason: "different_app" };
+      if (!(mayEnter ?? [intended]).includes(r.user.role)) return { ok: false, reason: "different_app" };
       if (!r.user.active) return { ok: false, reason: "inactive" };
       return { ok: true, user: { id: r.user.id, role: r.user.role, created: r.user.created } };
     },

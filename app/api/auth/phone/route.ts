@@ -1,12 +1,13 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 import { clientAddress } from "@/lib/auth/client-address";
-import { SmsNotEnabled, askForCode, checkCode, codeErrorKind, type PhoneSignInDeps } from "@/lib/auth/phone-sign-in";
+import { AskedTooSoon, CodeNotSent, SmsNotEnabled, askForCode, checkCode, codeErrorKind, sendErrorKind, type PhoneSignInDeps } from "@/lib/auth/phone-sign-in";
 import { adminClient } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/supabase/env";
 
 /**
- * AC-AUTH-01 to 05: the customer app asks for and checks a mobile code here, so the request and wrong-code limits are counted on the
- * server. The body is `{ action: "send", phone }` or `{ action: "verify", phone, code }`. Numbers, codes and tokens are never logged.
+ * AC-AUTH-01 to 05: the customer and cook apps ask for and check a mobile code here, so the request and wrong-code limits are counted on the
+ * server. The body is `{ action: "send", phone }` or `{ action: "verify", phone, code }`; the cook app adds
+ * `app: "cook"`. Numbers, codes and tokens are never logged.
  */
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -51,9 +52,11 @@ function liveDeps(): PhoneSignInDeps {
       async sendCode(phone) {
         const { error } = await auth.signInWithOtp({ phone });
         if (!error) return;
-        if (codeErrorKind(error) === "off") throw new SmsNotEnabled();
+        const kind = sendErrorKind(error);
+        if (kind === "off") throw new SmsNotEnabled();
+        if (kind === "too_soon") throw new AskedTooSoon();
         console.error("phone sign-in: no code was sent:", error.code ?? error.status);
-        throw new Error("send failed");
+        throw new CodeNotSent();
       },
       // the role is not passed on: a new account is a customer unless the server has said otherwise (AC-AUTH-07)
       async verifyCode(phone, code) {
