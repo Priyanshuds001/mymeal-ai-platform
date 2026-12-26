@@ -37,6 +37,11 @@ describe("answers become the planner's input (AC-ONB-07, 13, 17)", () => {
     expect(draft.members[0]).toMatchObject({ unmappedAllergies: ["kiwi"], unmappedConditions: ["lupus"] });
   });
 
+  it("MYAI-057 a condition in the customer's own words counts, and the words are kept", () => {
+    const draft = toHouseholdDraft(household([holder({ conditions: ["diabetes"], typedConditions: ["CKD stage 4"] })]), TODAY, PLAN_START);
+    expect(draft.members[0]).toMatchObject({ conditions: ["diabetes", "kidney"], unmappedConditions: ["CKD stage 4"] });
+  });
+
   const blocked = (over: Parameters<typeof holder>[0]) => {
     const m = toHouseholdDraft(household([holder(over)]), TODAY, PLAN_START).members[0];
     return { tags: (m.allergies ?? []).map((a) => a.allergen), unknown: m.unmappedAllergies };

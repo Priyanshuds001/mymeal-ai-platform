@@ -18,7 +18,7 @@ export interface Sub {
 
 export interface InvoiceRow {
   number: string;
-  issuedOn: string;
+  issuedAt: string;
   amountPaise: number;
 }
 
@@ -55,7 +55,7 @@ export async function loadBilling() {
   const pricesList: PriceRow[] = ((prices.data ?? []) as { kind: BillingKind; price_paise: number; active: boolean }[]).map((p) => ({ kind: p.kind, pricePaise: Number(p.price_paise), active: p.active }));
   const invoiceRows: InvoiceRow[] = ((invoices.data ?? []) as unknown as { invoice_number: string; issued_at: string; payments: { amount_paise: number } | { amount_paise: number }[] | null }[]).map((i) => {
     const pay = Array.isArray(i.payments) ? i.payments[0] : i.payments;
-    return { number: i.invoice_number, issuedOn: i.issued_at.slice(0, 10), amountPaise: Number(pay?.amount_paise ?? 0) };
+    return { number: i.invoice_number, issuedAt: i.issued_at, amountPaise: Number(pay?.amount_paise ?? 0) };
   });
 
   return {

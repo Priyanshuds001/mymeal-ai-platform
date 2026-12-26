@@ -4,6 +4,7 @@ import { EARLY, LATE, couple, engine, ingredients, makePlan } from "./fixtures";
 import { mealKey } from "./plan";
 import { skipMeal } from "./skip-pause";
 import { buildWeekView, todaysMeals } from "./screen-view";
+import { afterChange, changeNote } from "./told";
 import { swapOptions } from "./swap";
 import type { ReviewPlan } from "./types";
 
@@ -30,6 +31,17 @@ describe("week view (AC-PLN-02, 14)", () => {
     expect(by((i) => i === 0)).toBe("Some dishes are from the AI dietitian. The rest are from our standard list.");
     expect(by((i) => i > 0)).toBe("Some dishes are from the AI dietitian. The rest are from our standard list.");
     expect(by(() => true)).toBeNull();
+  });
+
+  it("MYAI-064 says before and after a change that a checked week goes back to our team", async () => {
+    const plan = { ...(await makePlan(couple())), medicalFlag: true, status: "confirmed" as const };
+    expect(changeNote(plan, EARLY)).toMatch(/check the whole week again.*cook does not see it.*confirm it again/);
+    expect(afterChange("Meal swapped.", changeNote(plan, EARLY))).toBe("Meal swapped. Our team now checks the week again. We will tell you when you can confirm it.");
+    // nothing to say when no one checks it, when it cannot be changed, or while it is already waiting
+    expect(changeNote({ ...plan, medicalFlag: false }, EARLY)).toBeNull();
+    expect(changeNote(plan, new Date(`${plan.startDate}T06:00:00Z`))).toBeNull();
+    for (const status of ["pending_dietitian_review", "rejected"] as const) expect(changeNote({ ...plan, status }, EARLY)).toBeNull();
+    expect(afterChange("Meal swapped.", null)).toBe("Meal swapped.");
   });
 
   it("each day carries its India date", async () => {
@@ -170,7 +182,27 @@ describe("confirm and status (AC-PLN-20, 22)", () => {
   it("a plan waiting for review cannot be changed meal by meal", async () => {
     const plan = await makePlan(couple(), { medicalFlag: true, status: "pending_dietitian_review" });
     const meals = buildWeekView(plan, { now: EARLY, hasConsent: yes }).days.flatMap((d) => d.meals);
-    expect(meals.every((m) => !m.canSwap)).toBe(true);
+    expect(meals.every((m) => !m.canSwap && !m.canPortion && !m.canChange)).toBe(true);   // MYAI-072: portions are refused too
+  });
+});
+
+describe("MYAI-068 a dish on hold", () => {
+  it("is marked, unless it was already served", async () => {
+    const base = await makePlan(couple(), { status: "confirmed" });
+    const plan = { ...base, unsafeFlags: [{} as never], healthChangedAt: Object.fromEntries(base.people.map((p) => [p.id, "2099-01-01T00:00:00.000Z"])), meals: base.meals.map((m, i) => (i === 0 ? { ...m, served: true } : m)) };
+    const cards = buildWeekView(plan, { now: EARLY, hasConsent: yes }).days.flatMap((d) => d.meals);
+    expect(cards.find((m) => m.key === mealKey(plan.meals[0]))!.held).toBe(false);
+    expect(cards.filter((m) => m.held)).toHaveLength(cards.length - 1);
+  });
+});
+
+describe("MYAI-072 a medical week that has begun", () => {
+  it("offers no swap or portion button, and says who can change it", async () => {
+    const plan = await makePlan(couple(), { medicalFlag: true, status: "confirmed" });
+    const day0 = new Date(`${plan.startDate}T06:00:00Z`);
+    const last = buildWeekView(plan, { now: day0, hasConsent: yes }).days.at(-1)!.meals;
+    expect(last.every((m) => !m.canChange && !m.canPortion && m.canSkip)).toBe(true);
+    expect(last[0].lockedReason).toBe("This plan has started. Please contact support to change it.");
   });
 });
 

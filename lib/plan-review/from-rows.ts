@@ -1,4 +1,5 @@
 import { allergiesInText } from "../onboarding/allergens";
+import { withWritten } from "../onboarding/conditions";
 import { paceToKg } from "../onboarding/member";
 import type { Pace } from "../onboarding/types";
 import type { Defaults, FastingDay, InputCheck, MealSlot, OilLevel, Spice } from "../ai/types";
@@ -115,7 +116,7 @@ function person(p: PlanRows["profiles"][number], allergies: PlanRows["allergies"
     diet: p.diet,
     allergies: [...mine.filter((a) => a.confirmed).map((a) => ({ allergen: a.allergen, severity: a.severity })), ...written.allergens.map((allergen) => ({ allergen, severity: "severe" as const }))],
     unmappedAllergies: [...mine.filter((a) => !a.confirmed).map((a) => a.allergen), ...written.unknown],
-    conditions: p.conditions,
+    conditions: withWritten(p.conditions, p.unmapped_conditions ?? []),
     unmappedConditions: p.unmapped_conditions,
     medicines: p.medicines ?? [],
     pregnant: p.pregnant,
@@ -165,6 +166,7 @@ export function fromRows(rows: PlanRows, ingredients: Record<string, Ingredient>
       ...(m.checked_at !== null ? { checkedAt: m.checked_at } : {}),
       ...(m.status === "skipped" ? { skip: { reason: m.skip_reason ?? "skipped" } } : {}),
       ...(m.changed_after_confirm ? { changedAfterConfirm: true } : {}),
+      ...(["served", "confirmed_eaten", "partially_eaten"].includes(m.status) ? { served: true } : {}),
       ...(swapTimes.has(m.id) ? { swapClosesAt: swapTimes.get(m.id) } : {}),
     };
     mealIds[mealKey(meal)] = m.id;

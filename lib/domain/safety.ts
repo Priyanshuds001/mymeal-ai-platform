@@ -1,5 +1,5 @@
 import { listedMedicines } from "./medicines";
-import { isMedicallyFlagged } from "./targets";
+import { aimsTooLow, isMedicallyFlagged, isUnderweight } from "./targets";
 import type { Diet, Ingredient, Person, RecipeLine } from "./types";
 
 export type RuleId = "SAF-01" | "SAF-02" | "SAF-12" | "DIET" | "FAST" | "AMOUNT";
@@ -120,6 +120,8 @@ export function requiresDietitianReview(people: Person[]): { required: boolean; 
     if (p.pregnant) reasons.add("pregnancy");
     if (p.breastfeeding) reasons.add("breastfeeding");
     if (p.ageYears < 18) reasons.add("child");
+    if (isUnderweight(p)) reasons.add("underweight");
+    else if (aimsTooLow(p)) reasons.add("target weight below the healthy range");
     if (isMedicallyFlagged(p) && !reasons.size) reasons.add("fast weight change");
     if (p.fastingToday && isMedicallyFlagged(p)) reasons.add("fasting with a medical flag");
   }

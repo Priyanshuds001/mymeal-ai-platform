@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { savedLine, withWaiting } from "@core/cook/offline";
-import { allergyTick, clock, dayLabel, missingToStart, readyCount, title, portions, visitState, homeColor } from "@core/cook/visit";
+import { allergyTick, clock, dayLabel, finishedNote, missingToStart, readyCount, title, portions, visitState, homeColor } from "@core/cook/visit";
 import { sendOrKeep, useWaiting } from "../../outbox";
 import { Button, Card, Message, Page } from "../../components";
 import { Icon } from "../../icons";
@@ -35,6 +35,7 @@ export default function Visit() {
   const ticked = state.visit?.mealId === data.mealId ? state.checks : [];
   const checks = readyCount(CHECKS.map((c) => c.key), ticked);
   const missing = missingToStart(data.avoid, CHECKS.map((c) => c.key), ticked);
+  const finished = state.visit?.mealId === data.mealId ? finishedNote(data.ingredients, state.out) : null;
   const upvas = data.fasting.length > 0;
   const log = () => { begin(data.mealId); router.push("/log/leftovers"); };
   // the full address when there is one, else the area; the note sits by the button so it is seen
@@ -60,6 +61,7 @@ export default function Visit() {
       ? <Button label={data.logged ? "Finish visit" : "Log this meal"} onPress={data.logged ? () => router.push("/finish") : log} />
       : (
         <>
+          {finished ? <Warning tone="amber" bold="Stock:" text={finished} /> : null}
           <Message text={missing.length ? `Before you start: ${missing.join(", then ")}.` : null} />
           <Button label="Start preparing" disabled={missing.length > 0} onPress={() => void startNow()} />
         </>

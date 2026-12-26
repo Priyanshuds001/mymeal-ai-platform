@@ -104,7 +104,7 @@ export function PayoutsScreen({ week, title, previous, next, rate, firstRate, ro
               <ActionForm action={act.recordAll} fields={{ week }}><button style={{ ...button.primary, ...small }}>Approve all ready</button></ActionForm>
             ) : null}
           </div>} />
-        <div className="scroll">
+        <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
           <table className="t">
             <thead><tr><th>Cook</th><th>Visits</th><th>Hours</th><th>Earned</th><th>Adjustments</th><th>Net</th><th>Status</th></tr></thead>
             <tbody>

@@ -48,7 +48,7 @@ export const sendWaiting = () =>
       const r = p.kind === "start" ? await startMeal(p.mealId, p.at)
         : p.kind === "served" ? await serveMeal(p.mealId, (p.payload as { note: string }).note)
         : await saveLog(p.clientId, p.mealId, p.payload);
-      return r.ok ? { ok: true } : { ok: false, refused: r.refused ?? false, message: r.message };
+      return r.ok ? { ok: true } : { ok: false, refused: r.refused ?? false, stop: r.offline || r.signIn, message: r.message };
     });
   });
 

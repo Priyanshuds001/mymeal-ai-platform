@@ -61,7 +61,7 @@ function Needs({ items }: { items: Need[] }) {
 
 function Table({ heads, rows, empty }: { heads: string[]; rows: { key: string; cells: ReactNode[] }[]; empty: string }) {
   return (
-    <div className="scroll">
+    <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
       <table className="t">
         <thead><tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>

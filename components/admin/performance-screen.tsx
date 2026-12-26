@@ -24,7 +24,7 @@ export function PerformanceScreen({ tiles, rows, attention, send }: {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         <div style={{ ...card, flex: "3 1 560px", minWidth: 0 }}>
           <CardHead title="All cooks" action={<span style={{ ...button.dark, ...small }}>Last 30 days</span>} />
-          <div className="scroll">
+          <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
             <table className="t">
               <thead><tr><th>Cook</th><th>On time</th><th>Rating</th><th>Declined</th><th>Issues</th><th>Flag</th></tr></thead>
               <tbody>

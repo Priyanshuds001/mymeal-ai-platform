@@ -4,6 +4,7 @@ import { sampleIngredients as db } from "../../domain/sample-ingredients";
 import type { AiEngine } from "../engine";
 import type { Person, PlanRequest } from "../types";
 import { ModelEngine, type ModelClient, type ModelReply, type ModelUsage } from "./engine";
+import { parsePlanOutput } from "../schemas";
 import { DISHES } from "../rule-based/dishes";
 import { RuleBasedEngine } from "../rule-based/engine";
 import { mentionsUnlisted } from "./grounding";
@@ -224,6 +225,15 @@ describe("AC-AI-34 the model's dishes suit the person", () => {
     expect(out(await engine.generatePlan(day(p))).meals.map((m) => m.name)).not.toContain("Jaggery poha bowl");
     expect(out(await engine.generatePlan(only(day(p), "breakfast"))).meals.map((m) => m.name)).toEqual(["Jaggery poha bowl"]);
   });
+  it("MYAI-071 a dish keeps the name of the AI that wrote it, whatever the AI says and whoever fills the rest", async () => {
+    const lie = { engineVersion: "rule-based-1.0.0", promptVersion: "rules" };
+    const sweet = { breakfast: { ...lie, name: "Jaggery poha bowl", method: "Mix the poha with jaggery.", lines: [{ ingredientId: "poha", grams: 60 }, { ingredientId: "jaggery", grams: 20 }] }, lunch: lie };
+    const { engine } = setup(async () => reply(four(sweet)));
+    const by = async (r: PlanRequest) => { const p = parsePlanOutput(await engine.generatePlan(r)); return p.ok ? p.plan.meals.map((m) => m.engineVersion) : []; };
+    const p = person({ unmappedConditions: [] });
+    expect(new Set(await by(day(p)))).toEqual(new Set(["openai/gpt-oss-120b"]));
+    expect(await by(only(day(p), "breakfast"))).toEqual(["openai/gpt-oss-120b"]);
+  });
   it("cuts salt to 1 g a serving", async () => {
     const { engine } = setup(async () => reply([dish({ lines: [{ ingredientId: "poha", grams: 60 }, { ingredientId: "onion", grams: 30 }, { ingredientId: "rock_salt", grams: 3 }] })]));
     const plan = (await engine.generatePlan(request([well]))) as { meals: { lines: { ingredientId: string; grams: number }[] }[] };
@@ -244,6 +254,16 @@ describe("AC-AI-35 a reply in words", () => {
     const { engine, complete } = setup(async () => words);
     expect(out(await engine.generatePlan(request())).engineVersion).toBe("rule-based-test");
     expect(complete).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("MYAI-086 foods we hold no figures for", () => {
+  const dal = [{ ingredientId: "toor_dal", grams: 45 }];
+  it.each(["Add a pinch of hing.", "Temper with asafoetida.", "Finish with honey.", "Drizzle shahad.", "Thicken with suji.", "Serve with barley.", "Serve with noodles.", "Serve with papad.", "Serve with naan.", "Serve with kulcha.", "Serve with pasta."])("refuses %s", (text) => {
+    expect(mentionsUnlisted(text, dal, db)).not.toBeNull();
+  });
+  it("lets suji through when semolina is listed", () => {
+    expect(mentionsUnlisted("Roast the suji.", [{ ingredientId: "semolina", grams: 40 }], db)).toBeNull();
   });
 });
 

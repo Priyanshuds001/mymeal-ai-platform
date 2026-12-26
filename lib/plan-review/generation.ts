@@ -33,7 +33,7 @@ export interface GenerationDeps {
   /** The household's answers as the planner reads them, or null if they cannot be read. */
   buildDraft(householdId: string, planStart: string): Promise<HouseholdDraft | null>;
   /** The id of a plan that already starts on that date for this household, if any. */
-  findPlan(householdId: string, startDate: string): Promise<string | null>;
+  findPlan(householdId: string, startDate: string, endDate: string): Promise<string | null>;
   /** `mymeal.save_generated_plan`, service role: the whole plan in one transaction. */
   savePlan(payload: Record<string, unknown>): Promise<{ ok: true; planId: string } | { ok: false; error: DbErrorCode }>;
   /** Appends rows to the validation log. Returns false if they could not be written. */
@@ -118,15 +118,15 @@ export function createPlanGeneration(deps: GenerationDeps) {
         const nextBooked = weeks.map((w) => w.startDate).filter((d) => d > start).sort()[0];
         if (until && until < start) return booked ? { status: "exists", planId: booked.planId } : { status: "bad_dates" };
 
-        const existing = await deps.findPlan(householdId, start);
+        let days = 1;
+        while (days < 7 && (!until || mealDate(start, days) <= until) && (!nextBooked || mealDate(start, days) < nextBooked)) days++;
+        const existing = await deps.findPlan(householdId, start, mealDate(start, days - 1));
         if (existing) return { status: "exists", planId: existing };
         if (start !== startDate) {
           startDate = start;
           draft = await deps.buildDraft(householdId, startDate);   // fasting days are counted from the start date
           if (!draft) return { status: "needs_input", missing: ["household"] };
         }
-        let days = 1;
-        while (days < 7 && (!until || mealDate(startDate, days) <= until) && (!nextBooked || mealDate(startDate, days) < nextBooked)) days++;
 
         const plans: StoredPlan[] = [];
         const entries: ValidationLogEntry[] = [];

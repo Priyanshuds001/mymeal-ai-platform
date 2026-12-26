@@ -32,7 +32,7 @@ const plainSmall: CSSProperties = { ...button.plain, ...small };
 
 function Table({ head, children }: { head: ReactNode[]; children: ReactNode }) {
   return (
-    <div className="scroll">
+    <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
       <table className="t">
         <thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>

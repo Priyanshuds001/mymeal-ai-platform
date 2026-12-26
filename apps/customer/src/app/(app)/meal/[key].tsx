@@ -3,6 +3,7 @@ import { Text } from "../../../ui";
 import { useLocalSearchParams } from "expo-router";
 import { planWords, sameWords } from "@core/plan-review/error-words";
 import type { PortionSize } from "@core/plan-review/swap";
+import { afterChange, changeNote } from "@core/plan-review/told";
 import { Chip, card, Loading, Notice, Screen } from "../../../components";
 import { swapOffersOnServer, type SwapOffersResult } from "../../../api";
 import { loadPlan, NO_PLAN, useRunner } from "../../../plan-data";
@@ -34,12 +35,16 @@ function Meal() {
   const { data, error, loading, reload } = useLoad(() => loadMeal(String(key), plan ? String(plan) : undefined));
   const { message, busy, run } = useRunner(reload);
 
+  // read before the change: afterwards the plan is already waiting
+  const loaded = data?.ctx.loaded;
+  const note = data && loaded ? changeNote(loaded.plan, data.ctx.now()) : null;
+
   const swap = (offerId: string) =>
     run(async () => {
       if (!data) return { kind: "error", text: NO_PLAN };
       const r = await data.ctx.actions.chooseSwap(offerId);
       if (!r.ok) return { kind: "error", text: planWords(r.error) };
-      return { kind: "notice", text: "Meal swapped." };
+      return { kind: "notice", text: afterChange("Meal swapped.", note) };
     });
 
   const portion = (personId: string, size: PortionSize) =>
@@ -47,7 +52,7 @@ function Meal() {
       if (!data?.ctx.planId) return { kind: "error", text: NO_PLAN };
       const r = await data.ctx.actions.setPortion(data.ctx.planId, String(key), personId, size);
       if (!r.ok) return { kind: "error", text: planWords(r.error) };
-      return { kind: "notice", text: "Portion changed." };
+      return { kind: "notice", text: afterChange("Portion changed.", note) };
     });
 
   const meal = data?.meal ?? null;
@@ -63,6 +68,7 @@ function Meal() {
       {message ? <Notice kind={message.kind} text={message.text} /> : null}
       {data && !meal ? <Text style={ui.body}>We could not find that meal.</Text> : null}
       {meal?.skipped ? <Text style={ui.body}>{planWords("meal_skipped")}</Text> : null}
+      {note && meal?.canChange ? <Text style={ui.body}>{note}</Text> : null}
       {meal && !meal.skipped && !repeated ? (
         <>
           <Text accessibilityRole="header" style={ui.caps}>{"\n"}Swap this dish</Text>

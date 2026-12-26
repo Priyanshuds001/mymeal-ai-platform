@@ -20,7 +20,7 @@ export function AssignmentsScreen({ data, tab }: { data: ReturnType<typeof assig
         <input type="search" aria-label="Search home or cook" placeholder="Search home or cook" value={q} onChange={(e) => setQ(e.target.value)}
           style={{ height: 40, borderRadius: 20, background: "#fff", border: `1px solid ${C.line}`, padding: "0 16px", color: C.ink, fontSize: 13, minWidth: 220 }} />
       </div>
-      <div className="scroll">
+      <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
         <table className="t">
           <thead><tr><th>Home</th><th>Meal</th><th>Cook</th><th>From</th><th>Until</th><th aria-label="Actions" /></tr></thead>
           <tbody>

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { calculateTargets, isMedicallyFlagged, planLimits, setPlanLimits } from "./targets";
+import { requiresDietitianReview } from "./safety";
 import type { Person } from "./types";
 import { basePerson } from "./fixtures";
 
@@ -86,9 +87,26 @@ describe("an underweight adult asking to lose weight", () => {
     expect(t.medicalFlag).toBe(true);
   });
 
-  it("does not change anyone at BMI 18.5 or above, or an underweight person who is not losing", () => {
-    expect(isMedicallyFlagged({ ...thin, weightKg: 54 })).toBe(false); // BMI 18.7
-    expect(isMedicallyFlagged({ ...thin, goal: "gain" })).toBe(false);
+  it("does not change anyone at BMI 18.5 or above", () => {
+    expect(isMedicallyFlagged({ ...thin, weightKg: 54, targetWeightKg: 54 })).toBe(false); // BMI 18.7
+  });
+
+  it("MYAI-058 is checked by a dietitian whatever the goal, and the reason says why", () => {
+    for (const goal of ["lose", "maintain", "gain"] as const) expect(requiresDietitianReview([{ ...thin, goal, paceKgPerWeek: 0.25 }])).toEqual({ required: true, reasons: ["underweight"] });
+    expect(calculateTargets({ ...thin, goal: "gain" }).kcal).toBeGreaterThan(calculateTargets({ ...thin, goal: "maintain" }).kcal);
+  });
+});
+
+describe("MYAI-059 a target weight below the healthy range", () => {
+  const p = { ...basePerson, sex: "female" as const, heightCm: 170, weightKg: 60, goal: "lose" as const, paceKgPerWeek: 0.25, targetWeightKg: 45 }; // target BMI 15.6
+
+  it("goes to a dietitian, with the reason", () => {
+    expect(requiresDietitianReview([p])).toEqual({ required: true, reasons: ["target weight below the healthy range"] });
+    expect(calculateTargets(p).medicalFlag).toBe(true);
+  });
+  it("does not stop a healthy target, or an old target the person is not working towards", () => {
+    expect(requiresDietitianReview([{ ...p, targetWeightKg: 55 }]).required).toBe(false); // BMI 19
+    expect(requiresDietitianReview([{ ...p, goal: "maintain" }]).required).toBe(false);
   });
 });
 

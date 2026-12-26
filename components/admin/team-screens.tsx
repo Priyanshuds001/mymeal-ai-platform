@@ -29,7 +29,7 @@ export function TeamScreen({ staff, invites, roles, abilities, act }: {
             </div>
           </ActionForm>
         ) : null}
-        <div className="scroll">
+        <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
           <table className="t">
             <thead><tr><th>Name</th><th>Role</th><th>Last active</th><th>Status</th><th aria-label="Actions" /></tr></thead>
             <tbody>
@@ -82,7 +82,7 @@ export function TeamScreen({ staff, invites, roles, abilities, act }: {
       </div>
       <div style={card}>
         <CardHead title="What each role can do" />
-        <div className="scroll">
+        <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
           <table className="t">
             <thead><tr><th>Can do</th>{roles.map(([v, l]) => <th key={v}>{l}</th>)}</tr></thead>
             <tbody>
@@ -117,7 +117,7 @@ export function UnavailableScreen({ rows, tiles }: { rows: OutLine[]; tiles: { l
       </div>
       <div style={card}>
         <CardHead title="Unavailable items" />
-        <div className="scroll">
+        <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
           <table className="t">
             <thead><tr><th>Item</th><th>Homes affected</th><th>Safe swap</th><th>Answer</th></tr></thead>
             <tbody>

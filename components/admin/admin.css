@@ -48,6 +48,8 @@
   .adm > aside, .adm > aside[data-open] { flex: none !important; width: 100%; height: auto !important; position: static !important; }
   .adm > main { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
   .adm .t { display: block; overflow-x: auto; }
+  /* here the box around it scrolls, which a keyboard can reach (MYAI-087) */
+  .adm .scroll .t { display: table; overflow: clip; }
 }
 /* a laptop with display scaling gives the page 900 to 1280 pixels: the menu, padding and table cells take less */
 @media (max-width: 1280px) {

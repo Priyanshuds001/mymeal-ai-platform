@@ -36,7 +36,7 @@ export async function generatePlanFor(client: PlanClient, userId: string, dates?
     },
     switchedOff: async () => !limits.generation,
     buildDraft: (householdId, planStart) => onboarding.service.buildDraft(householdId, planStart),
-    findPlan: (householdId, startDate) => findOpenPlan({ user, admin }, householdId, startDate),
+    findPlan: (householdId, startDate, endDate) => findOpenPlan({ user, admin }, householdId, startDate, endDate),
     confirmedWeeks: async (householdId) => {
       const { data, error } = await user.select("meal_plans", { household_id: householdId, status: ["confirmed", "in_progress"] });
       if (error) throw new Error("plan_unavailable");

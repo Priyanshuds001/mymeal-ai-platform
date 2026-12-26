@@ -6,7 +6,7 @@ function memory(start: Pending[]) {
   let list = start;
   return { read: async () => list, write: async (next: Pending[]) => void (list = next), now: () => list };
 }
-const offline: Outcome = { ok: false, refused: false, message: "no network" };
+const offline: Outcome = { ok: false, refused: false, stop: true, message: "no network" };
 
 describe("AC-CKR-09 a log submitted offline", () => {
   it("is kept once, however often it is submitted", () => {
@@ -37,6 +37,15 @@ describe("AC-CKR-09 a log submitted offline", () => {
     await flush(store, "c1", send);
     expect(tried).toEqual(["a", "b"]);
     expect(store.now()).toEqual([{ ...item("a"), failed: "Already logged." }]);
+  });
+  it("MYAI-074 that the server cannot take now does not hold up other meals, only later steps of the same meal", async () => {
+    const start = { ...item("s1"), mealId: "m1", kind: "start" as const };
+    const store = memory([start, { ...item("a"), mealId: "m1" }, item("b")]);
+    const tried: string[] = [];
+    await flush(store, "c1", async (p) => { tried.push(p.clientId); return p.clientId === "s1" ? { ok: false, refused: false, message: "Server fault." } : { ok: true }; });
+    expect(tried).toEqual(["s1", "b"]);
+    expect(store.now().map((p) => p.clientId)).toEqual(["s1", "a"]);
+    expect(store.now()[0].failed).toBeUndefined();   // tried again next time
   });
   it("is only sent by the cook who wrote it", async () => {
     const store = memory([item("a", "c2")]);

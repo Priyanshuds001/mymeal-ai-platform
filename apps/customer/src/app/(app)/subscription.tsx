@@ -183,10 +183,10 @@ function Subscription() {
             <Text accessibilityRole="header" style={{ fontSize: 12, fontWeight: "700", color: colors.muted, letterSpacing: 0.5 }}>INVOICES</Text>
             {data.invoices.length === 0 ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 10 }}>No invoices yet. One appears after each payment.</Text> : null}
             {data.invoices.map((i, n) => (
-              <View key={i.number} accessible accessibilityLabel={`${i.number}, ${invoiceRow(i.issuedOn, i.amountPaise)}, paid`} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: n ? 1 : 0, borderTopColor: colors.border, marginTop: n ? 0 : 8 }}>
+              <View key={i.number} accessible accessibilityLabel={`${i.number}, ${invoiceRow(i.issuedAt, i.amountPaise)}, paid`} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderTopWidth: n ? 1 : 0, borderTopColor: colors.border, marginTop: n ? 0 : 8 }}>
                 <View>
                   <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{i.number}</Text>
-                  <Text style={{ fontSize: 12, color: colors.muted }}>{invoiceRow(i.issuedOn, i.amountPaise)}</Text>
+                  <Text style={{ fontSize: 12, color: colors.muted }}>{invoiceRow(i.issuedAt, i.amountPaise)}</Text>
                 </View>
                 <View style={{ backgroundColor: colors.limeTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ fontSize: 11, fontWeight: "700", color: colors.limeDark }}>Paid</Text></View>
               </View>

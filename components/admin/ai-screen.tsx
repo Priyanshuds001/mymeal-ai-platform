@@ -8,6 +8,8 @@ export type AiConfig = PlanLimits & {
   modelPlanner: boolean;
   trialDays: number;
   latest: { engine: string; prompt: string; at: string } | null;
+  /** Calls to the AI in the last 7 days. After a failed one the standard planner makes the plan. */
+  calls: { total: number; failed: number; lastFailure: string | null };
 };
 
 const box: CSSProperties = { ...input, width: 90, height: 34, textAlign: "right" };
@@ -34,6 +36,15 @@ const RULES: [string, string, boolean][] = [
   ["Fasting day for a child", "A child's plan, fasting or not, goes to a dietitian first", true],
 ];
 const made = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+function Calls({ total, failed, lastFailure }: AiConfig["calls"]) {
+  if (!failed) return <div style={note}>{total ? `${total} calls in the last 7 days, all answered.` : "No calls in the last 7 days."}</div>;
+  return (
+    <div role="alert" style={{ ...note, color: C.ink, fontWeight: 700 }}>
+      {`${failed} of ${total} calls failed in the last 7 days${lastFailure ? `, the last on ${made(lastFailure)}` : ""}. Those plans came from the standard planner. Check the Groq key on the server.`}
+    </div>
+  );
+}
 
 export function AiScreen({ config, onSave }: { config: AiConfig; onSave: Action }) {
   const number = (name: string, value: number, min: number, max: number, step: number, label: string) => (
@@ -74,10 +85,11 @@ export function AiScreen({ config, onSave }: { config: AiConfig; onSave: Action 
         <Row title="AI model planning" sub="Groq drafts plans for homes that agreed. Needs the Groq key on the server">
           <input form="ai" key={String(config.modelPlanner)} type="checkbox" role="switch" className="sw" name="modelPlanner" defaultChecked={config.modelPlanner} aria-label="AI model planning" />
         </Row>
+        <Calls {...config.calls} />
       </section>
       <section style={card}>
         <CardHead title="Model and prompts" />
-        <div className="scroll">
+        <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
           <table className="t">
             <thead><tr><th>Item</th><th>Live version</th><th>Changed</th><th>By</th></tr></thead>
             <tbody>{versions.map(([item, version]) => <tr key={item}><td>{item}</td><td>{version}</td><td>—</td><td>—</td></tr>)}</tbody>

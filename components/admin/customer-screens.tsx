@@ -42,7 +42,7 @@ export function CustomersScreen({ rows, canAdd, requests }: { rows: CustomerLine
         </div>
         <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search name, home ID or phone" placeholder="Search name, home ID or phone" style={{ ...input, width: 280 }} />
       </div>
-      <div className="scroll">
+      <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
         <table className="t">
           <thead><tr><th>Customer</th><th>Plan</th><th>People</th><th>Cook</th><th>Status</th><th>Flag</th><th aria-label="Open" /></tr></thead>
           <tbody>
@@ -137,7 +137,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
           </div>
           <div style={card}>
             <CardHead title="Who cooks each meal" action={canEdit && !home.deleted ? <Link href={`/admin/assign?home=${home.id}`} style={{ ...button.primary, ...small }}>Assign a cook</Link> : undefined} />
-            <div className="scroll">
+            <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
               <table className="t">
                 <thead><tr><th>Meals</th><th>Cook</th><th>From</th></tr></thead>
                 <tbody>

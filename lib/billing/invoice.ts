@@ -25,6 +25,6 @@ export function invoiceLines(kind: BillingKind, periodFrom: string, periodTo: st
   return [{ description: `MyMeal AI ${KIND_LABEL[kind].toLowerCase()} plan, ${periodFrom} to ${periodTo}`, amountPaise }];
 }
 
-const SHORT = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
+const SHORT = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
 /** "14 Dec · ₹1,500", the row under Invoices on the Subscription screen. */
-export const invoiceRow = (issuedOnIso: string, amountPaise: number): string => `${SHORT.format(new Date(`${issuedOnIso}T00:00:00Z`))} · ${formatRupees(amountPaise)}`;
+export const invoiceRow = (issuedAt: string, amountPaise: number): string => `${SHORT.format(new Date(issuedAt))} · ${formatRupees(amountPaise)}`;

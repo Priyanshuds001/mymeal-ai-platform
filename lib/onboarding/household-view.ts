@@ -2,6 +2,7 @@ import { listedMedicines } from "../domain/medicines";
 import { calculateTargets, CONFIG } from "../domain/targets";
 import type { FastingType } from "../domain/types";
 import { writtenAllergies } from "./allergens";
+import { withWritten } from "./conditions";
 import { ADULT_AGE, ageOf, paceToKg, toDomainGoal } from "./member";
 import { validateStep1, validateStep3 } from "./steps";
 import type { FastingRule, HouseholdAnswers, MemberAnswers } from "./types";
@@ -79,7 +80,7 @@ function row(m: MemberAnswers, h: HouseholdAnswers, today: string): MemberRow {
       const t = calculateTargets({
         id: m.id, name: m.name, sex: m.sex, ageYears: age, heightCm: m.heightCm, weightKg: m.weightKg,
         targetWeightKg: m.targetWeightKg ?? m.weightKg, goal: toDomainGoal(m.goal), paceKgPerWeek: m.pace ? paceToKg(m.pace) : 0,
-        activity: m.activity, diet: m.diet, allergies: [], unmappedAllergies: [], conditions: m.conditions ?? [],
+        activity: m.activity, diet: m.diet, allergies: [], unmappedAllergies: [], conditions: withWritten(m.conditions ?? [], m.typedConditions ?? []),
         unmappedConditions: m.typedConditions ?? [], medicines: m.medicines ?? [], pregnant: m.pregnant ?? false, breastfeeding: m.breastfeeding ?? false,
       });
       targets = { kcal: Math.round(t.kcal), proteinG: Math.round(t.proteinG) };

@@ -112,12 +112,13 @@ describe("choosing the planner", () => {
 
   it("AC-MOD-10, 13 counts the call, records its use and keeps the notes with the saved plan", async () => {
     const { deps, asked, inserted } = setup();
-    // the model returns no dishes, so the plan is filled by nobody and rejected: nothing to attach notes to
-    const { result } = await run(deps);
-    expect(result).toMatchObject({ status: "rejected" });
+    // the model returns no dishes, so the standard planner makes the week (MYAI-069) and the reviewer still gets the note
+    const { result, saved } = await run(deps);
+    expect(result).toMatchObject({ status: "saved", planStatus: "pending_dietitian_review" });
+    expect((saved[0].meals as unknown[]).length).toBeGreaterThan(0);
     expect(asked.map((a) => a[0])).toContain("take_model_call");
     expect(inserted.find((i) => i.table === "model_usage")!.rows[0]).toMatchObject({ household_id: "h-1", model: "test-model", input_tokens: 5, output_tokens: 6, outcome: "ok" });
-    expect(inserted.some((i) => i.table === "plan_ai_notes")).toBe(false);
+    expect(JSON.stringify(inserted.find((i) => i.table === "plan_ai_notes")!.rows)).toContain("check carbohydrate");
   });
 
   it("AC-MOD-10 writes the notes against a flagged plan that was saved", async () => {

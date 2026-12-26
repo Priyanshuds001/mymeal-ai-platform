@@ -5,6 +5,7 @@ import { planWords } from "@core/plan-review/error-words";
 import { findMeal } from "@core/plan-review/plan";
 import { createSuggestions, suggestBasis, suggestDay, type SuggestMeal } from "@core/plan-review/suggest";
 import type { OptionView } from "@core/plan-review/swap-offers";
+import { afterChange, changeNote } from "@core/plan-review/told";
 import { indiaToday } from "@core/plan-review/cutoff";
 import { swapOffersOnServer } from "./api";
 import type { Day } from "./consumption-data";
@@ -64,6 +65,7 @@ function Options({ day, basis, meal, when, who, onSwapped }: { day: Day; basis: 
   const now = planned?.[eater];
   const forName = meal.eaterIds.length > 1 ? ` for ${day.base.ctx.loaded?.plan.people.find((p) => p.id === eater)?.name ?? ""}` : "";
   const meals = `${when === "tomorrow" ? "tomorrow's" : `${when}'s`} ${meal.label.toLowerCase().split(",")[0]}`;
+  const note = day.base.ctx.loaded ? changeNote(day.base.ctx.loaded.plan, day.base.ctx.now()) : null;
   const swap = (dish: string) =>
     run(async () => {
       if (!planId) return { kind: "error", text: NO_PLAN };
@@ -71,7 +73,7 @@ function Options({ day, basis, meal, when, who, onSwapped }: { day: Day; basis: 
       if (!offer) return { kind: "error", text: CHANGED };
       const r = await day.base.ctx.actions.chooseSwap(offer);
       suggestions.clear();
-      return r.ok ? { kind: "notice", text: `Done. ${dish} is now ${meals}.` } : { kind: "error", text: planWords(r.error) };
+      return r.ok ? { kind: "notice", text: afterChange(`Done. ${dish} is now ${meals}.`, note) } : { kind: "error", text: planWords(r.error) };
     });
 
   return (
@@ -114,7 +116,7 @@ function Options({ day, basis, meal, when, who, onSwapped }: { day: Day; basis: 
             ) : null}
             {open ? (
               <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
-                <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, color: colors.text }}>Cook this instead of {meal.dish} for {meals}?</Text>
+                <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, color: colors.text }}>Cook this instead of {meal.dish} for {meals}?{note ? ` ${note}` : ""}</Text>
                 <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
                   <Pressable accessibilityRole="button" accessibilityLabel={`Swap to ${o.name}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void swap(o.name)}
                     style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: colors.limeDark, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : 1 }}>

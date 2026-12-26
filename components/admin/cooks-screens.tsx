@@ -28,7 +28,7 @@ export function DirectoryScreen({ view, filter }: { view: ReturnType<typeof dire
         <Link href={href({ ...filter, area: after(view.areas, filter.area) })} style={chip(false)}>Area: {filter.area || "all"}</Link>
         <Link href={href({ ...filter, skill: after(view.skills, filter.skill) })} style={chip(false)}>Skill: {filter.skill || "all"}</Link>
       </div>
-      <div className="scroll">
+      <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
         <table className="t">
           <thead><tr><th>Cook</th><th>Homes</th><th>Visits this week</th><th>Rating</th><th>Skills</th><th>Status</th><th aria-label="Actions" /></tr></thead>
           <tbody>
@@ -155,7 +155,7 @@ export function ProfileScreen({ view, pinChanged, panel, others, actions, extras
           </ActionForm>
           <div style={card}>
             <CardHead title="Where they cook" action={<Link href="/admin/assign" style={{ ...button.primary, ...small }}>Assign to a home</Link>} />
-            <div className="scroll">
+            <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
               <table className="t">
                 <thead><tr><th>Home</th><th>Meals</th><th>Until</th><th aria-label="Actions" /></tr></thead>
                 <tbody>

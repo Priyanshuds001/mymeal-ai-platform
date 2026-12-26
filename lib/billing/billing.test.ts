@@ -180,7 +180,9 @@ describe("AC-SUB-13 invoices", () => {
   });
   it("describes the period and the amount, and shows the row as the design does", () => {
     expect(invoiceLines("weekly", "2026-12-14", "2026-12-20", 150000)).toEqual([{ description: "MyMeal AI weekly plan, 2026-12-14 to 2026-12-20", amountPaise: 150000 }]);
-    expect(invoiceRow("2026-12-14", 150000)).toBe("14 Dec · ₹1,500");
+    expect(invoiceRow("2026-12-14T09:00:00+00:00", 150000)).toBe("14 Dec · ₹1,500");
+    // MYAI-085: paid at 1 am in India, still the evening before in UTC
+    expect(invoiceRow("2026-12-14T19:30:00+00:00", 150000)).toBe("15 Dec · ₹1,500");
   });
 });
 

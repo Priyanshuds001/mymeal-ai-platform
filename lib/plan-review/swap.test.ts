@@ -43,13 +43,13 @@ describe("swap options (AC-PLN-07..09)", () => {
     expect(r).toMatchObject({ ok: true, options: [] });
     expect(blocked).toContain("SAF-01");
   });
-  it("returns no options (not an error) when the engine fails or returns junk", async () => {
+  it("MYAI-075 says the search failed, not that nothing is safe, when the engine fails or returns junk", async () => {
     const plan = await makePlan();
     const key = mealKey(plan.meals[0]);
     const junk = wrapEngine(engine(), () => ({ nonsense: true }));
-    expect(await swapOptions(plan, key, { engine: junk, ingredients, now: EARLY, hasConsent: yes })).toMatchObject({ ok: true, options: [] });
+    expect(await swapOptions(plan, key, { engine: junk, ingredients, now: EARLY, hasConsent: yes })).toEqual({ ok: false, error: "search_failed" });
     const down = { ...engine(), generatePlan: async () => { throw new Error("down"); } } as never;
-    expect(await swapOptions(plan, key, { engine: down, ingredients, now: EARLY, hasConsent: yes })).toMatchObject({ ok: true, options: [] });
+    expect(await swapOptions(plan, key, { engine: down, ingredients, now: EARLY, hasConsent: yes })).toEqual({ ok: false, error: "search_failed" });
   });
   it("drops an option that moves a person more than 20% from the slot's calorie share (AC-PLN-08)", async () => {
     const plan = await makePlan();

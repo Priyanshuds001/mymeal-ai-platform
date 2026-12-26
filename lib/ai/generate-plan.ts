@@ -147,8 +147,8 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
       portions,
       totalLines: em.lines.map((l) => ({ ingredientId: l.ingredientId, grams: l.grams * total })),
       nutritionPerPerson,
-      engineVersion: versions.engineVersion,
-      promptVersion: versions.promptVersion,
+      engineVersion: em.engineVersion ?? versions.engineVersion,
+      promptVersion: em.promptVersion ?? versions.promptVersion,
     };
   }
 

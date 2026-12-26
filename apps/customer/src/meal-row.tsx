@@ -37,7 +37,8 @@ export function MealRow({ m, busy, onSkip, onUndoSkip, onChange, figures, fastNo
         </View>
       </View>
       {m.fasting && !m.skipped ? <Text style={{ fontSize: 12, fontWeight: "600", color: "#92400E", marginTop: 6 }}>{fastNote ?? "Fasting day"}</Text> : null}
-      {m.changedAfterConfirm ? <Text style={{ fontSize: 12, fontWeight: "600", color: colors.limeDark, marginTop: 6 }}>Changed after you confirmed. Your cook has been told.</Text> : null}
+      {m.held ? <Text style={{ fontSize: 12, fontWeight: "700", color: "#7A5200", marginTop: 6 }}>Waiting for a safety check. It will not be cooked yet.</Text> : null}
+      {m.changedAfterConfirm && !m.held ? <Text style={{ fontSize: 12, fontWeight: "600", color: colors.limeDark, marginTop: 6 }}>Changed after you confirmed. Your cook has been told.</Text> : null}
       {note ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>{note}</Text> : null}
     </View>
   );
