@@ -81,6 +81,7 @@ screens and Supabase calls come in a second part, because they need your keys (s
 - AC-ONB-33 Screens match the design in `reference/design-screens.md` (screens 21 to 24 and the Household and Profile screens): four steps with a progress indicator, Back and Next, and a plain error under each refused field.
 - AC-ONB-34 The screens work on a small phone and with a keyboard only; every field has a label and every error is announced to a screen reader.
 - AC-ONB-41 A new account that has chosen no meals sees "Tell us about your household" on Home, and the start-date screen sends it to the first unfinished step. If making a plan answers that details are missing, the screen has a button to the steps.
+- AC-ONB-42 Height is chosen from a dropdown that lists every height from 50 to 250 cm as "180 cm = 5 ft 11 in". It opens at the saved height, or at a usual one for the age; nothing is chosen until a row is tapped.
 
 ## Out of scope (other specs)
 - The weekly plan itself and its review screen (006). Here: the inputs and the rule that a plan waits for them.
