@@ -67,7 +67,7 @@ describe("the result of our team's check (AC-PLN-22)", () => {
     const { db, calls } = fake({ rpcData: [checked] });
     const loaded = await store(db).load(PLAN);
     expect(loaded?.plan.reviews).toEqual([{ decision: "approved", at: checked.created_at, reviewedChangeAt: null }]);
-    expect(rpcs(calls)).toEqual([{ kind: "rpc", name: "plan_check_result", args: { p_plan: PLAN } }]);
+    expect(rpcs(calls)).toEqual([{ kind: "rpc", name: "plan_check_result", args: { p_plan: PLAN } }, { kind: "rpc", name: "plan_swap_times", args: { p_plan: "p1" } }]);
     expect(calls.some((c) => c.name === "dietitian_reviews")).toBe(false);
   });
   it("is an outage, not a missing check, when it cannot be read", async () => {
@@ -97,7 +97,7 @@ describe("one database call per action (AC-PLN-36)", () => {
   it.each(cases)("%s: a refusal comes back as an error code and nothing else is called", async (_n, run) => {
     const { db, calls } = fake({ rpcError: "after the cut-off for this meal" });
     const r = (await run(store(db))) as { ok: boolean; error?: string };
-    expect(r).toEqual({ ok: false, error: "after_cutoff" });
+    expect(r).toEqual({ ok: false, error: _n === "choose swap" ? "too_late_to_swap" : "after_cutoff" });
     expect(calls).toHaveLength(1);
   });
 
@@ -134,6 +134,12 @@ describe("loading a plan (AC-PLN-39)", () => {
   it("returns null when there is no such plan", async () => {
     const { db } = fake();
     expect(await store(db).load("nope")).toBeNull();
+  });
+
+  it("reads when each meal can last be swapped, and does without it on an older database (AC-PLN-51)", async () => {
+    const at = "2026-12-21T02:30:00+00:00";
+    expect((await store(fake({ rpcData: [{ meal_id: "m1", closes_at: at }] }).db).load("p1"))?.plan.meals[0].swapClosesAt).toBe(at);
+    expect((await store(fake().db).load("p1"))?.plan.meals[0].swapClosesAt).toBeUndefined();
   });
 
   it("builds the plan from the rows and reads only what belongs to it", async () => {

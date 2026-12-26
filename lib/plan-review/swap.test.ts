@@ -61,11 +61,22 @@ describe("swap options (AC-PLN-07..09)", () => {
     const r = await swapOptions(plan, mealKey(meal), { engine: huge, ingredients, now: EARLY, hasConsent: yes });
     expect(r).toMatchObject({ ok: true, options: [] });
   });
+  it("is open until the cook's visit starts, while portions close at 6 pm (AC-PLN-51)", async () => {
+    const base = await makePlan();
+    const plan = { ...base, meals: base.meals.map((m) => ({ ...m, swapClosesAt: "2026-12-21T05:30:00+00:00" })) };
+    const key = mealKey(plan.meals[0]);
+    const ctx = { engine: engine(), ingredients, now: new Date("2026-12-21T05:29:00Z"), hasConsent: yes };
+    const r = await swapOptions(plan, key, ctx);
+    if (!r.ok || !r.options[0]) throw new Error("no options");
+    expect(applySwap(plan, key, r.options[0], { ...ctx, actorId: "c" })).toMatchObject({ ok: true });
+    expect(applySwap(plan, key, r.options[0], { ...ctx, actorId: "c", now: new Date("2026-12-21T05:30:00Z") })).toMatchObject({ ok: false, error: "too_late_to_swap" });
+    expect(changePortion(plan, key, plan.meals[0].personIds[0], "larger", { ...ctx, actorId: "c" })).toMatchObject({ ok: false, error: "after_cutoff" });
+  });
   it("refuses after the cut-off, while waiting for review, for a rejected plan, for a skipped meal and an unknown meal", async () => {
     const plan = await makePlan();
     const key = mealKey(plan.meals[0]);
     const ctx = { engine: engine(), ingredients, now: EARLY, hasConsent: yes };
-    expect(await swapOptions(plan, key, { ...ctx, now: LATE })).toMatchObject({ ok: false, error: "after_cutoff" });
+    expect(await swapOptions(plan, key, { ...ctx, now: LATE })).toMatchObject({ ok: false, error: "too_late_to_swap" });
     expect(await swapOptions({ ...plan, status: "pending_dietitian_review" }, key, ctx)).toMatchObject({ ok: false, error: "waiting_for_review" });
     expect(await swapOptions({ ...plan, status: "rejected" }, key, ctx)).toMatchObject({ ok: false, error: "plan_closed" });
     expect(await swapOptions({ ...plan, meals: plan.meals.map((m, i) => (i === 0 ? { ...m, skip: { reason: "skipped" as const } } : m)) }, key, ctx)).toMatchObject({ ok: false, error: "meal_skipped" });
@@ -142,7 +153,7 @@ describe("applying a swap (AC-PLN-10, 11, 23)", () => {
     const ctx = { actorId: "c", now: EARLY, ingredients, hasConsent: yes };
     const skipped = { ...plan, meals: plan.meals.map((m) => (mealKey(m) === key ? { ...m, skip: { reason: "paused" as const } } : m)) };
     expect(applySwap(skipped, key, option, ctx)).toMatchObject({ ok: false, error: "meal_skipped" });
-    expect(applySwap(plan, key, option, { ...ctx, now: LATE })).toMatchObject({ ok: false, error: "after_cutoff" });
+    expect(applySwap(plan, key, option, { ...ctx, now: LATE })).toMatchObject({ ok: false, error: "too_late_to_swap" });
     expect(applySwap({ ...plan, status: "pending_dietitian_review" }, key, option, ctx)).toMatchObject({ ok: false, error: "waiting_for_review" });
     expect(applySwap(plan, key, option, { ...ctx, hasConsent: (id: string) => id !== "rohan" })).toMatchObject({ ok: false, error: "no_consent" });
   });

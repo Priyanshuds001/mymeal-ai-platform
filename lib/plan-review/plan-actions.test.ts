@@ -164,7 +164,7 @@ describe("swap (AC-PLN-07, 38)", () => {
 
   it("nothing is offered after the cut-off", async () => {
     const { actions, calls, plan } = setup(await ready(), { now: LATE });
-    expect(await actions.swapOptions(plan.id, mealKey(plan.meals[0]))).toEqual({ ok: false, error: "after_cutoff" });
+    expect(await actions.swapOptions(plan.id, mealKey(plan.meals[0]))).toEqual({ ok: false, error: "too_late_to_swap" });
     expect(calls).toEqual([]);
   });
 

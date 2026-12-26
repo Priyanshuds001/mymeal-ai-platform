@@ -2,7 +2,7 @@ import type { MealSlot } from "../ai/types";
 import { canConfirm, customerStatus, isOutdated } from "./confirm";
 import { fastCovers } from "../domain/safety";
 import { cutoffInstant, indiaToday, isBeforeCutoff, mealDate } from "./cutoff";
-import { medicalWeekStarted } from "./swap";
+import { medicalWeekStarted, swapOpen } from "./swap";
 import { mealKey } from "./plan";
 import { unskipMeal } from "./skip-pause";
 import { isHeld } from "./recheck";
@@ -29,13 +29,16 @@ export interface MealCard {
   held: boolean;
   /** The cook is told about a change after confirmation. */
   changedAfterConfirm: boolean;
-  /** Swap and portion changes. */
+  /** The dish or the portions can still change, so the meal's own page is worth opening. */
   canChange: boolean;
+  /** Until the cook's visit starts (AC-PLN-51). */
   canSwap: boolean;
+  /** Until 6 pm the evening before, like skipping. */
+  canPortion: boolean;
   canSkip: boolean;
   /** The customer skipped it and may still put it back. */
   canUndoSkip: boolean;
-  /** Why the controls are off, in words for the customer; null when they are on. */
+  /** Why some or all controls are off, in words for the customer; null when they are on. */
   lockedReason: string | null;
 }
 
@@ -65,6 +68,8 @@ function cutoffSentence(date: string): string {
   return `Changes closed at 6 pm on ${CUTOFF_FORMAT.format(cutoffInstant(date))}, the evening before this meal. It will be cooked as planned.`;
 }
 
+const TIME_FORMAT = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+
 function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
   const date = mealDate(plan.startDate, m.day);
   const names = new Map(plan.people.map((p) => [p.id, p.name]));
@@ -73,15 +78,19 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
   const consentMissing = m.personIds.length === 0 || m.personIds.some((id) => !ctx.hasConsent(id));
   const running = medicalWeekStarted(plan, ctx.now);
 
+  const canPortion = !m.skip && !closed && before && !consentMissing;
+  const canSwap = !m.skip && !closed && !consentMissing && swapOpen(plan, m, ctx.now) && plan.status !== "pending_dietitian_review" && !running;
+  const canChange = canPortion || canSwap;
+
   let lockedReason: string | null = null;
   if (m.skip) lockedReason = m.skip.reason === "paused" ? "Paused" : "Skipped";
   else if (closed) lockedReason = "This plan was closed by our team";
+  else if (!before && canSwap) lockedReason = m.swapClosesAt ? `You can swap this dish until ${TIME_FORMAT.format(new Date(m.swapClosesAt))}, when your cook's visit starts. It is too late to skip it or change portions.` : null;
+  else if (!before && m.swapClosesAt !== undefined && !swapOpen(plan, m, ctx.now)) lockedReason = "It is too late to change this meal.";
   else if (!before) lockedReason = cutoffSentence(date);
   else if (consentMissing) lockedReason = "Waiting for consent to use health data";
 
   const canSkip = !m.skip && !closed && before;
-  const canChange = !m.skip && !closed && before && !consentMissing;
-  const canSwap = canChange && plan.status !== "pending_dietitian_review" && !running;
 
   return {
     key: mealKey(m),
@@ -95,6 +104,7 @@ function card(plan: ReviewPlan, m: PlanMeal, ctx: ViewContext): MealCard {
     changedAfterConfirm: !!m.changedAfterConfirm,
     canChange,
     canSwap,
+    canPortion,
     canSkip,
     canUndoSkip: !!m.skip && unskipMeal(plan, mealKey(m), ctx.now, ctx.hasConsent).ok,
     lockedReason,

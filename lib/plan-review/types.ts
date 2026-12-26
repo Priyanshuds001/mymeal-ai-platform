@@ -12,6 +12,8 @@ export interface PlanMeal extends StoredMeal {
   skip?: { reason: "skipped" | "paused" };
   /** Set when the meal was changed after the plan was confirmed, so the cook is told. */
   changedAfterConfirm?: boolean;
+  /** AC-PLN-51: ISO instant the cook's visit starts, when swapping closes. Null once cooking has begun; undefined when the database did not say. */
+  swapClosesAt?: string | null;
 }
 
 export interface Review {

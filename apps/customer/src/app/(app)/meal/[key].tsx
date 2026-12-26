@@ -81,7 +81,7 @@ function Meal() {
           ))}
         </>
       ) : null}
-      {meal?.canChange ? (
+      {meal?.canPortion ? (
         <>
           <Text accessibilityRole="header" style={ui.caps}>{"\n"}Portion size</Text>
           {meal.eaters.map((e) => (
@@ -96,7 +96,7 @@ function Meal() {
           ))}
         </>
       ) : null}
-      {meal && !meal.canChange && !meal.skipped && meal.lockedReason ? <Text style={ui.body}>{meal.lockedReason}</Text> : null}
+      {meal && !meal.canPortion && !meal.skipped && meal.lockedReason ? <Text style={ui.body}>{meal.lockedReason}</Text> : null}
     </Screen>
   );
 }

@@ -102,7 +102,7 @@ function Skip() {
               );
             })}
           </View>
-          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>Skipped meals are not cooked and not counted. Changes close 6 pm the day before. Until then, turn the switch off to put a meal back.</Text>
+          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>Skipped meals are not cooked and not counted. Skipping closes at 6 pm the day before. Until then, turn the switch off to put a meal back.</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Pause service for several days" onPress={() => router.push("/pause")}
             style={{ marginTop: 14, minHeight: 48, borderRadius: 24, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.borderStrong }}>
             <Icon name="pause" size={16} />

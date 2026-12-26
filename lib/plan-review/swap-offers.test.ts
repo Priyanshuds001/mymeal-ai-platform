@@ -56,9 +56,9 @@ describe("swap choices for one meal (AC-NAT-07, AC-NAT-09)", () => {
   });
 
   it("gives the reason in plain words when the rules refuse", async () => {
-    const { c } = ctx({ ok: false, error: "after_cutoff" });
+    const { c } = ctx({ ok: false, error: "too_late_to_swap" });
     const r = await swapOffers(c, "0:lunch");
-    expect(r).toEqual({ ok: false, message: "It is too late to change this meal. Changes close at 6 pm the evening before." });
+    expect(r).toEqual({ ok: false, message: "It is too late to swap this dish. A dish can be swapped until your cook's visit starts." });
   });
 
   it("tells the customer to try again when the server could not prepare swaps", async () => {

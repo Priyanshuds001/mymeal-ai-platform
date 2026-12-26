@@ -84,6 +84,12 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
     return Array.isArray(data) ? data : [];
   };
 
+  /** AC-PLN-51. A database without 0130 cannot say, and then the earlier 6 pm cut-off is used. */
+  const swapTimes = async (planId: string): Promise<PlanRows["swapTimes"]> => {
+    const { data, error } = await db.rpc("plan_swap_times", { p_plan: planId });
+    return !error && Array.isArray(data) ? data : [];
+  };
+
   return {
     /**
      * null: no such plan, not yours (row-level security shows nothing), or a plan that cannot be read safely (an incomplete profile).
@@ -96,7 +102,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
       const recipeIds = [...new Set(meals.map((m) => m.recipe_id as string | null).filter((x): x is string => !!x))];
       const eaters = await rows("meal_eaters", { meal_id: meals.map((m) => m.id as string) });
       const profileIds = [...new Set(eaters.map((e) => e.profile_id as string))];
-      const [recipes, recipeLines, profiles, preferences, allergies, reviews, consent] = await Promise.all([
+      const [recipes, recipeLines, profiles, preferences, allergies, reviews, consent, times] = await Promise.all([
         rows("recipes", { id: recipeIds }),
         rows("recipe_ingredients", { recipe_id: recipeIds }),
         rows("health_profiles", { id: profileIds }),
@@ -104,6 +110,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
         rows("allergies", { profile_id: profileIds }),
         checkResult(planId),
         rows("consent_records", { profile_id: profileIds }),
+        swapTimes(planId),
       ]);
       const latest = new Map<string, { seq: number; action: string }>();
       for (const c of consent) {
@@ -121,6 +128,7 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
         preferences: preferences as unknown as PlanRows["preferences"],
         allergies: allergies as unknown as PlanRows["allergies"],
         reviews: reviews as unknown as PlanRows["reviews"],
+        swapTimes: times,
         consentGiven: [...latest].filter(([, v]) => v.action === "given").map(([id]) => id),
       };
       try {
@@ -140,7 +148,11 @@ export function createSupabasePlanStore({ db, ingredients, actorId }: PlanStoreD
     unskipMeal: (mealId: string) => call("unskip_meal", { p_meal: mealId }),
     pause: (householdId: string, start: string, end: string) => call("pause_service", { p_household: householdId, p_start: start, p_end: end }),
     endPause: (pauseId: string, newEnd: string | null) => call("end_pause", { p_pause: pauseId, p_new_end: newEnd }),
-    chooseSwap: (offerId: string) => call("choose_swap", { p_offer: offerId }),
+    /** The database uses one sentence for every "too late"; a swap closes later than the rest (AC-PLN-51), so it gets its own words. */
+    async chooseSwap(offerId: string): Promise<StoreResult> {
+      const r = await call("choose_swap", { p_offer: offerId });
+      return !r.ok && r.error === "after_cutoff" ? { ok: false, error: "too_late_to_swap" } : r;
+    },
     setPortion: (mealId: string, profileId: string, portion: number) => call("set_portion", { p_meal: mealId, p_profile: profileId, p_portion: portion }),
 
     /** AC-PLN-36: one row. The reviewer's time is set by the database (migration 0012); the plan version they saw is checked there. */

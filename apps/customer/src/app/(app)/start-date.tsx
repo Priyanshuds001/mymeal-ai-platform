@@ -85,7 +85,7 @@ function StartDate() {
               {asked && from > earliest ? `Your next week starts on ${short(from)}.` : todays.length ? `We can start today, with ${list(todays)}.` : `It is too late for today. The earliest start is ${short(earliest)}.`}
             </Text>
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
-              {asked ? "" : "Our team still has to assign your cook. "}Meals today and tomorrow may be past their 6 pm change time, so they are cooked as planned.
+              {asked ? "" : "Our team still has to assign your cook. "}Meals today and tomorrow may be past the 6 pm time to skip them or change portions. A dish can be swapped until your cook's visit starts.
             </Text>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 }}>

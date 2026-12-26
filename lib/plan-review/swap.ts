@@ -28,6 +28,7 @@ export type SwapError =
   | "no_such_meal"
   | "meal_skipped"
   | "after_cutoff"
+  | "too_late_to_swap"
   | "no_consent";
 
 export interface SwapContext {
@@ -59,8 +60,12 @@ type Gate = { ok: true; meal: PlanMeal } | { ok: false; error: SwapError };
 export const medicalWeekStarted = (plan: ReviewPlan, now: Date) =>
   !!plan.medicalFlag && (plan.status === "in_progress" || plan.status === "completed" || (plan.status === "confirmed" && plan.startDate <= indiaToday(now)));
 
+/** AC-PLN-51: a dish can be swapped until the cook's visit starts. Without that time, the 6 pm cut-off is used, which is always earlier. */
+export const swapOpen = (plan: ReviewPlan, meal: PlanMeal, now: Date): boolean =>
+  meal.swapClosesAt === undefined ? isBeforeCutoff(mealDate(plan.startDate, meal.day), now) : meal.swapClosesAt !== null && now.getTime() < Date.parse(meal.swapClosesAt);
+
 /** The same refusals as `mymeal.choose_swap` and `mymeal.set_portion`, so the screen and the database agree. */
-function gate(plan: ReviewPlan, key: string, now: Date, hasConsent: (personId: string) => boolean): Gate {
+function gate(what: "swap" | "portion", plan: ReviewPlan, key: string, now: Date, hasConsent: (personId: string) => boolean): Gate {
   if (plan.status === "rejected") return { ok: false, error: "plan_closed" };
   if (plan.status === "pending_dietitian_review") return { ok: false, error: whyWaiting(plan, now, hasConsent) };
   // a running plan that needed a dietitian is changed through support, not by the customer
@@ -68,7 +73,8 @@ function gate(plan: ReviewPlan, key: string, now: Date, hasConsent: (personId: s
   const meal = findMeal(plan, key);
   if (!meal) return { ok: false, error: "no_such_meal" };
   if (meal.skip) return { ok: false, error: "meal_skipped" };
-  if (!isBeforeCutoff(mealDate(plan.startDate, meal.day), now)) return { ok: false, error: "after_cutoff" };
+  if (what === "swap" && !swapOpen(plan, meal, now)) return { ok: false, error: "too_late_to_swap" };
+  if (what === "portion" && !isBeforeCutoff(mealDate(plan.startDate, meal.day), now)) return { ok: false, error: "after_cutoff" };
   if (meal.personIds.length === 0 || meal.personIds.some((id) => !hasConsent(id))) return { ok: false, error: "no_consent" };
   return { ok: true, meal };
 }
@@ -145,7 +151,7 @@ function build(em: EngineMeal, personIds: string[], plan: ReviewPlan, db: Record
  * the plan. The engine is never trusted: its nutrition figures are ignored and its output is parsed first.
  */
 export async function swapOptions(plan: ReviewPlan, key: string, ctx: SwapContext): Promise<{ ok: true; options: SwapOption[] } | { ok: false; error: SwapError }> {
-  const g = gate(plan, key, ctx.now, ctx.hasConsent);
+  const g = gate("swap", plan, key, ctx.now, ctx.hasConsent);
   if (!g.ok) return g;
   const meal = g.meal;
   const max = ctx.max ?? MAX_OPTIONS;
@@ -206,7 +212,7 @@ export function applySwap(
   option: SwapOption,
   by: { actorId: string; now: Date; ingredients: Record<string, Ingredient>; hasConsent: (personId: string) => boolean },
 ): { ok: true; plan: ReviewPlan; record: SwapRecord } | { ok: false; error: SwapError | "option_mismatch" | "unsafe_option" } {
-  const g = gate(plan, key, by.now, by.hasConsent);
+  const g = gate("swap", plan, key, by.now, by.hasConsent);
   if (!g.ok) return g;
   const old = g.meal;
   const o = option.meal;
@@ -232,7 +238,7 @@ export function changePortion(
   size: PortionSize,
   ctx: { actorId: string; now: Date; ingredients: Record<string, Ingredient>; hasConsent: (personId: string) => boolean },
 ): { ok: true; plan: ReviewPlan; record: SwapRecord } | { ok: false; error: SwapError | "not_an_eater" } {
-  const g = gate(plan, key, ctx.now, ctx.hasConsent);
+  const g = gate("portion", plan, key, ctx.now, ctx.hasConsent);
   if (!g.ok) return g;
   const meal = g.meal;
   const person = plan.people.find((p) => p.id === personId);
