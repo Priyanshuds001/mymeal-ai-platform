@@ -22,6 +22,16 @@ describe("week view (AC-PLN-02, 14)", () => {
     expect(dishes.every((m) => plan.meals.some((p) => mealKey(p) === m.key))).toBe(true);
   });
 
+  it("AC-DIE-13 says who made the dishes, and never denies the AI's part in a mixed week", async () => {
+    const plan = await makePlan(couple());
+    const shown = (p: ReviewPlan) => buildWeekView(p, { now: EARLY, hasConsent: yes }).madeBy;
+    const by = (ai: (i: number) => boolean) => shown({ ...plan, meals: plan.meals.map((m, i) => (ai(i) ? { ...m, engineVersion: "openai/gpt-oss-120b" } : m)) });
+    expect(by(() => false)).toBe("Standard plan, not made by the AI dietitian.");
+    expect(by((i) => i === 0)).toBe("Some dishes are from the AI dietitian. The rest are from our standard list.");
+    expect(by((i) => i > 0)).toBe("Some dishes are from the AI dietitian. The rest are from our standard list.");
+    expect(by(() => true)).toBeNull();
+  });
+
   it("each day carries its India date", async () => {
     const plan = await makePlan(couple());
     const v = buildWeekView(plan, { now: EARLY, hasConsent: yes });

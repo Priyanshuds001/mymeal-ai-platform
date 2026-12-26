@@ -34,10 +34,10 @@ function setup(over: { access?: unknown; key?: string; fail?: boolean; unanswere
   return { deps, fetch, inserted, asked };
 }
 
-const run = async (deps: PlannerDeps) => {
+const run = async (deps: PlannerDeps, home = draft) => {
   const saved: Record<string, unknown>[] = [];
   const gen = createPlanGeneration({
-    buildDraft: async () => draft, findPlan: async () => null,
+    buildDraft: async () => home, findPlan: async () => null,
     savePlan: async (p) => (saved.push(p), { ok: true, planId: "plan-1" }),
     writeLog: async () => true, engine: new RuleBasedEngine(), ingredients: sampleIngredients,
     now: () => new Date("2026-12-19T10:00:00Z"),
@@ -45,6 +45,43 @@ const run = async (deps: PlannerDeps) => {
   });
   return { result: await gen.run("h-1"), saved };
 };
+
+describe("AC-MOD-18 a healthy adult's plan", () => {
+  const healthy = household({ id: "h-1", cuisines: ["Maharashtrian"], members: [member({ id: "p-1" })] });
+  const poha = {
+    day: 1, slot: "breakfast", personIds: ["person 1"], name: "Vegetable poha", method: "Rinse the poha and cook with onion.",
+    oilLevel: "low", spice: "medium", prepMinutes: 20, packed: false,
+    lines: [{ ingredientId: "poha", grams: 60 }, { ingredientId: "onion", grams: 30 }, { ingredientId: "moong_dal", grams: 30 }],
+  };
+  /** The model plans one breakfast, then the provider refuses, so the rule-based engine fills the rest of the week. */
+  const oneDish = () => {
+    let n = 0;
+    return vi.fn(async () =>
+      n++ ? new Response("no", { status: 429 })
+      : answer({ model: "test-model", usage: {}, choices: [{ finish_reason: "tool_calls", message: { tool_calls: [{ id: "c1", function: { name: "submit_plan", arguments: JSON.stringify({ meals: [poha], reviewNotes: ["person 1: light breakfast"] }) } }] } }] }));
+  };
+
+  it("waits for approval when even one dish is from the AI, and staff see why", async () => {
+    const { deps, inserted } = setup();
+    const { result, saved } = await run({ ...deps, fetch: oneDish() }, healthy);
+    const engines = (saved[0].meals as { engine_version: string }[]).map((m) => m.engine_version);
+    expect(engines.filter((e) => e === "test-model")).toHaveLength(1);
+    expect(engines.filter((e) => e.startsWith("rule-based")).length).toBeGreaterThan(20);
+    expect(result).toMatchObject({ status: "saved", planStatus: "pending_dietitian_review" });
+    expect(saved[0]).toMatchObject({ status: "pending_dietitian_review", medical_flag: true, reasons: ["planned by AI"] });
+    expect(inserted.some((i) => i.table === "plan_ai_notes")).toBe(true);
+  });
+
+  it.each([
+    ["the switch is off", { access: { on: false, consented: ["p-1"] } }],
+    ["the AI fails", { fail: true }],
+  ])("goes straight to the customer when %s, because the rule-based engine made every dish", async (_why, over) => {
+    const { deps } = setup(over);
+    const { result, saved } = await run(deps, healthy);
+    expect(result).toMatchObject({ status: "saved", planStatus: "validated" });
+    expect(saved[0]).toMatchObject({ medical_flag: false, reasons: [] });
+  });
+});
 
 describe("choosing the planner", () => {
   it.each([

@@ -45,6 +45,9 @@ applies to it unchanged. A human dietitian still approves every flagged plan.
 - AC-MOD-10 For a flagged plan the model writes short notes: what it did for each condition and what the dietitian should check.
   They are labelled "written by AI, not checked", shown only on the admin review screen, and never to the customer or cook.
 - AC-MOD-11 Changes to a flagged plan send it back to review (AC-PLN-23), whichever engine made them.
+- AC-MOD-18 A plan with any dish made by the model waits for approval on the admin review page before the customer can confirm it, healthy
+  adults included. The reason shown to staff is "planned by AI". When the rule-based engine made every dish, only AC-AI-21 decides.
+  (Decided by the product owner on 26 December 2026.)
 
 ### When it fails
 - AC-MOD-12 No key, a timeout, a provider error or a refusal falls back to the rule-based engine. The stored engine version shows

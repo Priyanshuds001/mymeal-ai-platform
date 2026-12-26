@@ -579,6 +579,7 @@ notes yet.
 |---|---|
 | AC-MOD-04, 12, 15 nothing is sent without a key, the switch and a consent | `lib/plan-review/planner.test.ts` |
 | AC-MOD-10, 13, 14 notes, usage and call count | `lib/plan-review/planner.test.ts` |
+| AC-MOD-18 every plan with an AI dish waits for approval | `lib/plan-review/planner.test.ts` |
 
 New plans (web and phone) ask `lib/plan-review/planner.ts` who plans. Meal swaps still use the rule-based engine. No real model
 call has been made and no plan has been generated with it on the live database. AC-MOD-16 (the run on made-up households) is still
@@ -743,7 +744,7 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-DIE-01..03, 10 | `lib/ai/model/tools.ts` | `tools.test.ts` |
 | AC-DIE-04, 05, 08, 11, 12 | `lib/ai/model/engine.ts`, `groq.ts`, `db/migrations/0094_diet_answers.sql` | `model.test.ts`, `groq.test.ts`, `diet_answers.test.sql` |
 | AC-DIE-06, 07, 09 | `lib/ai/questions.ts`, `lib/plan-review/planner.ts`, `generation.ts`, `apps/customer/src/app/(app)/diet-questions.tsx` | `questions.test.ts`, `planner.test.ts`, `diet_answers.test.sql` |
-| AC-DIE-13 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/plan.tsx` | on screen |
+| AC-DIE-13 | `lib/plan-review/screen-view.ts`, `apps/customer/src/app/(app)/plan.tsx` | `screen-view.test.ts`, on screen |
 
 ## Cook stock list and sending the grocery list (2026-12-23)
 
