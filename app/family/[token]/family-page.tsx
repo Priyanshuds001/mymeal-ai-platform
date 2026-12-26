@@ -241,8 +241,6 @@ export default function FamilyPage({ token }: { token: string }) {
             <label htmlFor="detail" style={{ position: "absolute", left: -9999 }}>What happened, in your own words</label>
             <textarea id="detail" value={detail} onChange={(e) => setDetail(e.target.value.slice(0, 1000))} placeholder="Lunch came 40 minutes late today." rows={5}
               style={{ width: "100%", marginTop: 14, borderRadius: 24, border: `1px solid ${C.border}`, padding: 14, fontSize: 14, fontFamily: "inherit", color: C.text, background: C.card, resize: "none", boxSizing: "border-box" }} />
-            <button type="button" onClick={() => setMsg({ kind: "error", text: "Photos are not available yet. Please describe what happened." })}
-              style={{ width: "100%", minHeight: 48, marginTop: 12, borderRadius: 24, border: `1px dashed ${C.strong}`, background: C.card, fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit", color: C.text }}>Add a photo</button>
             <p style={{ fontSize: 12, color: C.muted, margin: "12px 0 0" }}>Your message goes to our team. You do not need to share any health details.</p>
             {notice}
             <div style={{ marginTop: 24 }}>

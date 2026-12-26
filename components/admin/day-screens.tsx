@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Recommendation } from "@/lib/admin/recommend";
 import { ActionForm, type Action } from "./action-form";
-import { button, C, card, CardHead, ChipLink, input, Later, Line, note, off, Page, small, Tag, type Tone } from "./ui";
+import { button, C, card, CardHead, ChipLink, input, Line, note, Page, small, Tag, type Tone } from "./ui";
 
 export interface Stat { label: string; value: ReactNode; sub: string; tone?: string; details?: { label: string; value: string }[] }
 export interface Need { count: number; title: string; sub: string; href: string; action: string; urgent?: boolean }
@@ -52,7 +52,7 @@ function Needs({ items }: { items: Need[] }) {
             <b style={{ fontSize: 14 }}>{n.title}</b>
             <div style={{ fontSize: 12, color: C.muted }}>{n.sub}</div>
           </div>
-          {n.href ? <Link href={n.href} className="plain" style={{ ...button.plain, ...small }}>{n.action}</Link> : <Later style={{ ...button.plain, ...small, ...off }}>{n.action}</Later>}
+          {n.href ? <Link href={n.href} className="plain" style={{ ...button.plain, ...small }}>{n.action}</Link> : <span style={{ fontSize: 12, color: C.muted }}>For another role</span>}
         </div>
       ))}
     </>
@@ -94,7 +94,7 @@ export function OverviewScreen({ dateLine, stats, needs, glance }: { dateLine: s
 
 export function TodayScreen({ stats, visits, needs, alerts, limits }: { limits: { late: number; noShow: number }; stats: Stat[]; visits: VisitLine[]; needs: Need[]; alerts: { id: string; time: string; message: string }[] }) {
   return (
-    <Page title="Operations today" sub="The whole platform at a glance: visits, cooks, queues and alerts." actions={<Later style={{ ...button.plain, ...off }}>Export day report</Later>}>
+    <Page title="Operations today" sub="The whole platform at a glance: visits, cooks, queues and alerts.">
       <Stats items={stats} />
       <div style={row}>
         <div style={{ ...card, flex: "2 1 480px" }}>
@@ -135,7 +135,6 @@ export function ComplaintsScreen({ tab, open, safety, rows, detail, reports, act
           <CardHead title="Open complaints" action={
             <div style={{ display: "flex", gap: 8 }}>
               <ChipLink href="/admin/complaints" on={tab === "open"}>Open {open}</ChipLink>
-              <Later style={{ ...button.plain, ...small, ...off }}>Mine</Later>
               <ChipLink href="/admin/complaints?tab=safety" on={tab === "safety"}>Safety {safety}</ChipLink>
             </div>} />
           <Table heads={["ID", "Type", "Household", "Issue", "Priority", "SLA"]} empty="No open complaints."
@@ -205,7 +204,7 @@ export function SafetyScreen({ stats, days, blocks, views }: {
           rows={blocks.map((b) => ({ key: b.id, cells: [b.time, b.rule, b.home, b.what, <Tag key="a" tone={b.blocked ? "red" : "amber"}>{b.blocked ? "Blocked" : "Extra checks"}</Tag>] }))} />
       </div>
       <div style={card}>
-        <CardHead title="Health-data audit log" action={<Later style={{ ...button.plain, ...small, ...off }}>Export</Later>} />
+        <CardHead title="Health-data audit log" />
         {views ? (
           <Table heads={["Time", "Who", "Role", "Customer", "Reason"]} empty="Nobody has opened health data in the last 30 days."
             rows={views.map((v) => ({ key: v.id, cells: [v.time, v.who, v.role, v.home, v.reason] }))} />
@@ -220,10 +219,9 @@ export function PlansScreen({ plans, allergies }: { plans: { id: string; plan: s
   return (
     <Page title="AI monitoring" sub="Plans flagged for extra checks. A plan reaches the customer only after it is approved here.">
       <div style={card}>
-        <CardHead title="Flagged plans" action={<Later style={{ ...button.plain, ...small, ...off }}>Open AI configuration</Later>} />
+        <CardHead title="Flagged plans" />
         <Table heads={["Plan", "Household", "Why flagged", "Status"]} empty="No plans are waiting for review."
           rows={plans.map((p) => ({ key: p.id, cells: [<b key="p">{p.plan}</b>, p.home, p.why, <Link key="r" href={`/admin/plans/${p.id}`} className="plain" style={{ ...button.plain, ...small }}>Review</Link>] }))} />
-        <div style={note}>Weekly figures and charts are not available yet.</div>
       </div>
       {allergies}
     </Page>

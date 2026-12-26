@@ -45,6 +45,13 @@ describe("AC-COOK-08 cook sign-in with name and PIN", () => {
 
 describe("AC-SF2-07 a phone the cook has used before", () => {
   const device = "a".repeat(64);
+  it("tells the limit which phone is asking, so a known one is not shut out by strangers filling the shared limit", async () => {
+    const seen: (string | null)[] = [];
+    const p = port({ allow: async (_a, phone) => (seen.push(phone), phone === device) });
+    expect((await cookSignIn(p, { name: "Sunita", pin: "4821", device }, "ip1")).status).toBe("ok");
+    expect((await cookSignIn(p, { name: "Sunita", pin: "4821", device: "made up" }, "ip1")).status).toBe("too_many");
+    expect(seen).toEqual([device, null]);
+  });
   it("sends the phone's key with the PIN check, and ignores one that is not a key", async () => {
     const seen: (string | null)[] = [];
     const p = port({ checkPin: async (_n, _p, d) => (seen.push(d), { ok: true, userId: "u1" }) });

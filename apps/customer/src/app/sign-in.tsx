@@ -6,7 +6,7 @@ import { nativeGate } from "@core/auth/native-guard";
 import { RESEND_SECONDS, canSignIn, displayNumber, resendLabel } from "@core/auth/code-entry";
 import { AuthBanner, AuthButton, CodeBoxes, OrDivider, PhoneField, SwitchLine } from "../auth-ui";
 import { Icon } from "../icons";
-import { continueWithGoogle, outcomeMessage, requestCode, verifyCode } from "../phone-auth";
+import { GOOGLE_READY, continueWithGoogle, outcomeMessage, requestCode, verifyCode } from "../phone-auth";
 import { useSession } from "../session";
 import { devSignInOn, supabase } from "../supabase";
 import { colors, ui } from "../theme";
@@ -99,8 +99,7 @@ export default function SignIn() {
         <View style={{ marginTop: 10 }}>
           <AuthButton label="Sign in" tone="dark" disabled={busy || !canSignIn(number, code)} onPress={() => void signIn()} />
         </View>
-        <OrDivider />
-        <AuthButton label="Continue with Google" tone="white" onPress={() => void google()} />
+        {GOOGLE_READY ? <><OrDivider /><AuthButton label="Continue with Google" tone="white" onPress={() => void google()} /></> : null}
         <SwitchLine text="New here?" action="Create an account" onPress={() => router.push("/sign-up")} />
 
         <DevSignIn />

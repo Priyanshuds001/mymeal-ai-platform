@@ -59,11 +59,10 @@ export type ChoiceKey = "health_data" | "meal_photos" | "share_notes";
 
 export const PRIVACY_CHOICES: readonly { key: ChoiceKey; title: string; note: string }[] = [
   { key: "health_data", title: "Use my health data", note: "Needed to plan your meals" },
-  { key: "meal_photos", title: "Keep my meal photos", note: "Used only for your questions" },
   { key: "share_notes", title: "Share allergy notes with my cook", note: "Recipes and prep notes only. Your avoid list is always shared, for your safety." },
 ];
 
-export const STORED_TEXT = "Profile and household, health and diet details, meal plans, what you confirmed eating, photos you send the assistant, and invoices. Staff access to your health data is logged.";
+export const STORED_TEXT = "Profile and household, health and diet details, meal plans, what you confirmed eating, and invoices. Staff access to your health data is logged.";
 
 export const DELETE_WAIT_DAYS = 14;
 

@@ -206,7 +206,8 @@ function Today() {
               <Text style={{ fontSize: 16, fontWeight: "800", color: colors.text }}>{kcal ? KCAL.format(kcal) : ""}</Text>
               <RatePill on rated={m.rated} label={slot} onPress={() => router.push({ pathname: "/rate/[meal]", params: { meal: m.mealId! } })} />
             </View>
-            <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text, marginTop: 10 }}>{m.card.name}</Text>
+            <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text, marginTop: 10 }}>{m.cooked?.instead ? m.cooked.dishes.join(", ") : m.card.name}</Text>
+            {m.cooked ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{m.cooked.instead ? `Your cook made this instead of ${m.card.name}. Calories are for the planned dish.` : `Your cook also made ${m.cooked.dishes.join(", ")}. Its calories are not counted.`}</Text> : null}
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>{m.eaters.map((e) => `${e.name} ${KCAL.format(e.planned?.kcal ?? 0)} kcal`).join(" · ")}</Text>
             <Text style={{ fontSize: 12, fontWeight: "700", marginTop: 4, color: m.locked ? colors.muted : waiting ? "#A35E00" : colors.limeDark }}>
               {m.locked ?? (waiting ? "Waiting for your confirmation" : "You can change this for 48 hours")}

@@ -47,6 +47,7 @@ describe("Schedule (AC-ADM-18)", () => {
     expect(lunch[1]).toMatchObject({ state: "missed", label: "Missed · Sunita" });
     expect(lunch[4]).toMatchObject({ state: "upcoming", label: "Sunita" });
     expect(view.rows[2].cells[4]).toMatchObject({ state: "unassigned", label: "Assign" });
+    expect(view.rows[2].cells[0]).toMatchObject({ state: "unassigned", label: "–" });
     // Joshi dinner and Kulkarni dinner, Thursday to Sunday: past days are not something to assign
     expect(view.emptyCount).toBe(8);
   });
@@ -158,6 +159,11 @@ describe("Assign a cook (AC-ADM-11, 14)", () => {
     const d = data();
     const view = (hasAddress?: boolean) => assignView({ ...d, homes: d.homes.map((h) => ({ ...h, hasAddress })) }, "k", TODAY, {})?.home.noAddress;
     expect([view(false), view(true), view(undefined)]).toEqual([true, false, false]);
+  });
+  it("names the home's plan, and says when it is on its free trial", () => {
+    const d = data();
+    const plan = (planKind: string | null) => assignView({ ...d, homes: d.homes.map((h) => ({ ...h, planKind })) }, "k", TODAY, {})?.home.plan;
+    expect([plan("trial"), plan("weekly"), plan(null)]).toEqual(["Free trial", "Weekly", "No plan yet"]);
   });
   it("shows the home's needs and who is free, ordered by name", () => {
     const view = assignView(data(), "k", TODAY, {});

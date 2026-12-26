@@ -68,7 +68,7 @@ function Member() {
   const p = data?.profile;
   const t = TINTS[Math.max(0, data?.idx ?? 0) % TINTS.length];
   // the account holder's own answers are edited in the onboarding steps; the person form refuses them
-  const edit = () => router.push(data?.isHolder ? "/onboarding/1" : { pathname: "/person/[id]", params: { id: String(id) } });
+  const edit = (step: 1 | 2 | 3 | 4) => () => router.push(data?.isHolder ? `/onboarding/${step}` : { pathname: "/person/[id]", params: { id: String(id) } });
 
   async function remove() {
     if (!data || !p) return;
@@ -109,19 +109,19 @@ function Member() {
           </View>
 
           {p.needsBirthDate ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${BIRTH_DATE_ASK} for ${p.name}. ${BIRTH_DATE_WHY}`} onPress={edit} style={{ minHeight: 48, backgroundColor: "#FFF1D6", borderRadius: 20, padding: 14, marginTop: 10 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${BIRTH_DATE_ASK} for ${p.name}. ${BIRTH_DATE_WHY}`} onPress={edit(1)} style={{ minHeight: 48, backgroundColor: "#FFF1D6", borderRadius: 20, padding: 14, marginTop: 10 }}>
               <Text style={{ fontSize: 14, fontWeight: "800", color: "#A35E00" }}>{BIRTH_DATE_ASK}</Text>
               <Text style={{ fontSize: 12, color: colors.text, marginTop: 2 }}>{BIRTH_DATE_WHY}</Text>
             </Pressable>
           ) : null}
 
-          <Section title="Body and goal" onEdit={edit}><Rows rows={p.body} /></Section>
-          <Section title="Food and health" onEdit={edit}>
+          <Section title="Body and goal" onEdit={edit(1)}><Rows rows={p.body} /></Section>
+          <Section title="Food and health" onEdit={edit(3)}>
             <Rows rows={p.food} />
-            {p.noPlan ? null : p.showsHealth ? <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>The AI checks this plan again before it is confirmed.</Text> : <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>{REVIEW_NOTE}</Text>}
+            {p.noPlan ? null : p.showsHealth ? <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>We check this plan again before it is confirmed.</Text> : <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>{REVIEW_NOTE}</Text>}
           </Section>
-          <Section title="Tastes" onEdit={edit}><Rows rows={p.tastes} /></Section>
-          <Section title="Meals at home" onEdit={edit}><Rows rows={p.meals} /></Section>
+          <Section title="Tastes" onEdit={edit(4)}><Rows rows={p.tastes} /></Section>
+          <Section title="Meals at home" onEdit={edit(2)}><Rows rows={p.meals} /></Section>
           {p.fasting ? (
             <Section title="Fasting" onEdit={() => router.push("/fasting")} editLabel="Edit fasting days">
               <Line label="Fasts" value={p.fasting.days} />

@@ -64,7 +64,7 @@ async function Screen({ params, searchParams }: { params: Params; searchParams: 
   const given = d.members.filter((m) => m.consent).length;
   const home: HomeView = {
     id: d.householdId, code: d.code, name: d.name, flat: d.flat ?? "", area: d.area ?? "", whatsapp: d.whatsapp ?? "",
-    plan: d.plan ? capital(d.plan) : "No plan", status: d.deleted ? "Deleted" : d.status ? capital(d.status.replace("_", " ")) : "No subscription",
+    plan: d.plan === "trial" ? "Free trial" : d.plan ? capital(d.plan) : "No plan", status: d.deleted ? "Deleted" : d.status ? capital(d.status.replace("_", " ")) : "No subscription",
     consent: `Given by ${given} of ${d.members.length}`, link: !link ? "Not made" : link.expired ? "Expired" : link.active ? `Active to ${link.until}` : "Off",
     served: d.served, openIssues: d.openIssues, rules: d.foodRules, favourites: d.favourites, avoid: d.avoid, notes: d.notes ?? "", menuApproval: d.menuApproval,
     members: d.members.map((m) => ({ ...m, relation: m.relation ?? "" })),

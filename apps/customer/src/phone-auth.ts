@@ -42,6 +42,9 @@ export async function verifyCode(number: string, code: string): Promise<Outcome>
   return error ? { ok: false, reason: "failed" } : { ok: true };
 }
 
+/** True once Google sign-in is built with the app's own client IDs. Until then its button is not shown. */
+export const GOOGLE_READY: boolean = false;
+
 export async function continueWithGoogle(): Promise<Outcome> {
   return { ok: false, reason: "not_enabled" };
 }

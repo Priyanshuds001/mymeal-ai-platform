@@ -7,7 +7,7 @@ import { canRequestChange, cookCardFor, decisionLine, planName, validateChangeRe
 import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon, type IconName } from "../../icons";
 import { loadPlan } from "../../plan-data";
-import { safetyShown } from "@core/plan-review/plan";
+import { detailsChangedSince, safetyShown } from "@core/plan-review/plan";
 import { customerSafetyWords } from "@core/domain/medicines";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
@@ -138,10 +138,10 @@ function MyPlan() {
 
           <View style={{ backgroundColor: colors.card, borderRadius: 28, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 6, marginTop: 10 }}>
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 8 }}>What is in your plan</Text>
-            <Row icon="calendar" title={slotWords.charAt(0).toUpperCase() + slotWords.slice(1)} note="Planned every week, you approve it first" />
+            <Row icon="calendar" title={slotWords.charAt(0).toUpperCase() + slotWords.slice(1)} note="Planned a week at a time, you approve it first" />
             {plan && safetyShown(plan, data!.plan.ctx.loaded!.hasConsent)
               ? <Row icon="shield" title="Safe for you" note={[words.checked, words.advice].filter(Boolean).join(" ")} />
-              : <Row icon="shield" title="Safety check" note={plan ? "Not up to date. Open your weekly plan before relying on it" : "Dishes are checked when your plan is made"} />}
+              : <Row icon="shield" title="Safety check" note={plan && detailsChangedSince(plan, data!.plan.ctx.loaded!.hasConsent) ? "Dishes were checked when you confirmed. Your new details are used from your next week" : plan ? "Not up to date. Open your weekly plan before relying on it" : "Dishes are checked when your plan is made"} />}
             <Row icon="leaf" title="Cooked at home" note={`${plan?.defaults.oil === "low" ? "Low oil, fresh" : "Fresh"}, made in your kitchen`} last />
           </View>
 

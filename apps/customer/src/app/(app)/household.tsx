@@ -103,6 +103,10 @@ function Household() {
 
           {data.rows.map((r, i) => <Person key={r.id} row={r} i={i} goal={data.goals.get(r.id) ?? ""} planned={data.planned.has(r.id)} onEdit={(id) => router.push({ pathname: "/member/[id]", params: { id } })} />)}
 
+          {data.planned.size && data.rows.some((r) => r.status === "ready" && !data.planned.has(r.id)) ? (
+            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>{`${data.rows.filter((r) => r.status === "ready" && !data.planned.has(r.id)).map((r) => r.name).join(" and ")} will be in the next week you make, not in the week you have now.`}</Text>
+          ) : null}
+
           <View style={{ marginTop: 14 }}>
             <Button label="Add a person" onPress={() => router.push({ pathname: "/person/[id]", params: { id: "new" } })} />
           </View>

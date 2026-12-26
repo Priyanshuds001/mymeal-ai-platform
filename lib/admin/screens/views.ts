@@ -52,7 +52,8 @@ export function scheduleView(data: AdminData, weekStart: string, today: string) 
         if (log) return { date, state: "logged", label: `✓ ${nameOf(data, log.cookId)}`, cookId: log.cookId, assignmentId };
         if (!cookId) {
           if (date >= today) emptyCount++;
-          return { date, state: "unassigned", label: "Assign", cookId: null, assignmentId };
+          // a day that is over cannot be given a cook any more
+          return { date, state: "unassigned", label: date >= today ? "Assign" : "–", cookId: null, assignmentId };
         }
         if (a && awaitingReply(a)) return { date, state: "waiting", label: `${date < today ? "No reply" : "Asked"} · ${nameOf(data, cookId)}`, cookId, assignmentId };
         if (date < today && nothingPlanned(data, home.id, meal, date)) return { date, state: "unplanned", label: "Nothing planned", cookId, assignmentId };
@@ -287,7 +288,7 @@ export function assignView(data: AdminData, householdId: string, today: string, 
       title: [`#${home.code}`, home.area].filter(Boolean).join(" · "),
       area: home.area,
       noAddress: home.hasAddress === false,
-      plan: home.planKind ? capital(home.planKind) : "No plan yet",
+      plan: home.planKind === "trial" ? "Free trial" : home.planKind ? capital(home.planKind) : "No plan yet",
       people: home.people,
       meals: `${meals.length * 7} a week`,
       mealList: meals,

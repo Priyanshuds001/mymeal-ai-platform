@@ -4,6 +4,8 @@ import { sampleIngredients as db } from "../../domain/sample-ingredients";
 import type { AiEngine } from "../engine";
 import type { Person, PlanRequest } from "../types";
 import { ModelEngine, type ModelClient, type ModelReply, type ModelUsage } from "./engine";
+import { DISHES } from "../rule-based/dishes";
+import { RuleBasedEngine } from "../rule-based/engine";
 import { mentionsUnlisted } from "./grounding";
 import { buildModelRequest } from "./request";
 import { toolDefinitions } from "./tools";
@@ -194,6 +196,71 @@ describe("AC-MOD-10 notes for the dietitian", () => {
 
   it("asks for them in the output shape", () => {
     expect(JSON.stringify(toolDefinitions(["poha"]))).toContain("reviewNotes");
+  });
+});
+
+describe("AC-AI-34 the model's dishes suit the person", () => {
+  const four = (over: Record<string, object> = {}) => [
+    dish({ slot: "breakfast", ...over.breakfast }),
+    dish({ slot: "lunch", name: "Soya pulao", method: "Cook the rice with soya chunks.", lines: [{ ingredientId: "rice_white", grams: 60 }, { ingredientId: "soy_chunks", grams: 30 }], ...over.lunch }),
+    dish({ slot: "dinner", name: "Tofu with rice", method: "Cook the tofu and serve with rice.", lines: [{ ingredientId: "tofu", grams: 120 }, { ingredientId: "rice_white", grams: 60 }], ...over.dinner }),
+  ];
+  const day = (p: Person): PlanRequest => ({ ...request([p]), slots: ["breakfast", "lunch", "dinner"].map((slot) => ({ ...request([p]).slots[0], slot: slot as "lunch" })) });
+  const well = person({ conditions: [], unmappedConditions: [] });
+  const only = (r: PlanRequest, slot: string): PlanRequest => ({ ...r, slots: r.slots.filter((s) => s.slot === slot) });
+
+  it("keeps the first soya dish of a day and lets the rule-based engine replace the second", async () => {
+    const { engine, complete } = setup(async () => reply(four()), { fallback: new RuleBasedEngine() });
+    expect(out(await engine.generatePlan(day(well))).meals.map((m) => m.name)).toEqual(["Vegetable poha", "Soya pulao"]);
+    const second = out(await engine.generatePlan(only(day(well), "dinner")));
+    expect(second.engineVersion).toBe("rule-based-1.0.0");
+    expect(second.meals).toHaveLength(1);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+  it("sets aside a sweet dish for diabetes, and uses it after all when nothing else exists", async () => {
+    const sweet = { breakfast: { name: "Jaggery poha bowl", method: "Mix the poha with jaggery.", lines: [{ ingredientId: "poha", grams: 60 }, { ingredientId: "jaggery", grams: 20 }] } };
+    const { engine } = setup(async () => reply(four(sweet)));
+    const p = person({ unmappedConditions: [] });
+    expect(out(await engine.generatePlan(day(p))).meals.map((m) => m.name)).not.toContain("Jaggery poha bowl");
+    expect(out(await engine.generatePlan(only(day(p), "breakfast"))).meals.map((m) => m.name)).toEqual(["Jaggery poha bowl"]);
+  });
+  it("cuts salt to 1 g a serving", async () => {
+    const { engine } = setup(async () => reply([dish({ lines: [{ ingredientId: "poha", grams: 60 }, { ingredientId: "onion", grams: 30 }, { ingredientId: "rock_salt", grams: 3 }] })]));
+    const plan = (await engine.generatePlan(request([well]))) as { meals: { lines: { ingredientId: string; grams: number }[] }[] };
+    expect(plan.meals[0].lines).toContainEqual({ ingredientId: "rock_salt", grams: 1 });
+    expect(plan.meals[0].lines).toContainEqual({ ingredientId: "poha", grams: 60 });
+  });
+});
+
+describe("AC-AI-35 a reply in words", () => {
+  const words: ModelReply = { ...reply([]), stopReason: "end_turn", toolCalls: [] };
+  it("is followed by one reminder, and the plan is then used", async () => {
+    const answers = [words, reply([dish()])];
+    const { engine, complete } = setup(async () => answers.shift()!);
+    expect(out(await engine.generatePlan(request())).engineVersion).toBe("openai/gpt-oss-120b");
+    expect(JSON.stringify(complete.mock.calls[1][0].messages.at(-1))).toContain("submit_plan");
+  });
+  it("goes to the rule-based engine when the reminder does not help", async () => {
+    const { engine, complete } = setup(async () => words);
+    expect(out(await engine.generatePlan(request())).engineVersion).toBe("rule-based-test");
+    expect(complete).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("AC-MOD-06 spices named without their form", () => {
+  const dal = [{ ingredientId: "toor_dal", grams: 45 }];
+  it.each(["Cook with turmeric until soft.", "Temper with oil and cumin.", "Add haldi.", "Splutter jeera in oil.", "Garnish with fresh coriander.", "Top with dhania.", "Add red chilli powder.", "Add two chillies.", "Serve with a bajra roti."])("refuses %s when it is not listed", (text) => {
+    expect(mentionsUnlisted(text, dal, db)).toBeTruthy();
+  });
+  it("allows them when they are listed, under either name", () => {
+    const all = [...dal, ...["turmeric", "cumin", "coriander_leaves", "green_chilli"].map((ingredientId) => ({ ingredientId, grams: 2 }))];
+    expect(mentionsUnlisted("Cook toor dal with turmeric (haldi). Temper with cumin (jeera) and chillies, and garnish with coriander.", all, db)).toBeNull();
+  });
+  it("does not take a weight for a food", () => {
+    expect(mentionsUnlisted("Use 5 grams of dal, 1 gram at a time.", dal, db)).toBeNull();
+  });
+  it("finds nothing unlisted in the built-in dishes", () => {
+    expect(DISHES.map((d) => [d.name, mentionsUnlisted(`${d.name}. ${d.method}`, d.lines, db)]).filter(([, word]) => word)).toEqual([]);
   });
 });
 

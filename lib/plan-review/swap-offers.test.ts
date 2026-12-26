@@ -24,7 +24,7 @@ function ctx(result: unknown, opts: { planId?: string | null; loaded?: boolean }
 
 const option = (offerId: string, name: string) => ({
   offerId,
-  meal: { name, personIds: ["p1", "p2"], nutritionPerPerson: { p1: { kcal: 412.6 }, p2: { kcal: 530.2 } } },
+  meal: { name, personIds: ["p1", "p2"], nutritionPerPerson: { p1: { kcal: 412.6, proteinG: 18.4, carbsG: 60.5, fatG: 9.9 }, p2: { kcal: 530.2, proteinG: 23.6, carbsG: 77, fatG: 12.1 } } },
 });
 
 describe("swap choices for one meal (AC-NAT-07, AC-NAT-09)", () => {
@@ -34,12 +34,12 @@ describe("swap choices for one meal (AC-NAT-07, AC-NAT-09)", () => {
     expect(asked).toEqual([["plan1", "0:lunch"]]);
   });
 
-  it("turns each offer into a name, the server's offer id and calories per person", async () => {
+  it("turns each offer into a name, the server's offer id and figures per person", async () => {
     const { c } = ctx({ ok: true, options: [option("o1", "Dal khichdi")] });
     const r = await swapOffers(c, "0:lunch");
     expect(r).toEqual({
       ok: true,
-      options: [{ offerId: "o1", name: "Dal khichdi", perPerson: [{ name: "Asha", kcal: 413 }, { name: "Ravi", kcal: 530 }] }],
+      options: [{ offerId: "o1", name: "Dal khichdi", perPerson: [{ personId: "p1", name: "Asha", kcal: 413, proteinG: 18, carbsG: 61, fatG: 10 }, { personId: "p2", name: "Ravi", kcal: 530, proteinG: 24, carbsG: 77, fatG: 12 }] }],
     });
   });
 
@@ -49,10 +49,10 @@ describe("swap choices for one meal (AC-NAT-07, AC-NAT-09)", () => {
   });
 
   it("falls back to the id when a person's name is not known", async () => {
-    const odd = { offerId: "o2", meal: { name: "Poha", personIds: ["zz"], nutritionPerPerson: { zz: { kcal: 300 } } } };
+    const odd = { offerId: "o2", meal: { name: "Poha", personIds: ["zz"], nutritionPerPerson: { zz: { kcal: 300, proteinG: 1, carbsG: 2, fatG: 3 } } } };
     const { c } = ctx({ ok: true, options: [odd] });
     const r = await swapOffers(c, "0:lunch");
-    expect(r.ok && r.options[0].perPerson).toEqual([{ name: "zz", kcal: 300 }]);
+    expect(r.ok && r.options[0].perPerson).toEqual([{ personId: "zz", name: "zz", kcal: 300, proteinG: 1, carbsG: 2, fatG: 3 }]);
   });
 
   it("gives the reason in plain words when the rules refuse", async () => {

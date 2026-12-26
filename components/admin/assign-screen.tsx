@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { AssignFilters, assignView } from "@/lib/admin/screens/views";
 import type { MealSlot } from "@/lib/admin/types";
 import { ActionForm, type Action } from "./action-form";
-import { Avatar, button, C, card, chip, darkCard, input, Later, note, Page, Tag } from "./ui";
+import { Avatar, button, C, card, chip, darkCard, input, note, Page, Tag } from "./ui";
 
 export function AssignPage({ view, homes, filters, replace, emptyMeals, assign }: {
   view: NonNullable<ReturnType<typeof assignView>>;
@@ -27,7 +27,7 @@ export function AssignPage({ view, homes, filters, replace, emptyMeals, assign }
   const row = (label: string, value: string | number) => <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span style={{ color: C.onDark }}>{label}</span><b style={{ textAlign: "right" }}>{value}</b></div>;
 
   return (
-    <Page title="Assign a cook" sub="You decide who cooks for this household." gap={24} actions={<Later style={button.plain}>Overview</Later>}>
+    <Page title="Assign a cook" sub="You decide who cooks for this household." gap={24} actions={<Link href="/admin/overview" style={button.plain}>Overview</Link>}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
         <div style={{ ...darkCard, flex: "1 1 300px" }}>
           <div>
@@ -46,7 +46,7 @@ export function AssignPage({ view, homes, filters, replace, emptyMeals, assign }
             {row("Starts", home.starts)}
             {row("Visits", home.visits)}
           </div>
-          {home.noAddress ? <div role="status" style={{ fontSize: 13, fontWeight: 700, color: "#FFD27A" }}>This home has not saved an address. A cook cannot find it until the family adds one in Settings.</div> : null}
+          {home.noAddress ? <div role="status" style={{ fontSize: 13, fontWeight: 700, color: "#FFD27A" }}>This home has not saved an address. A cook cannot find it until the family adds one in their app, under Profile.</div> : null}
           <div>
             <div style={{ fontSize: 12, color: C.onDark, marginBottom: 8 }}>The cook must be able to handle</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

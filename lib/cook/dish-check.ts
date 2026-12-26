@@ -3,7 +3,7 @@
  * The rules are 001's safety core; this adds only the words a cook may see. A reason never names a medical condition. Server only:
  * the input holds health details.
  */
-import { DISHES } from "../ai/rule-based/dishes";
+import { DISHES, servedTo } from "../ai/rule-based/dishes";
 import type { MealSlot } from "../ai/types";
 import { sampleIngredients } from "../domain/sample-ingredients";
 import { validateMeal } from "../domain/safety";
@@ -60,7 +60,7 @@ export function checkDish(name: string, eaters: Eater[], planned = false): DishR
 /** Up to three dishes of this meal that are safe for everyone eating it. `turn` moves along the list for "new ideas". */
 export function suggestDishes(slot: MealSlot, eaters: Eater[], opts: { skip?: string; turn: number }) {
   if (!eaters.length || eaters.some(unclear)) return [];
-  const safe = DISHES.filter((d) => d.slot === slot && d.name.toLowerCase() !== opts.skip?.toLowerCase() && eaters.every((e) => reasonFor(e.name, d, e) === null));
+  const safe = DISHES.filter((d) => d.slot === slot && servedTo(d, eaters) && d.name.toLowerCase() !== opts.skip?.toLowerCase() && eaters.every((e) => reasonFor(e.name, d, e) === null));
   if (safe.length <= 3) return safe.map((d) => d.name);
   return [0, 1, 2].map((i) => safe[(opts.turn * 3 + i) % safe.length].name);
 }

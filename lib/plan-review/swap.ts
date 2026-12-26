@@ -151,6 +151,7 @@ export async function swapOptions(plan: ReviewPlan, key: string, ctx: SwapContex
   const max = ctx.max ?? MAX_OPTIONS;
   const eaters = eatersOf(plan, meal);
   const avoid = new Set(plan.meals.filter((m) => m.personIds.some((id) => meal.personIds.includes(id))).map((m) => m.name));
+  const sameDayIngredients = plan.meals.filter((m) => m !== meal && m.day === meal.day && m.personIds.some((id) => meal.personIds.includes(id))).flatMap((m) => m.lines.map((l) => l.ingredientId));
   const options: SwapOption[] = [];
 
   for (let ask = 0; ask < MAX_ASKS && options.length < max; ask++) {
@@ -162,7 +163,7 @@ export async function swapOptions(plan: ReviewPlan, key: string, ctx: SwapContex
             householdId: plan.householdId,
             startDate: plan.startDate,
             defaults: plan.defaults,
-            slots: [{ day: meal.day, slot: meal.slot, eaters, packed: meal.packed, avoidDishNames: [...avoid], preferHighProtein: false }],
+            slots: [{ day: meal.day, slot: meal.slot, eaters, packed: meal.packed, avoidDishNames: [...avoid], preferHighProtein: false, sameDayIngredients }],
           }),
         ENGINE_TIMEOUT_MS,
       );

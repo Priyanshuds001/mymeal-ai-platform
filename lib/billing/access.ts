@@ -22,6 +22,18 @@ export function canDo(i: AccessInput, action: Action): boolean {
   return i.status === "cancelled" && !!i.endsOn && i.today <= i.endsOn;
 }
 
+/** Home and Profile offer "Choose a plan" until the household has one (AC-SUB-04). A cancelled plan still counts to its last day. */
+export const wantsPlan = (i: AccessInput): boolean =>
+  i.status === null || i.status === "expired" || (i.status === "cancelled" && !(i.endsOn && i.today <= i.endsOn));
+
+/** The newest subscription, as Home and Profile read it. Null when it could not be read, so nobody is told they have no plan by mistake. */
+export function planOffer(rows: { status: SubStatus; trial_ends_on: string | null; period_ends_on: string | null }[] | null, today: string): { ended: boolean } | null {
+  if (!rows) return null;
+  const s = rows[0];
+  const wants = wantsPlan({ status: s?.status ?? null, endsOn: s ? s.period_ends_on ?? s.trial_ends_on : null, today });
+  return wants ? { ended: !!s } : null;
+}
+
 /** The plain sentence shown when an action is refused; null when it is allowed. */
 export function refusal(i: AccessInput, action: Action): string | null {
   if (canDo(i, action)) return null;

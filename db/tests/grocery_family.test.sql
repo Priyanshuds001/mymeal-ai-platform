@@ -119,6 +119,7 @@ BEGIN
   IF t <> '23514' THEN RAISE EXCEPTION 'FAIL AC-UNA-03 a swap was used twice (%)', t; END IF;  n := n + 1;
   SELECT count(*) INTO c FROM mymeal.audit_log WHERE subject_household_id = h1 AND action = 'grocery_swap_used';
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-UNA-03 the swap was not audited (%)', c; END IF;  n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM mymeal.notifications WHERE user_id = ck1 AND message LIKE '%will use tofu in place of paneer this week.') THEN RAISE EXCEPTION 'FAIL AC-UNA-03 the cook was not told of the swap'; END IF;  n := n + 1;
   -- Keep goes back to "still needed" and cancels the offer
   PERFORM pg_temp.val_as(cust1, format('select mymeal.set_item_state(%L, %L)', i_tomato, 'mark_unavailable'));
   PERFORM pg_temp.val_svc(format('select mymeal.propose_grocery_swap(%L, %L, 800, %L)::text', i_tomato, 'cucumber', 'Allergen check passed, protein 1 g per serving'));
@@ -130,6 +131,15 @@ BEGIN
   PERFORM pg_temp.val_as(cust1, format('select mymeal.save_grocery_list(%L, %L, %L::jsonb)::text', h1, pl, '[{"ingredient_id":"onion","grams":5000},{"ingredient_id":"tomato","grams":1100}]'));
   SELECT count(*) INTO c FROM mymeal.grocery_items WHERE household_id = h1 AND ((ingredient_id = 'onion' AND state = 'ready' AND grams = 1200) OR (ingredient_id = 'tomato' AND state = 'to_buy' AND grams = 1100));
   IF c <> 2 THEN RAISE EXCEPTION 'FAIL AC-GRO-03 a re-save changed a ready item or missed a to-buy one (%)', c; END IF;  n := n + 1;
+
+  -- 0127: what no dish needs any more leaves the list; a used swap stays, on top of what the week itself needs of it
+  PERFORM pg_temp.val_as(cust1, format('select mymeal.save_grocery_list(%L, %L, %L::jsonb)::text', h1, pl, '[{"ingredient_id":"onion","grams":5000},{"ingredient_id":"tomato","grams":1100},{"ingredient_id":"ghee","grams":50}]'));
+  PERFORM pg_temp.val_as(cust1, format('select mymeal.save_grocery_list(%L, %L, %L::jsonb)::text', h1, pl, '[{"ingredient_id":"onion","grams":5000},{"ingredient_id":"tomato","grams":1100},{"ingredient_id":"tofu","grams":100}]'));
+  IF EXISTS (SELECT 1 FROM mymeal.grocery_items WHERE household_id = h1 AND ingredient_id = 'ghee') THEN RAISE EXCEPTION 'FAIL AC-GRO-03 an item no dish needs stayed'; END IF;  n := n + 1;
+  SELECT grams INTO c FROM mymeal.grocery_items WHERE household_id = h1 AND ingredient_id = 'tofu';
+  IF c IS DISTINCT FROM 800 THEN RAISE EXCEPTION 'FAIL AC-UNA-03 the swapped amount was lost (%)', c; END IF;  n := n + 1;
+  PERFORM pg_temp.val_as(cust1, format('select mymeal.save_grocery_list(%L, %L, %L::jsonb)::text', h1, pl, '[{"ingredient_id":"onion","grams":5000},{"ingredient_id":"tomato","grams":1100}]'));
+  IF NOT EXISTS (SELECT 1 FROM mymeal.grocery_items WHERE household_id = h1 AND ingredient_id = 'tofu') THEN RAISE EXCEPTION 'FAIL AC-UNA-03 a used swap left the list'; END IF;  n := n + 1;
 
   -- ===== AC-GRO-04 send the list to the cook =====
   r := pg_temp.val_as(cust1, format('select mymeal.send_list_to_cook(%L)::text', h1));

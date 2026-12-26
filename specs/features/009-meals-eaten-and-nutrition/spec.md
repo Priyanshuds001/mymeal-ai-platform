@@ -57,6 +57,7 @@ Built in three parts: **A** confirm and rate (rules and database, then screens),
 ### Screens and quality (all parts)
 - AC-EAT-26 Today's meals, Rate your meal, Rate breakfast, Home progress, Nutrition and Meal history match the design file (screens 01 to 07, 11, 13 and 15) and work at 375 px wide with screen-reader labels and large text (012 AC-NAT-10).
 - AC-EAT-27 A slow or failed confirmation or rating shows a plain message and changes nothing; a double tap saves once. With no connection the confirmation is kept on the phone and sent later, once (same outbox idea as 008 AC-COOK-34 and 35).
+- AC-EAT-28 When the cook logs another dish than the planned one, Today's meals, Rate and Meal history name the dish that was cooked. Today's meals also says what was planned and that the calories are for the planned dish: nobody has worked out the figures of the other one.
 
 ## Out of scope (other specs)
 - The cook's log and finishing the visit (008). What cooks see of ratings, hygiene and earnings (P2).

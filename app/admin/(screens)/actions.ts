@@ -132,7 +132,7 @@ export async function addCook(_: ActionState, form: FormData): Promise<ActionSta
       return error ? error.message : null;
     },
     async saveProfile(id, cook) {
-      const { error } = await s.db.from("cook_profiles").insert({
+      const { error } = await server.from("cook_profiles").insert({
         user_id: id,
         area: cook.area.slice(0, 60) || null,
         languages: cook.languages,

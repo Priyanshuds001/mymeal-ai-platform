@@ -118,10 +118,11 @@ Not covered in part B: AC-ADM-27 (revealed details gone on leaving the page) is 
 | AC | Test or check |
 |---|---|
 | AC-ADM-34 (invite, change role, switch off; last super admin stays) | `lib/admin/team.test.ts` (12); `db/tests/auth.test.sql` (invite, role change, last super admin) |
+| AC-ADM-34 (dietitian invited, changed and turned off) | `lib/admin/team.test.ts`; `db/tests/dietitian_and_tidy.test.sql`, browser |
 | AC-ADM-35 (what each role can do, read only) | `team.test.ts` (matrix comes from the permission table); `permissions.test.ts` |
 | AC-ADM-36 (Home page, health hidden until revealed) | `lib/admin/homes.test.ts` |
 | AC-ADM-37 (no admin consent; "Consent needed" and not planned) | `homes.test.ts`; `db/tests/admin_homes.test.sql` (consent insert refused for every admin role). Add and edit use 004's audited functions, tested in `onboarding.test.sql` |
-| AC-ADM-38 (delete home; erase not available yet) | `homes.test.ts`; `admin_homes.test.sql` (`delete_home`: service stopped, visits cancelled, future meals skipped, past and served meals kept, audit without health values) |
+| AC-ADM-38 (delete home; erasing is AC-DEL-01 to 09) | `homes.test.ts`; `admin_homes.test.sql` (`delete_home`: service stopped, visits cancelled, future meals skipped, past and served meals kept, audit without health values) |
 
 Last run: `lib/admin` and `lib/auth` suites pass. `admin_homes.test.sql` passed 18 assertions on the project after migration 0018 (applied to the project as `admin_homes`).
 Not covered in part C: the screens and the Supabase adapter (wait for your keys); erase (waits for the privacy spec); `onboarding.test.sql` was not re-run after 0013 to 0018.
@@ -234,6 +235,7 @@ Target: the design file's boards "Today's meals", "Rate your meal" and "Rate bre
 | AC-EAT-09 to 12 | `consumption.test.sql`: not served or six stars refused, an edit replaces the one rating and names the cook, another household refused, direct writes refused, the owner reads their rating and the cook reads none, a reaction comment opens one allergy_safety complaint (1 hour clock) and an ordinary comment does not. `consumption.test.ts`: `validateRating` and the allergy word list |
 | AC-EAT-13, 14, 17 | `consumption.test.ts`: `dayIntake` counts only full and partial, `remainingLine`. Screen: Goal − Confirmed = Remaining strip, "confirmed" wording, "guide, not medical advice" line |
 | AC-EAT-27 | Each action is disabled while saving; failures show a plain sentence and change nothing |
+| AC-EAT-28 the dish that was cooked | `lib/consumption/confirm.ts`, `apps/customer/src/consumption-data.ts`, `nutrition-data.ts`; `lib/consumption/cooked.test.ts`, browser |
 Migrations 0021, 0022 and 0023 applied. `consumption.test.sql`: 34 assertions pass.
 Seen in the preview: Today's meals loads with the calorie strip and empty state. The confirm buttons and Rate screen were NOT seen live, because the test plan has no meal dated today and no cook can mark one served yet (spec 008 not built); they are covered by the SQL and unit tests only.
 Honest limit: the calorie and macro figures are computed on the phone from the plan and sent to `confirm_meal`; the database only bounds them (kcal 3000, protein 300, carbs 600, fat 300). They are the customer's own self-report, not a verified record.
@@ -780,3 +782,19 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-SUB-25 to 28 a family renews a paid plan before it ends, and is reminded | `db/migrations/0109_renewals.sql`, `lib/billing/renewal.ts`, `app/api/billing/checkout/route.ts`, `apps/customer/src/app/(app)/subscription.tsx` | `db/tests/renewals.test.sql`, `lib/billing/renewal.test.ts`, `lib/billing/checkout.test.ts` |
 | AC-SUB-16 to 20, 25 cancelling closes the payment page, and pausing, resuming, confirming a week and changing the plan fit with renewing | `db/migrations/0126_renewal_fixes.sql`, `lib/billing/home-page.ts`, `app/api/billing/close-page/route.ts`, `app/admin/(screens)/customer-actions.ts`, `apps/customer/src/api.ts`, `apps/customer/src/app/(app)/subscription.tsx` | `db/tests/renewal_fixes.test.sql`, `lib/billing/close-page.test.ts` |
 | AC-SUB-19 a trial that is over cannot confirm a week | `db/migrations/0105_launch_fixes.sql` (`require_service`) | `db/tests/launch_fixes.test.sql` |
+| A confirmed week leads to the next one: a button on the week, a card on Home, a notice the day before it ends; staff see the customer's ticket number | `lib/plan-review/next-week.ts`, `db/migrations/0127_before_launch.sql` (`remind_next_week`, `admin_queue`) | `lib/plan-review/next-week.test.ts`, `db/tests/before_launch.test.sql` |
+| AC-RLS-02, 05, 09, AC-ADM-14, 20, AC-GRO-03, AC-UNA-03, AC-DEL-05 the last gaps before launch: no direct writes, cover days count, the list follows the week, the photo is erased | `db/migrations/0127_before_launch.sql`, `app/admin/(screens)/day-actions.ts` | `db/tests/before_launch.test.sql`, `rls.test.sql`, `grocery_family.test.sql` |
+| AC-SF2-07 a cook's own phone is not shut out when strangers fill the shared sign-in limit | `app/api/cook/sign-in/route.ts`, `lib/auth/cook-sign-in.ts` | `lib/auth/cook-sign-in.test.ts` |
+| AC-ADX-02, 06, AC-ADM-11 staff see the stars given to the cook, and that a home is on its free trial | `db/migrations/0128_cook_rating_and_trial_name.sql`, `lib/admin/screens/views.ts` | `db/tests/cook_rating_and_trial_name.test.sql`, `lib/admin/screens/views.test.ts` |
+| AC-PLN-45, 46 meal suggestions and the date on Home | `lib/plan-review/suggest.ts`, `apps/customer/src/meal-suggest.tsx`, `apps/customer/src/app/(app)/index.tsx` | `lib/plan-review/suggest.test.ts`, `swap-offers.test.ts`, browser |
+| AC-PLN-47 old dish ideas are cleared | `db/migrations/0129_dietitian_and_tidy.sql` | `db/tests/dietitian_and_tidy.test.sql` |
+| AC-PLN-48 a new name, new body figures | `db/migrations/0129_dietitian_and_tidy.sql`, `lib/plan-review/plan.ts`, `apps/customer/src/app/(app)/my-plan.tsx` | `db/tests/dietitian_and_tidy.test.sql`, `lib/plan-review/confirm.test.ts`, browser |
+| AC-PLN-49 a plan is judged against the meals the home asked for | `lib/domain/slot-share.ts`, `lib/admin/recommend.ts`, `lib/plan-review/views.ts` | `recommend.test.ts`, `views.test.ts` |
+| AC-AI-31, 32, 33 varied protein foods, dishes that suit each eater, cooked sprouts | `lib/domain/suits.ts`, `lib/ai/rule-based/engine.ts`, `dishes.ts`, `lib/domain/safety.ts`, `lib/ai/generate-plan.ts`, `lib/plan-review/swap.ts` | `lib/ai/rule-based/suits.test.ts`, `lib/plan-review/protein.test.ts` |
+| AC-AI-34, 35 the same rules for the AI model's dishes, one reminder after a reply in words | `lib/ai/model/engine.ts`, `request.ts`, `tools.ts` | `lib/ai/model/model.test.ts`, `tools.test.ts` |
+| AC-PLN-50 the reviewer is told which dishes to look at first | `lib/admin/recommend.ts` | `lib/admin/recommend.test.ts`, browser |
+| AC-ACC-02 each section's Edit opens its own step | `apps/customer/src/app/(app)/profile.tsx`, `member/[id].tsx` | browser |
+| AC-SUB-04 "Choose a plan" on Home and Profile until there is one | `lib/billing/access.ts`, `apps/customer/src/plan-offer.ts`, `home-data.ts`, `index.tsx`, `profile.tsx` | `lib/billing/billing.test.ts`, browser |
+| AC-ADM-40, AC-ADX-19 a home is named after its holder and gets its area from the address | `db/migrations/0129_dietitian_and_tidy.sql` | `db/tests/dietitian_and_tidy.test.sql`, browser |
+| AC-ADM-41 a reason for "Save anyway", no Assign on past days | `components/admin/action-form.tsx`, `schedule-screen.tsx`, `lib/admin/screens/views.ts` | `views.test.ts`, browser |
+| AC-AI-29, 30 filling dishes for every home, milk and fruit plates only on a fast | `lib/ai/rule-based/dishes.ts`, `engine.ts`, `lib/cook/dish-check.ts` | `rule-based.test.ts`, `lib/plan-review/family-swaps.test.ts` |

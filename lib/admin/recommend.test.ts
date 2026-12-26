@@ -26,6 +26,27 @@ describe("plan review recommendation", () => {
     expect(r.changes[1]).toContain("lower calories");
   });
 
+  it("compares a lunch and dinner plan with the share of the day those meals carry (AC-PLN-49)", () => {
+    const two = (kcal: number, protein: number) => ["lunch", "dinner"].map((meal) => ({ date: "2026-01-01", meal, eaters: [{ name: "A", kcal: kcal / 2, protein: protein / 2 }] }));
+    expect(recommend([man], two(1174, 67), [])).toEqual({ verdict: "good", changes: [], byHand: [] });
+    expect(recommend([man], two(1174, 40), []).changes).toEqual([expect.stringContaining("(plan 40 g, target 67 g for these meals)")]);
+    expect(recommend([man], two(1957, 112), []).changes[0]).toContain("lower calories by about 783 a day");
+  });
+
+  it("points the dietitian at the dishes to look at first (AC-PLN-50)", () => {
+    const eaters = [{ name: "A", kcal: 1955, protein: 112 }];
+    const meals = [
+      { date: "2026-01-01", dish: "Banana milk shake", lines: [{ name: "Banana", grams: 120 }, { name: "Milk", grams: 200 }], eaters },
+      { date: "2026-01-02", dish: "Soya poha", lines: [{ name: "Soya chunks", grams: 25 }], eaters },
+      { date: "2026-01-02", dish: "Tofu chaat", lines: [{ name: "Tofu", grams: 120 }], eaters },
+    ];
+    const r = recommend([{ ...man, conditions: ["diabetes"] }], meals, []);
+    expect(r.byHand).toContain("A: look first at Banana milk shake (banana).");
+    expect(r.byHand).toContain("A: soya is in more than one meal on 1 day.");
+    expect(recommend([man], meals.slice(0, 1), []).byHand).toEqual([]);
+    expect(recommend([{ ...man, breastfeeding: true }], day(1955, 112), []).byHand.join(" ")).toContain("does not include the extra food needed when breastfeeding");
+  });
+
   it("never says good for a medical case or missing details", () => {
     expect(recommend([{ ...man, conditions: ["diabetes"] }], day(1955, 112), []).verdict).toBe("check");
     expect(recommend([{ ...man, body: undefined }], day(1955, 112), []).verdict).toBe("check");

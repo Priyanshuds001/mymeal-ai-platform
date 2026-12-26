@@ -10,6 +10,7 @@ const empty: CSSProperties = { display: "inline-block", border: "1.5px dashed #B
 const nav: CSSProperties = { ...button.plain, height: 36 };
 
 function Cell({ row, cell, weekStart }: { row: ScheduleRowView; cell: ScheduleCell; weekStart: string }) {
+  if (cell.state === "unassigned" && cell.label !== "Assign") return <span aria-label="No cook was booked" style={{ color: C.muted }}>{cell.label}</span>;
   if (cell.state === "unassigned") {
     return <Link href={`/admin/schedule?week=${weekStart}&assign=1&home=${row.householdId}&meal=${row.meal}&day=${cell.date}`} style={empty}>Assign</Link>;
   }
@@ -69,7 +70,7 @@ export function ScheduleScreen({ view, panel, changeDay, dialog }: {
                   {panel.others.map((c) => <label key={c.id} className="chip"><input type="radio" name="cookId" value={c.id} required />{c.name}</label>)}
                 </div>
                 <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                  <button type="submit" style={button.primary}>Save for today</button>
+                  <button type="submit" style={button.primary}>Save for this day</button>
                 </div>
               </ActionForm>
             ) : null}

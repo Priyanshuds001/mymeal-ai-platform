@@ -79,7 +79,7 @@ const about: Field[] = [
     kind: "radio",
     name: "pace",
     legend: "How fast",
-    hint: "Only needed to lose weight or build muscle. Steady suits most people. The AI checks anything faster with extra care.",
+    hint: "Only needed to lose weight or build muscle. Steady suits most people. We check anything faster with extra care.",
     options: [{ value: "gentle", label: "Gentle" }, { value: "steady", label: "Steady" }, { value: "faster", label: "Faster" }],
   },
   { kind: "check", name: "consent", label: "Use my health data to plan meals", hint: "Needed before we can save these details. You can export or delete it any time." },
@@ -138,7 +138,7 @@ function food(offerFlags: boolean): Field[] {
       kind: "checkbox",
       name: "conditionPicks",
       legend: "Medical conditions",
-      hint: "If you add a condition, the AI checks your plan with extra care.",
+      hint: "If you add a condition, we check your plan with extra care.",
       options: [
         { value: "None", label: "None" },
         ...opts(CONDITION_PICKS.filter((c) => offerFlags || c !== "Pregnancy")),

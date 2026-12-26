@@ -8,6 +8,8 @@ import { Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { AvatarPicker } from "../../avatar";
 import { NameEditor } from "../../name-editor";
+import { readPlanRows } from "../../plan-offer";
+import { planOffer } from "@core/billing/access";
 import { loadPlan } from "../../plan-data";
 import { supabase } from "../../supabase";
 import { useSession } from "../../session";
@@ -31,8 +33,11 @@ async function loadProfile() {
   const me = answers.members.find((m) => m.isAccountHolder);
   const home = await supabase.from("household_addresses").select("address_line").eq("household_id", ctx.householdId).maybeSingle();
   if (home.error) throw new Error("address_unavailable");
+  const choose = planOffer(await readPlanRows(ctx.householdId), today) !== null;
   return {
     householdId: ctx.householdId,
+    /** AC-SUB-04: "Choose a plan" stays here until the household has one. */
+    menu: MENU.map((g) => (choose && g.group === "PLAN AND MEALS" ? { ...g, rows: [{ label: "Choose a plan", href: "/choose-plan" }, ...g.rows] } : g)),
     address: (home.data as { address_line: string } | null)?.address_line ?? null,
     phone,
     planChip: me?.goal ? `${planName([me.goal])}${plan && (plan.status === "confirmed" || plan.status === "in_progress") ? " · Active" : ""}` : null,
@@ -72,6 +77,16 @@ const Line = ({ row, last }: { row: ProfileRow; last?: boolean }) => (
 
 const Rows = ({ rows }: { rows: ProfileRow[] }) => <>{rows.map((r, i) => <Line key={r.label} row={r} last={i === rows.length - 1} />)}</>;
 
+/** Opens the sign-up step that holds this section's answers. */
+const EditLink = ({ label, step }: { label: string; step: 3 | 4 }) => {
+  const router = useRouter();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(`/onboarding/${step}`)} style={{ minHeight: 44, justifyContent: "center" }}>
+      <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{label}</Text>
+    </Pressable>
+  );
+};
+
 /** The design's Profile board (FR-CUS-14): who you are, your answers by section, the household, home and cook, shortcuts, and Log out. */
 function Profile() {
   const router = useRouter();
@@ -80,7 +95,7 @@ function Profile() {
   const cook = cookCardFor(data?.cook ? { status: data.cook.status, cookName: data.cook.cook_name } : null);
 
   return (
-    <Screen title="Profile" header="bar" back={{ href: "/", label: "Home" }}
+    <Screen title="Profile" header="tab"
       right={data?.household.rows.find((r) => r.isAccountHolder) ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Edit your details" hitSlop={4} onPress={() => router.push("/onboarding/1")}
           style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
@@ -135,9 +150,13 @@ function Profile() {
                 ) : <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1, textAlign: "right" }}>{r.value}</Text>}
               </View>
             ))}
-            <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>{REVIEW_NOTE}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted, paddingTop: 12 }}>{REVIEW_NOTE}</Text>
+            <EditLink label="Edit food and health" step={3} />
           </Section>
-          <Section title="TASTES AND KITCHEN"><Rows rows={data.profile.tastes} /></Section>
+          <Section title="TASTES AND KITCHEN">
+            <Rows rows={data.profile.tastes} />
+            <EditLink label="Edit tastes and kitchen" step={4} />
+          </Section>
 
           <Section title={`HOUSEHOLD · ${data.household.rows.length} ${data.household.rows.length === 1 ? "PERSON" : "PEOPLE"}`}>
             {data.household.rows.map((r, i) => (
@@ -165,7 +184,7 @@ function Profile() {
             {data.cook?.visit_times ? <Line row={{ label: "Visits", value: data.cook.visit_times }} last /> : null}
           </Section>
 
-          {MENU.map((g) => (
+          {data.menu.map((g) => (
             <Section key={g.group} title={g.group}>
               {g.rows.map((r, i) => (
                 <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={r.label} onPress={() => router.push(r.href as never)}

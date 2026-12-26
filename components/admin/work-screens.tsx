@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { ActionForm, type Action } from "./action-form";
-import { Avatar, button, C, card, CardHead, ChipLink, input, Later, note, Page, small, Tag, type Tone } from "./ui";
+import { Avatar, button, C, card, CardHead, ChipLink, input, note, Page, small, Tag, type Tone } from "./ui";
 
 const muted: CSSProperties = { color: C.muted, fontSize: 14 };
 const rowLine: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 16, padding: "14px 0", borderBottom: `1px solid ${C.rule}`, alignItems: "flex-start" };
@@ -40,7 +40,7 @@ export function LeaveScreen({ rows, open, sorted, decide, cover }: { rows: Leave
             </div>
           ))}
           {rows.length === 0 ? <div style={muted}>No leave requests for today or later.</div> : null}
-          <div style={note}>Approving leave marks her visits as needing a cook. Nothing is sent to customers until you pick a replacement.</div>
+          <div style={note}>Approving leave marks the cook&apos;s visits as needing a cook. Nothing is sent to customers until you pick a replacement.</div>
         </div>
         <div style={{ ...half, flex: "1.4 1 380px" }}>
           <CardHead title="Visits that need a cook" action={<div style={inline}><Tag tone="green">{sorted} sorted</Tag><Tag tone="red">{open.length} open</Tag></div>} />
@@ -100,7 +100,6 @@ export function PayoutsScreen({ week, title, previous, next, rate, firstRate, ro
           <div style={inline}>
             <ChipLink href={`/admin/payouts?week=${previous}`} on={false}>‹ Previous week</ChipLink>
             {next ? <ChipLink href={`/admin/payouts?week=${next}`} on={false}>Next week ›</ChipLink> : null}
-            <Later style={{ ...button.plain, ...small }}>Export</Later>
             {superAdmin && rows.some((r) => r.canRecord) ? (
               <ActionForm action={act.recordAll} fields={{ week }}><button style={{ ...button.primary, ...small }}>Approve all ready</button></ActionForm>
             ) : null}

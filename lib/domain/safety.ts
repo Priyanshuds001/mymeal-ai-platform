@@ -34,7 +34,7 @@ const DAIRY_ALLERGEN = "milk";
 export const MAX_GRAMS: Record<string, number> = {
   salt: 5, rock_salt: 5, turmeric: 5, cumin: 10, mustard_seeds: 10, green_chilli: 20, ginger: 30, garlic: 30,
   coriander_leaves: 60, sunflower_oil: 30, groundnut_oil: 30, ghee: 30, sugar: 30, jaggery: 30, sesame: 30,
-  peanut: 60, almond: 60, cashew: 60, coconut: 100, milk: 500, buttermilk: 500,
+  peanut: 60, almond: 60, cashew: 60, coconut: 100, soy_chunks: 70, milk: 500, buttermilk: 500,
 };
 const DEFAULT_MAX_GRAMS = 400;
 

@@ -1,7 +1,7 @@
 import { todaysMeals, type MealCard } from "@core/plan-review/screen-view";
 import { mealKey } from "@core/plan-review/plan";
 import { calculateTargets } from "@core/domain/targets";
-import { canConfirmMeal, eatenFigures, type Figures, type Outcome, type PartialShare } from "@core/consumption/confirm";
+import { canConfirmMeal, cookedOther, eatenFigures, type Figures, type Outcome, type PartialShare } from "@core/consumption/confirm";
 import { dayIntake, type DayIntake, type LogRow } from "@core/consumption/intake";
 import { loadPlan } from "./plan-data";
 import { supabase } from "./supabase";
@@ -22,6 +22,8 @@ export interface MealState {
   /** Null when the buttons may be used; otherwise the plain reason they are off (AC-EAT-01). */
   locked: string | null;
   rated: boolean;
+  /** Dishes the cook made that were not planned; null when it was the planned dish or the cook has not logged it. */
+  cooked: ReturnType<typeof cookedOther>;
   eaters: EaterState[];
 }
 
@@ -49,20 +51,22 @@ export async function loadDay() {
   const dbMeals = (rows.data ?? []) as { id: string; slot: string; status: string }[];
   const ids = dbMeals.map((m) => m.id);
 
-  const [logsR, ratingsR, servedR] = ids.length
+  const [logsR, ratingsR, servedR, madeR] = ids.length
     ? await Promise.all([
         supabase.from("consumption_logs").select("meal_id,profile_id,outcome,source,kcal,protein_g,carbs_g,fat_g,logged_at").in("meal_id", ids),
         supabase.from("meal_ratings").select("meal_id").in("meal_id", ids),
         supabase.from("meal_status_events").select("meal_id,created_at").eq("status", "served").in("meal_id", ids),
+        supabase.from("visit_logs").select("meal_id,made:log->made").in("meal_id", ids),
       ])
-    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-  if (logsR.error || ratingsR.error || servedR.error) throw new Error("confirmations_unavailable");
+    : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+  if (logsR.error || ratingsR.error || servedR.error || madeR.error) throw new Error("confirmations_unavailable");
 
   const logs: LogRow[] = (logsR.data ?? []).map((l: Record<string, unknown>) => ({
     mealId: String(l.meal_id), profileId: String(l.profile_id), outcome: l.outcome as Outcome, source: l.source as "verified" | "estimated",
     kcal: num(l.kcal), proteinG: num(l.protein_g), carbsG: num(l.carbs_g), fatG: num(l.fat_g), loggedAt: String(l.logged_at),
   }));
   const rated = new Set((ratingsR.data ?? []).map((r: { meal_id: string }) => r.meal_id));
+  const made = new Map(((madeR.data ?? []) as { meal_id: string; made: unknown }[]).map((l) => [l.meal_id, l.made]));
   const served = new Map<string, string>();
   for (const e of (servedR.data ?? []) as { meal_id: string; created_at: string }[]) {
     if (!served.has(e.meal_id) || e.created_at > served.get(e.meal_id)!) served.set(e.meal_id, e.created_at);
@@ -84,7 +88,7 @@ export async function loadDay() {
       const ok = canConfirmMeal(db.status, served.get(db.id) ?? null, now);
       if (!ok.ok) locked = ok.reason;
     }
-    return { card, mealId: db?.id ?? null, status: db?.status ?? "scheduled", locked, rated: !!db && rated.has(db.id), eaters };
+    return { card, mealId: db?.id ?? null, status: db?.status ?? "scheduled", locked, rated: !!db && rated.has(db.id), cooked: db ? cookedOther(made.get(db.id), card.name) : null, eaters };
   });
 
   const people: PersonDay[] = loaded.plan.people.map((p) => ({

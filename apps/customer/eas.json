@@ -1,9 +1,25 @@
 {
+  "cli": {
+    "appVersionSource": "remote"
+  },
   "build": {
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://mymeal-ai-platform.netlify.app",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://tjxggzqawexpbqcnafqp.supabase.co"
+      }
+    },
+    "production": {
+      "environment": "production",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://mymeal-ai-platform.netlify.app",
         "EXPO_PUBLIC_SUPABASE_URL": "https://tjxggzqawexpbqcnafqp.supabase.co"

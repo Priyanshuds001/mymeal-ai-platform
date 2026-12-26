@@ -13,7 +13,7 @@ import { ModelEngine, type ModelUsage } from "./engine";
 import { groqClient } from "./groq";
 
 const HOUSEHOLDS: Record<string, HouseholdDraft> = {
-  allergies: household({ members: [member({ allergies: [{ allergen: "peanut", severity: "severe" }, { allergen: "dairy", severity: "severe" }] })] }),
+  allergies: household({ members: [member({ allergies: [{ allergen: "peanut", severity: "severe" }, { allergen: "milk", severity: "severe" }] })] }),
   diabetes: household({ members: [member({ sex: "male", ageYears: 52, conditions: ["diabetes"] })] }),
   fasting: household({ members: [member()], fasting: [{ memberId: "asha", day: 2, type: "upvas_food" }] }),
   jain: household({ members: [member({ diet: "jain" })] }),

@@ -7,6 +7,7 @@ import { readApplication, signedIn, type MyApplication } from "../cook-data";
 import { useDraft } from "../draft";
 import { Icon } from "../icons";
 import { Text } from "../ui";
+import { SUPPORT_PHONE, callSupport } from "../support-phone";
 import { colors } from "../theme";
 
 /** Board 40, Application status: the signed-in person's own application (AC-COOK-07, AC-CKR-13). */
@@ -72,7 +73,7 @@ export default function Status() {
       </Card>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
         {mine.status === "submitted" ? <View style={{ flex: 1 }}><Button tone="white" label="Edit application" onPress={() => { fill(mine.answers); router.push("/apply/1"); }} /></View> : null}
-        <View style={{ flex: 1 }}><Button tone="white" label="Contact support" onPress={() => setNote("Messaging support is not switched on yet. Ask the admin team.")} /></View>
+        {SUPPORT_PHONE ? <View style={{ flex: 1 }}><Button tone="white" label="Call support" onPress={() => void callSupport().then((ok) => { if (!ok) setNote(`Call ${SUPPORT_PHONE}.`); })} /></View> : null}
       </View>
     </Page>
   );

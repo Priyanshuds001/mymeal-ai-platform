@@ -20,6 +20,17 @@ export const says = (text: string, word: string) => new RegExp(`\\b${word}(?:s|e
 /** "Curd (dahi)" is known as "curd" and as "dahi". */
 export const namesOf = (i: Ingredient) => i.name.toLowerCase().split(/[(),]/).map((s) => s.trim()).filter((s) => s.length > 2 && !["white", "fresh"].includes(s));
 
+/** Kitchen names for foods whose listed name is longer or in English. */
+const ALSO_CALLED: Record<string, string[]> = {
+  turmeric: ["haldi"], cumin: ["jeera", "zeera"], coriander_leaves: ["dhania", "cilantro", "kothimbir"], green_chilli: ["chili", "chilies", "chillies", "mirch", "mirchi"],
+};
+
+/** "Turmeric powder" is written as "turmeric" and "Cumin seeds" as "cumin": the food without its form. "Gram flour" stays whole, as "gram" is also a weight. */
+const cookNames = (i: Ingredient) => [
+  ...namesOf(i).flatMap((n) => [n, n.replace(/^green /, "").replace(/ (?:powder|seeds|leaves|flour)$/, "")]).filter((n) => n !== "gram"),
+  ...(ALSO_CALLED[i.id] ?? []),
+];
+
 /** The first word in `text` that the dish does not account for, or null. */
 export function mentionsUnlisted(raw: string, lines: RecipeLine[], ingredients: Record<string, Ingredient>): string | null {
   // the word lists are in Latin letters, so text in any other script cannot be checked and is refused (AC-SF2-02)
@@ -28,10 +39,10 @@ export function mentionsUnlisted(raw: string, lines: RecipeLine[], ingredients: 
   // hidden characters and hyphens must not split a word apart
   const text = raw.normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/(?<=\p{L})-(?=\p{L})/gu, "");
   const listed = lines.flatMap((l) => (ingredients[l.ingredientId] ? [ingredients[l.ingredientId]] : []));
-  const listedNames = listed.map((i) => i.name.toLowerCase()).join(" | ");
+  const listedNames = listed.flatMap((i) => [i.name.toLowerCase(), ...(ALSO_CALLED[i.id] ?? [])]).join(" | ");
 
   for (const i of Object.values(ingredients))
-    for (const name of namesOf(i)) {
+    for (const name of cookNames(i)) {
       const plain = name.replace(/[^a-z ]/g, "");
       if (says(text, plain) && !says(listedNames, plain)) return plain;
     }

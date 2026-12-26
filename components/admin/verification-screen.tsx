@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { CheckState } from "@/lib/admin/screens/data";
 import type { verificationView, VerifyTab } from "@/lib/admin/screens/views";
 import { ActionForm, type Action } from "./action-form";
-import { Avatar, button, C, card, CardHead, ChipLink, input, Later, note, off, Page, Tag, tagStyle, type Tone } from "./ui";
+import { Avatar, button, C, card, CardHead, ChipLink, input, note, off, Page, Tag, tagStyle, type Tone } from "./ui";
 
 const TABS: [VerifyTab, string][] = [["new", "New"], ["documents", "Documents"], ["background", "Background check"], ["trial", "Trial visit"], ["approved", "Approved"], ["rejected", "Rejected"]];
 const STEP_TONE: Record<string, Tone> = { submitted: "grey", documents_checked: "amber", background_check: "amber", approved: "green", rejected: "red" };
@@ -24,7 +24,7 @@ export function VerificationScreen({ view, canReopen, setCheck, review, extras }
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
         <div style={{ ...card, flex: "1.3 1 460px", alignSelf: "flex-start" }}>
-          <CardHead title="Applications" action={<Later style={button.plain}>Export</Later>} />
+          <CardHead title="Applications" />
           <div className="scroll">
             <table className="t">
               <thead><tr><th>Cook</th><th>Applied</th><th>Step</th><th>Checks</th></tr></thead>
@@ -74,7 +74,6 @@ export function VerificationScreen({ view, canReopen, setCheck, review, extras }
               ) : (
                 <button type="button" disabled style={{ ...button.primary, ...off }}>Approve cook</button>
               )}
-              <Later style={button.plain}>Ask for more</Later>
               {s.status !== "rejected" ? (
                 <details>
                   <summary style={{ ...button.danger, listStyle: "none", cursor: "pointer" }}>Reject</summary>

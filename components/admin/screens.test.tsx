@@ -67,7 +67,7 @@ describe("admin screens match the design boards", () => {
     const view = scheduleView(SAMPLE, "2026-12-14", SAMPLE_TODAY);
     const panel = mealPanel(SAMPLE, "k", "lunch", "2026-12-18", SAMPLE_TODAY);
     const out = html(<ScheduleScreen view={view} panel={panel} changeDay={noop} dialog={null} />);
-    has(out, "Every home and meal for the week: who cooks, and what was logged or missed.", "14 to 20 December", "‹ Previous week", "Next week ›", "This week", "✓ logged", "Home and meal", "Thu 17", "Change the cook for this day only", "Save for today", "Empty meals", "have no cook");
+    has(out, "Every home and meal for the week: who cooks, and what was logged or missed.", "14 to 20 December", "‹ Previous week", "Next week ›", "This week", "✓ logged", "Home and meal", "Thu 17", "Change the cook for this day only", "Save for this day", "Empty meals", "have no cook");
   });
 
   it("All assignments", () => {
@@ -82,7 +82,7 @@ describe("admin screens match the design boards", () => {
 
   it("Cooks and verification", () => {
     const out = html(<VerificationScreen view={verificationView(SAMPLE, { tab: "new", selected: null })} canReopen={false} setCheck={noop} review={noop} />);
-    has(out, "Check each new cook before they can be assigned to a home.", "Trial visit", "Applications", "Police verification", "Food handling certificate", "Two references", "Approve cook", "Ask for more", "Reject", "Approve unlocks after every check is done.");
+    has(out, "Check each new cook before they can be assigned to a home.", "Trial visit", "Applications", "Police verification", "Food handling certificate", "Two references", "Approve cook", "Reject", "Approve unlocks after every check is done.");
   });
 
   it("Cook directory, profile and Add a cook", () => {

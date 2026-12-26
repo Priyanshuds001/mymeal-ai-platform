@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safetyShown } from "./plan";
+import { detailsChangedSince, safetyShown } from "./plan";
 import type { ReviewPlan } from "./types";
 import { canConfirm, confirmPlan, customerStatus, recordReview } from "./confirm";
 import { EARLY, couple, makePlan } from "./fixtures";
@@ -141,5 +141,14 @@ describe("AC-PLN-04 the safety line is shown only while it is true", () => {
     expect(safetyShown(plan({ unsafeFlags: ["x"] }), () => true)).toBe(false);
     expect(safetyShown(plan({ status: "pending_dietitian_review" }), () => true)).toBe(false);
     expect(safetyShown(plan(), () => false)).toBe(false);
+  });
+  it("AC-PLN-48: says only details changed when a running week has no flag, and never hides a real problem", () => {
+    const later = { healthChangedAt: { p: "2026-12-22T10:00:00Z" } };
+    expect(detailsChangedSince(plan(later), () => true)).toBe(true);
+    expect(detailsChangedSince(plan(), () => true)).toBe(false);
+    expect(detailsChangedSince(plan({ ...later, unsafeFlags: ["x"] }), () => true)).toBe(false);
+    expect(detailsChangedSince(plan({ ...later, status: "validated" }), () => true)).toBe(false);
+    expect(detailsChangedSince(plan(later), () => false)).toBe(false);
+    expect(detailsChangedSince(plan({ ...later, people: [{ id: "p", unmappedAllergies: ["kiwi"] }] as unknown as ReviewPlan["people"] }), () => true)).toBe(false);
   });
 });

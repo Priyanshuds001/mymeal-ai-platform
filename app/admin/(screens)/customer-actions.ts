@@ -85,6 +85,8 @@ export async function removeMember(_: ActionState, form: FormData): Promise<Acti
 }
 
 const PAGE_OPEN = "This home's payment page could not be closed, so nothing was changed. Try again in a few minutes.";
+// said before cancelling: the form is gone once the service is cancelled, and a message with it
+const JUST_PAID = "This home paid a moment ago, so nothing was changed yet. To cancel anyway, press Cancel service again, then check that payment for a refund.";
 
 /** Before a plan is cancelled its payment page is closed (AC-SUB-18). The database checks the role again; here it stops staff who may not cancel. */
 async function closePage(form: FormData) {
@@ -92,11 +94,12 @@ async function closePage(form: FormData) {
   return can(s.me.session, "view_customers") && text(form, "reason") ? closeHomePage(text(form, "householdId")) : "closed";
 }
 
-export async function changeHomeService(_: ActionState, form: FormData): Promise<ActionState> {
+export async function changeHomeService(prev: ActionState, form: FormData): Promise<ActionState> {
   const to = text(form, "to");
   const page = to === "cancelled" ? await closePage(form) : "closed";
   if (page === "gateway_error") return { error: PAGE_OPEN };
-  return save("set_service", { p_household: text(form, "householdId"), p_to: to, p_reason: text(form, "reason") }, to === "paused" ? "Paused." : page === "payment_received" ? "Cancelled. This home paid a moment ago, so check that payment for a refund." : "Cancelled.");
+  if (page === "payment_received" && prev.error !== JUST_PAID) return { error: JUST_PAID };
+  return save("set_service", { p_household: text(form, "householdId"), p_to: to, p_reason: text(form, "reason") }, to === "paused" ? "Paused." : "Cancelled.");
 }
 
 export async function deleteHome(_: ActionState, form: FormData): Promise<ActionState> {

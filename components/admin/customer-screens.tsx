@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { MemberHealth } from "@/app/admin/(screens)/customer-actions";
 import { ActionForm, type Action } from "./action-form";
-import { Avatar, button, C, card, CardHead, chip, darkCard, fieldLabel, input, Later, note, off, Page, small, Tag, type Tone } from "./ui";
+import { Avatar, button, C, card, CardHead, chip, darkCard, fieldLabel, input, note, off, Page, small, Tag, type Tone } from "./ui";
 
 const muted: CSSProperties = { color: C.muted, fontSize: 14 };
 const inline: CSSProperties = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
@@ -35,7 +35,7 @@ export function CustomersScreen({ rows, canAdd, requests }: { rows: CustomerLine
   const shown = rows.filter((r) => inTab(r, tab) && (!q || [r.name, r.code, r.phone, r.area].some((v) => v.toLowerCase().includes(q))));
   return (
     <Page title="Customers" sub="Every household on the platform, their plan and what needs attention."
-      actions={<>{canAdd ? <Link href="/admin/customers/new" style={button.primary}>Add a home</Link> : null}<Later style={button.plain}>Export</Later></>}>
+      actions={<>{canAdd ? <Link href="/admin/customers/new" style={button.primary}>Add a home</Link> : null}</>}>
       <div style={{ ...inline, justifyContent: "space-between" }}>
         <div style={inline}>
           {tabs.map(([key, label]) => <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} style={chip(tab === key)}>{label} {rows.filter((r) => inTab(r, key)).length}</button>)}
@@ -159,7 +159,7 @@ export function HomeScreen({ home, canEdit, act }: { home: HomeView; canEdit: bo
               </ActionForm>
             ) : null}
             {home.deleted ? <div style={muted}>This home was deleted. It comes back if the customer starts a plan again.</div> : <Link href={`${base}?view=remove`} style={{ ...button.danger, ...small }}>Delete home</Link>}
-            <div style={note}>Delete stops the service. Erase removes everything about the home and is not available yet.</div>
+            <div style={note}>Delete stops the service. The customer asks for erasing in their app; a super admin carries it out under Customers, Data requests, once the 14 days are over.</div>
           </div>
         </div>
       </div>
@@ -387,7 +387,6 @@ export function FamilyLinkScreen({ home, link, act, children }: {
             <div style={inline}>
               <input readOnly value={url} aria-label="Family link address" style={{ ...input, flex: "1 1 320px" }} />
               <button type="button" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setError("Select the address and copy it"))} className="plain" style={{ ...button.plain, ...small }}>{copied ? "Copied" : "Copy"}</button>
-              <Later style={{ ...button.primary, ...small }}>Send on WhatsApp</Later>
             </div>
             <div style={note}>Copy it now. The address is shown only once.</div>
           </>
@@ -442,7 +441,7 @@ export function DeleteHomeScreen({ home, remove }: { home: { id: string; name: s
         <div style={{ paddingTop: 12 }}>
           <b style={{ fontSize: 15 }}>Erase all data</b>
           <div style={muted}>Removes the home, members, health data, meal logs, notes and the family link.</div>
-          <div style={{ ...inline, marginTop: 10 }}><Later style={{ ...button.danger, ...small }}>Erase all data</Later><span style={{ fontSize: 12, color: C.muted }}>Not available yet</span></div>
+          <div style={{ ...muted, marginTop: 6 }}>The customer asks for this in their app. After 14 days a super admin erases it under <Link href="/admin/customers" style={{ color: C.ink, textDecoration: "underline" }}>Customers, Data requests</Link>.</div>
         </div>
       </div>
     </Page>

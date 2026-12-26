@@ -9,7 +9,7 @@ import { dayTotals, personTab } from "@core/plan-review/views";
 import { planName } from "@core/account/my-plan";
 import { safetyShown } from "@core/plan-review/plan";
 import { customerSafetyWords } from "@core/domain/medicines";
-import { indiaToday } from "@core/plan-review/cutoff";
+import { indiaToday, mealDate } from "@core/plan-review/cutoff";
 import { Button, Loading, Notice, Screen } from "../../components";
 import { Icon } from "../../icons";
 import { MealRow } from "../../meal-row";
@@ -130,6 +130,9 @@ function Plan() {
             <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{view.outdated ? "Make a new plan" : "Change start date"}</Text>
           </Pressable>
         </>
+      ) : view?.days.length ? (
+        // nothing makes the next week by itself, so a confirmed week always leads to it
+        <Button label="Make next week" secondary onPress={() => router.push({ pathname: "/start-date", params: { from: mealDate(view.days[view.days.length - 1].date, 1) } })} />
       ) : undefined}>
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}

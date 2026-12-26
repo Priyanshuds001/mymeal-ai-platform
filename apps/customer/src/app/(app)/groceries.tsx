@@ -135,6 +135,7 @@ function Groceries() {
                   })}
                 </View>
               ))}
+              <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10, marginBottom: 6 }}>Shop does not have something? Press and hold it, and we look for a safe swap.</Text>
             </View>
           ) : null}
 

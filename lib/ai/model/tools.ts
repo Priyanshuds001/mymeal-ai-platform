@@ -2,6 +2,7 @@
 // model and is checked, and nothing a tool returns holds a name, an id of a person, or typed text.
 import { calculateTargets } from "../../domain/targets";
 import { MAX_GRAMS, maxPortion, validateMeal } from "../../domain/safety";
+import { poorChoice } from "../../domain/suits";
 import { computeNutrition } from "../../domain/nutrition";
 import type { FastingType, Ingredient, RecipeLine } from "../../domain/types";
 import { PORTION_MAX, PORTION_MIN, SLOT_SHARE } from "../generate-plan";
@@ -20,7 +21,8 @@ export interface ToolContext {
 const object = (properties: Record<string, unknown>, optional: string[] = []) =>
   ({ type: "object", properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
 const names = { type: "array", items: { type: "string" } };
-const fasting = { type: "string", enum: ["upvas_food", "fruits_milk"] };
+// null too: the model sends it for "not fasting", and the provider refuses the whole reply when the schema does not allow it
+const fasting = { type: ["string", "null"], enum: ["upvas_food", "fruits_milk", null] };
 const slot = { type: "string", enum: ["breakfast", "lunch", "dinner", "snack"] };
 
 export function toolDefinitions(ingredientIds: string[]) {
@@ -83,7 +85,9 @@ export function runTool(ctx: ToolContext, name: string, raw: unknown): unknown {
       const n = computeNutrition(lines, ctx.ingredients, portion);
       return { person: alias.get(p.id), portion: Math.round(portion * 100) / 100, kcal: Math.round(n.kcal), proteinG: Math.round(n.proteinG), targetKcal: Math.round(target) };
     });
-    return { ok: problems.length === 0, problems, perPerson };
+    // allowed, but not a first choice for someone's health: ingredient ids or "protein", never the condition (AC-DIE-10)
+    const notBest = [...new Set(group.flatMap((p) => poorChoice(p, lines, ctx.ingredients)))];
+    return { ok: problems.length === 0, problems, perPerson, ...(notBest.length ? { poorChoice: notBest } : {}) };
   }
   return { error: "no such tool" };
 }

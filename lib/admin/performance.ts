@@ -9,6 +9,7 @@ export interface CookStats {
   late: number;
   asked: number;
   declined: number;
+  /** The stars families gave this cook, and how many gave any. The name is from when it was the taste of the dish. */
   tasteSum: number;
   ratings: number;
   /** Complaints opened in the last 30 days, by type, and safety complaints still open. */

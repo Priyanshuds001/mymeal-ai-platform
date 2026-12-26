@@ -7,7 +7,6 @@ import { homeColor, homeTag } from "@core/cook/visit";
 import { remainingLine } from "@core/consumption/intake";
 import { Button, Chip, Loading, Notice, card } from "../../components";
 import { Icon } from "../../icons";
-import { AvatarIcon } from "../../avatar";
 import { loadHome } from "../../home-data";
 import { supabase } from "../../supabase";
 import { useLoad } from "../../useLoad";
@@ -15,11 +14,14 @@ import { colors, ui } from "../../theme";
 import { Text } from "../../ui";
 import { fresh } from "../../fresh";
 import { Bell } from "../../bell";
+import { MealSuggest } from "../../meal-suggest";
 
 const AMBER = "#F5A623";
 const RED = "#E0382F";
 const SOFT = "#686D84";
 const KCAL = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const WEEKDAY = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long" });
+const DATE = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long" });
 const SLOT: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 const COOKING = ["preparing", "prepared"];
 const EATEN = ["served", "confirmed_eaten", "partially_eaten", "unconfirmed"];
@@ -66,7 +68,7 @@ function nextVisit(visits: string | null, now: Date): string | null {
   return times.find((t) => mins(t) >= nowMin) ?? times[0] ?? null;
 }
 
-/** The design's Home board: greeting, today's confirmed calories and macros, the next meal with Accept and Change, the cook and Pantry chips, and the Fasting strip. */
+/** Home: the date and bell, today's confirmed calories and macros, the next meal with Accept and Change, suggestions for the next open day, the cook and Pantry chips, and the Fasting strip. */
 function Home() {
   const router = useRouter();
   const { data, error, loading, reload } = useLoad(loadHome, "home");
@@ -108,25 +110,55 @@ function Home() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.page }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 110, flexGrow: 1 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 48 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/profile")}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.border, alignItems: "center", justifyContent: "center" }}>
-          <AvatarIcon size={44} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${WEEKDAY.format(now)}, ${DATE.format(now)}. Open your week`} onPress={() => router.push("/plan")}
+          style={{ minHeight: 52, borderRadius: 26, backgroundColor: colors.limeTint, paddingLeft: 16, paddingRight: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Icon name="calendar" size={20} color={colors.limeDark} />
+          <View>
+            <Text style={{ fontSize: 12, color: colors.muted }}>{WEEKDAY.format(now)}</Text>
+            <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{DATE.format(now)}</Text>
+          </View>
+          <Icon name="next" size={18} color={colors.limeDark} />
         </Pressable>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: colors.text }}>{greeting}</Text>
+        <View style={{ flex: 1 }} />
         <Bell size={44} />
       </View>
+      <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text, marginTop: 16 }}>{greeting}</Text>
 
       {loading && !data ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {keepError ? <Notice kind="error" text={keepError} /> : null}
 
-      <Text accessibilityRole="header" style={[ui.title, { fontSize: 36, lineHeight: 40, marginTop: 14 }]}>{head.lead}</Text>
+      <Text accessibilityRole="header" style={[ui.title, { fontSize: 36, lineHeight: 40, marginTop: 4 }]}>{head.lead}</Text>
       <Text style={{ fontSize: 26, lineHeight: 33, fontWeight: "700", color: SOFT, letterSpacing: -0.5, marginTop: 2 }}>
         {head.before}
         {head.count ? <Text style={{ color: colors.text, textDecorationLine: "underline", textDecorationColor: AMBER }}> {head.count} </Text> : " "}
         {head.after}
       </Text>
+
+      {data?.needsAddress && loaded ? (
+        <View style={[card, { marginTop: 20 }]}>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>Add your address</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>Your cook needs it to find your home. They see it only after they accept.</Text>
+          <Button label="Add address" onPress={() => router.push("/address")} />
+        </View>
+      ) : null}
+
+      {data?.planOffer && loaded ? (
+        <View style={[card, { marginTop: 20 }]}>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{data.planOffer.ended ? "Your plan has ended" : "Choose your plan"}</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>{data.planOffer.ended ? "Choose a plan to keep your meals coming." : "Start your free trial, or pick a daily, weekly or monthly plan."}</Text>
+          <Button label="Choose a plan" onPress={() => router.push("/choose-plan")} />
+        </View>
+      ) : null}
+
+      {data?.nextWeek ? (
+        <View style={[card, { marginTop: 20 }]}>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{data.nextWeek.ended ? "Your week is over" : "Your week is almost over"}</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>{data.nextWeek.todo === "make" ? "Make your next week so your cook can keep coming." : "Your next week is ready. Confirm it so your cook can keep coming."}</Text>
+          <Button label={data.nextWeek.todo === "make" ? "Make next week" : "See next week"} onPress={() => (data.nextWeek?.todo === "make" ? router.push({ pathname: "/start-date", params: { from: data.nextWeek.from } }) : router.push("/plan"))} />
+        </View>
+      ) : null}
 
       {data && !loaded ? (
         <View style={[card, { marginTop: 20 }]}>
@@ -212,23 +244,25 @@ function Home() {
       {day && day.meals.length > 0 ? (
         <View style={[card, { marginTop: 12, borderRadius: 24, padding: 14 }]}>
           <Text accessibilityRole="header" style={{ fontSize: 11, fontWeight: "800", color: colors.muted, letterSpacing: 0.4 }}>TODAY'S MEAL TIMES</Text>
+          {/* one row; the dish is read out, and a tap opens Today's meals where it is written */}
+          <View style={{ flexDirection: "row", gap: 4, marginTop: 10 }}>
           {Object.entries(SLOT).map(([slot, label]) => {
             const meal = day.meals.find((m) => m.card.slot === slot);
             const state = !meal ? "" : meal.card.skipped ? "Skipped" : EATEN.includes(meal.status) ? "Done" : COOKING.includes(meal.status) ? "Being cooked" : meal.card.held ? "On hold" : meal === next ? "Next" : mealTimeOver(slot, now) ? "Time over" : "Later";
             return (
-              <View key={slot} accessible accessibilityLabel={`${label}, ${slotTime(slot)}, ${meal ? `${meal.card.name}, ${state}` : "not planned today"}`}
-                style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 }}>
-                <Text style={{ width: 62, fontSize: 12, fontWeight: "800", color: colors.text }}>{slotTime(slot)}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>{label}</Text>
-                  <Text style={{ fontSize: 12, color: colors.muted }}>{meal ? meal.card.name : "Not planned today"}</Text>
-                </View>
-                <Text style={{ fontSize: 11, fontWeight: "800", color: state === "Next" ? colors.limeDark : colors.muted }}>{state}</Text>
-              </View>
+              <Pressable key={slot} accessibilityRole="button" accessibilityLabel={`${label}, ${slotTime(slot)}, ${meal ? `${meal.card.name}, ${state}` : "not planned today"}`} onPress={() => router.push("/today")}
+                style={{ flex: 1, minHeight: 64, borderRadius: 16, paddingVertical: 8, alignItems: "center", justifyContent: "center", backgroundColor: state === "Next" ? colors.limeTint : "transparent" }}>
+                <Text style={{ fontSize: 12, fontWeight: "700", color: meal ? colors.text : colors.muted }}>{label}</Text>
+                <Text style={{ fontSize: 12, color: meal ? colors.text : colors.muted, marginTop: 1 }}>{slotTime(slot)}</Text>
+                <Text style={{ fontSize: 11, fontWeight: "700", textAlign: "center", color: state === "Next" ? colors.limeDark : colors.muted, marginTop: 3 }}>{meal ? state : "Not planned"}</Text>
+              </Pressable>
             );
           })}
+          </View>
         </View>
       ) : null}
+
+      {day ? <MealSuggest day={day} who={person?.personId ?? null} onSwapped={reload} /> : null}
 
       {data ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>

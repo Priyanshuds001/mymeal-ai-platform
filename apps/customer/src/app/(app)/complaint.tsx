@@ -10,7 +10,7 @@ import { colors } from "../../theme";
 import { Text, TextInput } from "../../ui";
 import { fresh } from "../../fresh";
 
-/** The design's "Raise a complaint" board (spec 013 AC-ACC-20 to 22): category, which meal, what happened, photo buttons, the allergy banner. */
+/** The design's "Raise a complaint" board (spec 013 AC-ACC-20 to 22): category, which meal, what happened, the allergy banner. */
 function Complaint() {
   const router = useRouter();
   const params = useLocalSearchParams<{ category?: string }>();
@@ -50,8 +50,6 @@ function Complaint() {
       setBusy(false);
     }
   }
-
-  const photoNote = () => setMessage({ kind: "notice", text: "Photos are not available yet. You can still send your complaint." });
 
   return (
     <Screen title="Raise a complaint" header="bar" back={{ href: "/help", label: "Help" }}
@@ -103,14 +101,6 @@ function Complaint() {
           <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, marginTop: 14 }}>What happened</Text>
           <TextInput accessibilityLabel="What happened" placeholder="Tell us in a few words" placeholderTextColor={colors.muted} value={detail} onChangeText={(t) => { setDetail(t); if (message?.field === "detail") setMessage(null); }} multiline maxLength={DETAIL_MAX}
             style={{ marginTop: 6, minHeight: 110, borderWidth: 1, borderColor: message?.field === "detail" ? colors.errorText : colors.border, borderRadius: 20, padding: 14, fontSize: 14, color: colors.text, backgroundColor: colors.card, textAlignVertical: "top" }} />
-
-          <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
-            {["Take a photo", "Upload a photo"].map((l) => (
-              <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} onPress={photoNote} style={{ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{l}</Text>
-              </Pressable>
-            ))}
-          </View>
 
           <View style={{ marginTop: 12, flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FDE8E8", borderWidth: 1, borderColor: "#F3C4C4", borderRadius: 16, padding: 12 }}>
             <Icon name="alert" size={16} color={colors.errorText} />

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { PlanLimits } from "@/lib/domain/targets";
 import { ActionForm, type Action } from "./action-form";
-import { button, C, card, CardHead, input, Later, note, Page, small, Tag } from "./ui";
+import { button, C, card, CardHead, input, note, Page, Tag } from "./ui";
 
 export type AiConfig = PlanLimits & {
   generation: boolean;
@@ -33,10 +33,6 @@ const RULES: [string, string, boolean][] = [
   ["Extra safety checks for children and conditions", "A dietitian checks plans for children, pregnancy and listed conditions", true],
   ["Fasting day for a child", "A child's plan, fasting or not, goes to a dietitian first", true],
 ];
-const NOT_BUILT: [string, string][] = [
-  ["AI assistant chat", "Customers ask nutrition questions"], ["Meal photo questions", "Camera and photo upload in chat"],
-  ["AI suggestions for cooks", "Start a meal, step 2"], ["Show the not medical advice note", "On every AI answer"],
-];
 const made = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 export function AiScreen({ config, onSave }: { config: AiConfig; onSave: Action }) {
@@ -46,7 +42,6 @@ export function AiScreen({ config, onSave }: { config: AiConfig; onSave: Action 
   const latest = config.latest;
   const versions: [string, string][] = [
     ["Plan generation model", latest?.engine ?? "No plan yet"], ["Plan prompt", latest?.prompt ?? "No plan yet"],
-    ["Chat prompt", "Not built yet"], ["Safety rule set", "Not versioned yet"],
   ];
   return (
     <Page title="AI configuration" sub="Set what the AI is allowed to do and how it is tuned." actions={<button type="submit" form="ai" style={button.dark}>Save changes</button>}>
@@ -79,21 +74,16 @@ export function AiScreen({ config, onSave }: { config: AiConfig; onSave: Action 
         <Row title="AI model planning" sub="Groq drafts plans for homes that agreed. Needs the Groq key on the server">
           <input form="ai" key={String(config.modelPlanner)} type="checkbox" role="switch" className="sw" name="modelPlanner" defaultChecked={config.modelPlanner} aria-label="AI model planning" />
         </Row>
-        {NOT_BUILT.map(([title, sub]) => <Row key={title} title={title} sub={`${sub}. Not built yet`}><Fixed on={false} label={title} /></Row>)}
       </section>
       <section style={card}>
-        <CardHead title="Model and prompts" action={<Later style={{ ...button.plain, ...small }}>Test in sandbox</Later>} />
+        <CardHead title="Model and prompts" />
         <div className="scroll">
           <table className="t">
             <thead><tr><th>Item</th><th>Live version</th><th>Changed</th><th>By</th></tr></thead>
             <tbody>{versions.map(([item, version]) => <tr key={item}><td>{item}</td><td>{version}</td><td>—</td><td>—</td></tr>)}</tbody>
           </table>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          <Later style={button.primary}>Publish a new version</Later>
-          <Later style={button.plain}>Roll back</Later>
-        </div>
-        <div style={note}>{latest ? `Versions are taken from the newest plan, made ${made(latest.at)}. ` : ""}Sandbox, publish and roll back wait for a connected model.</div>
+        <div style={note}>{latest ? `Versions are taken from the newest plan, made ${made(latest.at)}. ` : ""}A new version goes live with a release of the platform.</div>
       </section>
     </Page>
   );
