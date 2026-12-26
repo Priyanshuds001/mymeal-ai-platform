@@ -55,7 +55,9 @@ export const ACTIVITY: Option[] = [
 ];
 
 const WEEKDAYS: Option[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => ({ value: String(i), label }));
-const CUISINES = ["North Indian", "South Indian", "Gujarati", "Maharashtrian", "Bengali", "Punjabi", "Continental", "Chinese"];
+export const CUISINES = ["North Indian", "South Indian", "Gujarati", "Maharashtrian", "Bengali", "Punjabi", "Continental", "Chinese"];
+/** AC-ONB-44: someone who does not know yet. It stands alone, and the planner reads it as "any cuisine". */
+export const NOT_SURE = "Not sure";
 const EQUIPMENT = ["Gas stove", "Pressure cooker", "Mixer", "Microwave", "Oven", "Air fryer"];
 
 const about: Field[] = [
@@ -96,8 +98,8 @@ const day: Field[] = [
     hint: "Everyone in your household has their own fasting days.",
     options: [{ value: "none", label: "Not regularly" }, { value: "weekly", label: "Every week" }, { value: "festival", label: "On festivals" }],
   },
-  { kind: "checkbox", name: "fastWeekdays", legend: "Which day (if every week)", options: WEEKDAYS },
-  { kind: "text", name: "festivals", label: "Which festivals (if on festivals)", hint: "For example Ekadashi, Navratri. Separate with commas.", optional: true },
+  { kind: "checkbox", name: "fastWeekdays", legend: "Which day", options: WEEKDAYS },
+  { kind: "text", name: "festivals", label: "Which festivals", hint: "For example Ekadashi, Navratri. Separate with commas." },
   {
     kind: "radio",
     name: "fastUntil",
@@ -152,7 +154,7 @@ function food(offerFlags: boolean): Field[] {
 }
 
 const tastes: Field[] = [
-  { kind: "checkbox", name: "cuisines", legend: "Cuisines you like", options: opts(CUISINES) },
+  { kind: "checkbox", name: "cuisines", legend: "Cuisines you like", options: opts([...CUISINES, NOT_SURE]) },
   { kind: "text", name: "dislikes", label: "Foods you dislike", hint: "Separate with commas.", optional: true },
   { kind: "radio", name: "spice", legend: "Spice level", options: [{ value: "mild", label: "Mild" }, { value: "medium", label: "Medium" }, { value: "hot", label: "Hot" }] },
   { kind: "radio", name: "oil", legend: "Oil", options: [{ value: "low", label: "Low" }, { value: "normal", label: "Normal" }] },
@@ -195,7 +197,7 @@ const RELATIONS: Option[] = [
 ];
 
 // AC-ONB-38: the web asks the same in `AboutFields`, with a date picker
-const BIRTH_DATE: Field = { kind: "text", name: "birthDate", label: "Date of birth", hint: "Day/month/year, like 14/03/2019. For anyone 18 or older, you can give the age instead." };
+const BIRTH_DATE: Field = { kind: "text", name: "birthDate", label: "Date of birth", hint: "Their age is worked out from it. For anyone 18 or older whose date you do not know, type the age instead." };
 
 const pick = (fields: Field[], ...names: string[]) => names.map((n) => fields.find((f) => f.name === n)!);
 const without = (fields: Field[], ...names: string[]) => fields.filter((f) => !names.includes(f.name));
@@ -232,7 +234,7 @@ export function personSpec(part: 1 | 2): PersonSpec {
     submitLabel: "Save person",
     fields: [
       ...without(food(true), "consent"),
-      { kind: "checkbox", name: "cuisines", legend: "Cuisines they like", options: opts(CUISINES) },
+      { kind: "checkbox", name: "cuisines", legend: "Cuisines they like", options: opts([...CUISINES, NOT_SURE]) },
       { kind: "text", name: "dislikes", label: "Foods they dislike", hint: "Separate with commas.", optional: true },
       { kind: "radio", name: "spice", legend: "Spice", options: [{ value: "mild", label: "Mild" }, { value: "medium", label: "Medium" }, { value: "hot", label: "Hot" }] },
       { kind: "checkbox", name: "mealsAtHome", legend: "Meals eaten at home", options: [{ value: "breakfast", label: "Breakfast" }, { value: "lunch", label: "Lunch" }, { value: "snack", label: "Snack" }, { value: "dinner", label: "Dinner" }] },
@@ -241,6 +243,20 @@ export function personSpec(part: 1 | 2): PersonSpec {
       { kind: "check", name: "consent", label: "Use their health data to plan meals", hint: "You are agreeing for this person. You can export or delete their data any time." },
     ],
   };
+}
+
+/** AC-ONB-45: the fasting questions are asked only of someone who fasts, and only the ones that fit how they fast. */
+export function shownFields(fields: Field[], values: Record<string, string[]>): Field[] {
+  const mode = values.fastMode?.[0] ?? "none";
+  const fasts = mode === "weekly" || mode === "festival" || mode === "date";
+  const show: Record<string, boolean> = { fastWeekdays: mode === "weekly", festivals: mode === "festival", fastUntil: fasts, fastType: fasts, rockSalt: fasts };
+  return fields.filter((f) => show[f.name] ?? true);
+}
+
+/** A tap on a choice in a pick-many question. "Not sure" clears the others, and any other choice clears it. */
+export function togglePick(picked: string[], value: string): string[] {
+  if (picked.includes(value)) return picked.filter((x) => x !== value);
+  return value === NOT_SURE ? [value] : [...picked.filter((x) => x !== NOT_SURE), value];
 }
 
 /** Adds how calories are worked out under the sex choices once it matters (AC-GAP-03). */

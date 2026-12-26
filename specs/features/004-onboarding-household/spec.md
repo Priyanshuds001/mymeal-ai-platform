@@ -82,6 +82,10 @@ screens and Supabase calls come in a second part, because they need your keys (s
 - AC-ONB-34 The screens work on a small phone and with a keyboard only; every field has a label and every error is announced to a screen reader.
 - AC-ONB-41 A new account that has chosen no meals sees "Tell us about your household" on Home, and the start-date screen sends it to the first unfinished step. If making a plan answers that details are missing, the screen has a button to the steps.
 - AC-ONB-42 Height is chosen from a dropdown that lists every height from 50 to 250 cm as "180 cm = 5 ft 11 in". It opens at the saved height, or at a usual one for the age; nothing is chosen until a row is tapped.
+- AC-ONB-43 A person's date of birth is picked on a calendar (year, month, day). Their age in years and months is then worked out for today and cannot be typed.
+- AC-ONB-44 Cuisines offer "Not sure", which stands alone and lets the planner use any cuisine.
+- AC-ONB-45 Which day, which festivals, how long, what they eat and rock salt are asked only when the person fasts that way. A weekly fast with no day, or a festival fast with no festival, is refused with a message.
+- AC-ONB-46 A person added from the last sign-up step goes back to that step after saving, where they show in the list.
 
 ## Out of scope (other specs)
 - The weekly plan itself and its review screen (006). Here: the inputs and the rule that a plan waits for them.

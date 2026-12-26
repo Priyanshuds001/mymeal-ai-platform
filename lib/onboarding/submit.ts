@@ -39,6 +39,13 @@ const fail = (errors: Errors) => ({
   ok: false as const,
   errors: Object.fromEntries(Object.entries(errors).map(([k, v]) => [Object.hasOwn(FIELD, k) ? FIELD[k] : k, v])),
 });
+/** Someone who fasts but gave no day or festival. Without this the fast would be dropped without a word (AC-ONB-45). */
+function fastingGap(form: FormLike): Errors {
+  if (parseFasting(form).length) return {};
+  const mode = String(form.get("fastMode") ?? "");
+  if (mode === "weekly") return { fastWeekdays: "Choose at least one fasting day" };
+  return mode === "festival" ? { festivals: "Type at least one festival" } : {};
+}
 const errorsOf = (r: StepResult): Errors => (r.ok ? {} : r.errors);
 
 /** The fields the "about you" form owns. A save replaces them from the form; it never inherits an old value for a field left empty. */
@@ -118,7 +125,7 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
       if (step === 2) {
         const { member, household } = parseDay(form);
         const merged: HouseholdAnswers = { ...h, ...household, members: h.members.map((m) => (m.id === holderId ? { ...m, ...member } : m)) };
-        const errors = errorsOf(validateStep2(merged));
+        const errors = { ...errorsOf(validateStep2(merged)), ...fastingGap(form) };
         if (Object.keys(errors).length) return fail(errors);
         const failed = await save(householdId, holder, member);
         if (failed) return fail(failed);
@@ -162,7 +169,7 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
         relation: p.relation ?? "other",
         consentGiven: p.consent,
       };
-      const errors: Errors = { ...errorsOf(validateStep1(candidate, today(), existing)), ...errorsOf(validateStep3(candidate)) };
+      const errors: Errors = { ...errorsOf(validateStep1(candidate, today(), existing)), ...errorsOf(validateStep3(candidate)), ...fastingGap(form) };
       // AC-ONB-38: a typed age never goes up, and a child's rules change with age, so anyone under 18 needs a date of birth
       const age = ageOf(candidate, today());
       if (candidate.birthDate !== undefined) {
@@ -200,6 +207,8 @@ export function createSubmit({ service, port, today = indiaToday, newId = random
     async fasting(householdId: string, form: FormLike, memberId: string): Promise<PersonOutcome> {
       const existing = (await port.load(householdId))?.members.find((m) => m.id === memberId);
       if (!existing || existing.isAccountHolder) return fail({ form: "We could not find this person" });
+      const gap = fastingGap(form);
+      if (Object.keys(gap).length) return fail(gap);
       const failed = await save(householdId, existing, { fasting: parseFasting(form) });
       return failed ? fail(failed) : { ok: true, memberId };
     },

@@ -140,7 +140,7 @@ function OnboardingStep() {
     <Screen title={spec.title} subtitle={spec.subtitle} progress={{ step, of: 4 }} back={step > 1 ? { href: `/onboarding/${step - 1}`, label: "the last step" } : { href: "/household", label: "Your household" }}>
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
       <FieldList fields={withSexNote(fields, values.sex?.[0])} values={values} errors={errors} onChange={set} activityCards />
-      {step === 4 ? <PlanningFor rows={people.data ?? []} busy={busy} onOpen={(path) => void next(path)} /> : null}
+      {step === 4 ? <PlanningFor rows={people.data ?? []} busy={busy} onOpen={(path) => void next(`${path}?from=onboarding`)} /> : null}
       {ai.data ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 18, backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
           <View style={{ flex: 1 }}>
