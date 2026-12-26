@@ -38,7 +38,8 @@ Limits and privacy:
 
 When the model cannot plan:
 - AC-DIE-13 The customer is told the plan is being prepared, staff see which home is waiting, and the fixed dish list is used only if
-  the plan is clearly labelled "Standard plan, not made by the AI dietitian". (Decision 1.)
+  the plan is clearly labelled "Standard plan, not made by the AI dietitian". (Decision 1.) A week with dishes from both says "Some dishes
+  are from the AI dietitian. The rest are from our standard list."
 
 ## Decisions (the owner accepted the recommendations)
 

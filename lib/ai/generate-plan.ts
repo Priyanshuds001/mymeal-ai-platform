@@ -384,6 +384,8 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
     ),
   );
   if (starved) review.reasons.push("too little food");
+  // AC-MOD-18: one AI dish is enough. Anything not known to be the rule-based engine counts as AI.
+  if (accepted.some((m) => !m.engineVersion.startsWith("rule-based"))) review.reasons.push("planned by AI");
   review.required = review.reasons.length > 0;
 
   const meals = [...accepted].sort((a, b) => a.day - b.day || SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || a.personIds[0].localeCompare(b.personIds[0]));

@@ -48,6 +48,15 @@ export interface DayView {
   meals: MealCard[];
 }
 
+/** AC-DIE-13: a week with both kinds of dish says so, rather than denying the AI had a part in it. */
+function madeBy(plan: ReviewPlan): string | null {
+  const standard = plan.meals.filter((m) => m.engineVersion?.startsWith("rule-based")).length;
+  if (standard === 0) return null;
+  return plan.meals.some((m) => m.engineVersion && !m.engineVersion.startsWith("rule-based"))
+    ? "Some dishes are from the AI dietitian. The rest are from our standard list."
+    : "Standard plan, not made by the AI dietitian.";
+}
+
 export interface WeekView {
   planId: string;
   status: string;
@@ -55,8 +64,8 @@ export interface WeekView {
   outdated: boolean;
   confirmed: boolean;
   confirm: { enabled: boolean; reasons: string[] };
-  /** AC-DIE-13: some or all of these dishes come from the fixed list, not the AI dietitian, and the screen says so. */
-  standard: boolean;
+  /** AC-DIE-13: said when some or all of these dishes come from the fixed list, not the AI dietitian; null when the AI made them all. */
+  madeBy: string | null;
   days: DayView[];
 }
 
@@ -121,7 +130,7 @@ export function buildWeekView(plan: ReviewPlan, ctx: ViewContext): WeekView {
     status: customerStatus(plan, ctx.now),
     outdated: isOutdated(plan, ctx.now),
     confirmed,
-    standard: plan.meals.some((m) => m.engineVersion?.startsWith("rule-based")),
+    madeBy: madeBy(plan),
     confirm: { enabled: c.ok, reasons: c.ok ? [] : c.reasons },
     days: [...byDay.entries()]
       .sort((a, b) => a[0] - b[0])
