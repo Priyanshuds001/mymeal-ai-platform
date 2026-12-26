@@ -48,6 +48,21 @@ describe("week view (AC-PLN-02, 14)", () => {
     expect(later.meals.every((m) => m.canChange)).toBe(true);
   });
 
+  it("a dish can be swapped until the cook's visit starts, when the rest has closed (AC-PLN-51)", async () => {
+    const plan = await makePlan(couple());
+    const at = (closes: string | null, over: Partial<ReviewPlan> = {}, now = new Date("2026-12-21T03:00:00Z")) =>
+      buildWeekView({ ...plan, ...over, meals: plan.meals.map((m) => ({ ...m, swapClosesAt: closes })) }, { now, hasConsent: yes }).days[0].meals[0];
+    const open = at("2026-12-21T05:30:00+00:00");
+    expect(open).toMatchObject({ canSwap: true, canChange: true, canPortion: false, canSkip: false });
+    expect(open.lockedReason).toMatch(/swap this dish until 11:00 am/i);
+    for (const shut of [at("2026-12-21T03:00:00+00:00"), at(null)]) {
+      expect(shut).toMatchObject({ canSwap: false, canChange: false, lockedReason: "It is too late to change this meal." });
+    }
+    // a plan with our team, or a medical week that has begun, is still not changed by the customer
+    expect(at("2026-12-21T05:30:00+00:00", { status: "pending_dietitian_review" }).canChange).toBe(false);
+    expect(at("2026-12-21T05:30:00+00:00", { status: "confirmed", medicalFlag: true }).canChange).toBe(false);
+  });
+
   it("a skipped meal is shown as skipped and cannot be changed", async () => {
     let plan = await makePlan(couple());
     const key = mealKey(plan.meals[0]);

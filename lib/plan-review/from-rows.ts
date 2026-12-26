@@ -34,6 +34,8 @@ export interface PlanRows {
     reasons: string[];
     fasting: FastingDay[];
   };
+  /** When each meal can last be swapped (`plan_swap_times`). A meal not listed uses the 6 pm cut-off. */
+  swapTimes?: { meal_id: string; closes_at: string | null }[];
   meals: {
     id: string;
     recipe_id: string | null;
@@ -132,6 +134,7 @@ export function fromRows(rows: PlanRows, ingredients: Record<string, Ingredient>
   for (const e of rows.eaters) eatersByMeal.set(e.meal_id, [...(eatersByMeal.get(e.meal_id) ?? []), e]);
   const profiles = new Map(rows.profiles.map((p) => [p.id, p]));
 
+  const swapTimes = new Map((rows.swapTimes ?? []).map((t) => [t.meal_id, t.closes_at]));
   const mealIds: Record<string, string> = {};
   const meals: PlanMeal[] = rows.meals.map((m) => {
     const recipe = m.recipe_id ? recipes.get(m.recipe_id) : undefined;
@@ -162,6 +165,7 @@ export function fromRows(rows: PlanRows, ingredients: Record<string, Ingredient>
       ...(m.checked_at !== null ? { checkedAt: m.checked_at } : {}),
       ...(m.status === "skipped" ? { skip: { reason: m.skip_reason ?? "skipped" } } : {}),
       ...(m.changed_after_confirm ? { changedAfterConfirm: true } : {}),
+      ...(swapTimes.has(m.id) ? { swapClosesAt: swapTimes.get(m.id) } : {}),
     };
     mealIds[mealKey(meal)] = m.id;
     return meal;

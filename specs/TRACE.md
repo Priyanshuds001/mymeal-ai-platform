@@ -798,3 +798,5 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-ADM-40, AC-ADX-19 a home is named after its holder and gets its area from the address | `db/migrations/0129_dietitian_and_tidy.sql` | `db/tests/dietitian_and_tidy.test.sql`, browser |
 | AC-ADM-41 a reason for "Save anyway", no Assign on past days | `components/admin/action-form.tsx`, `schedule-screen.tsx`, `lib/admin/screens/views.ts` | `views.test.ts`, browser |
 | AC-AI-29, 30 filling dishes for every home, milk and fruit plates only on a fast | `lib/ai/rule-based/dishes.ts`, `engine.ts`, `lib/cook/dish-check.ts` | `rule-based.test.ts`, `lib/plan-review/family-swaps.test.ts` |
+| AC-PLN-51 a dish can be swapped until the cook's visit starts | `db/migrations/0130_same_day_swaps_and_stock_message.sql`, `lib/plan-review/swap.ts`, `screen-view.ts`, `supabase-port.ts` | `db/tests/same_day_swaps.test.sql`, `swap.test.ts`, `screen-view.test.ts`, `supabase-port.test.ts` |
+| AC-COOK-41 the family hears what ran low | `db/migrations/0130_same_day_swaps_and_stock_message.sql` | `db/tests/same_day_swaps.test.sql` |

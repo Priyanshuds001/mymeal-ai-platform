@@ -95,6 +95,7 @@ Built in three parts, rules and database first, screens after your keys exist (t
 - AC-COOK-38 **Finish visit** needs every meal of the visit to be logged or skipped. For each meal the cook confirms served, portions, and a clean kitchen; a photo and a note are optional.
 - AC-COOK-39 Finishing sets each meal to `served` in `meal_status_events` and asks the customer to confirm the meal (the confirmation itself is spec 009). The photo is optional and stored privately (see Needs from you).
 - AC-COOK-40 A finished visit cannot be edited by the cook. An admin correction goes through an audited function (007), not through the cook's screen.
+- AC-COOK-41 (26 Dec 2026, the owner's decision) When a visit log or a stock check marks something finished, almost gone or low, the family gets one message naming it. Nothing is sent when nothing is low. An everyday name such as Rice is matched as in the saved stock.
 
 ## Out of scope (other specs)
 - Hygiene checklist (FR-COOK-08), weekly availability calendar and leave (FR-COOK-07), workload calendar, earnings and payouts (FR-COOK-10, 18), ratings (FR-COOK-19), schedule screen (FR-COOK-17), recipe-change re-accept (FR-COOK-09), ingredient unavailable with substitute (FR-COOK-15): all P2 or spec 011. The design shows their screens; they are built after P1.

@@ -10,7 +10,7 @@ When a household's health answers change, coming meals in a confirmed week that 
 (AC-PLN-24, AC-ONB-26). Seen on 23 December 2026: a profile saved at 4:38 pm held that day's snack and dinner.
 
 - The only thing that checks a meal again is a swap or a new plan.
-- Swaps close at 6 pm the evening before, so today's meals cannot be released in the app.
+- Swaps closed at 6 pm the evening before when this was written. Since 26 Dec 2026 a held dish can also be swapped on the day, until the cook's visit starts (006 AC-PLN-51).
 - The customer's Home still shows the meal as next, with the cook's name. Nothing says it will not be cooked.
 
 ## What changes
@@ -32,7 +32,7 @@ that pass go back to the cook. Meals that fail stay held, and the customer is to
 - **AC-RCK-06** If the check cannot run or fails part way, meals stay held. It is run again when the customer next opens Home.
 - **AC-RCK-07** Only the server can release a meal. No app or signed-in user can mark a meal as checked.
 - **AC-RCK-08** A held meal on the customer's Home says it is waiting and will not be cooked yet. It is not shown as kept. When swapping
-  is still open it offers Change; after the cut-off it offers contact with support.
+  is still open it offers Change; after that it offers contact with support.
 - **AC-RCK-09** A meal for today or tomorrow that stays held appears to staff, with the home code and meal, and no health detail.
 - **AC-RCK-10** The cook is told a meal is back or held by dish and time only, never why.
 - **AC-RCK-11** Each release and each refusal is written to the validation log.

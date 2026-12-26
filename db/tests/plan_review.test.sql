@@ -272,6 +272,7 @@ BEGIN
   IF c <> 1 THEN RAISE EXCEPTION 'FAIL AC-PLN-10 swap evidence %', c; END IF; n := n + 1;
   INSERT INTO mymeal.swap_offers (meal_id, recipe_id, expires_at) VALUES (m3, r2, now() - interval '1 minute') RETURNING id INTO offer2;
   INSERT INTO mymeal.swap_offers (meal_id, recipe_id) VALUES (mlate, r2) RETURNING id INTO offer3;
+  UPDATE mymeal.meals SET slot_date = today - 1 WHERE id = mlate;   -- a dish of today can be swapped until the visit starts (0130), so this one is of yesterday
   PERFORM set_config('request.jwt.claims', json_build_object('sub', cust1, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   denied := false;
@@ -281,8 +282,9 @@ BEGIN
   denied := false;
   BEGIN PERFORM mymeal.choose_swap(offer3);
   EXCEPTION WHEN check_violation THEN denied := true; END;
-  IF NOT denied THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-14 swapped after the cut-off'; END IF; n := n + 1;
+  IF NOT denied THEN RESET ROLE; RAISE EXCEPTION 'FAIL AC-PLN-51 swapped a meal of yesterday'; END IF; n := n + 1;
   RESET ROLE;
+  UPDATE mymeal.meals SET slot_date = today WHERE id = mlate;
 
   -- ===== the evidence cannot be changed (AC-PLN-30) =====
   denied := false;

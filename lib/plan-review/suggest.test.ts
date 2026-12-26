@@ -19,6 +19,12 @@ describe("which meals Home suggests for (AC-PLN-45)", () => {
     expect(early!.meals[0]).toMatchObject({ label: "Breakfast", dish: view.days[0].meals[0].name });
   });
 
+  it("never suggests for today, though today's dishes can still be swapped", async () => {
+    const plan = await makePlan(couple());
+    const open = { ...plan, meals: plan.meals.map((m) => ({ ...m, swapClosesAt: "2026-12-30T00:00:00+00:00" })) };
+    expect(suggestDay(buildWeekView(open, { now: new Date("2026-12-21T03:00:00Z"), hasConsent: yes }), "2026-12-21")).toMatchObject({ date: "2026-12-22", when: "tomorrow" });
+  });
+
   it("leaves out skipped meals, and has nothing for a plan that cannot change", async () => {
     const plan = await makePlan(couple());
     const first = plan.meals.filter((m) => m.day === 0);

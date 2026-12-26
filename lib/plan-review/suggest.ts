@@ -22,9 +22,9 @@ export interface SuggestDay {
   meals: SuggestMeal[];
 }
 
-/** The first day that can still change, with the meals that can. Null when none can, so the section is not drawn. */
+/** The first day after today that can still change, with the meals that can: today's own dishes are swapped from their card. Null when none can, so the section is not drawn. */
 export function suggestDay(view: WeekView | null, today: string): SuggestDay | null {
-  const day = view?.days.find((d) => d.meals.some((m) => m.canSwap));
+  const day = view?.days.find((d) => d.date > today && d.meals.some((m) => m.canSwap));
   if (!day) return null;
   const open = day.meals.filter((m) => m.canSwap);
   const at = Date.parse(`${day.date}T00:00:00Z`);

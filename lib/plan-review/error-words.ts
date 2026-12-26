@@ -3,7 +3,8 @@
  * The customer never sees a database code or message; an unknown code gets a safe sentence that says nothing was changed.
  */
 const WORDS: Record<string, string> = {
-  after_cutoff: "It is too late to change this meal. Changes close at 6 pm the evening before.",
+  after_cutoff: "It is too late for this change. Skipping and portion changes close at 6 pm the evening before.",
+  too_late_to_swap: "It is too late to swap this dish. A dish can be swapped until your cook's visit starts.",
   already_skipped: "This meal is already skipped.",
   not_skipped: "This meal is not one you skipped, so there is nothing to undo.",
   service_paused: "Service is paused on that day, so this meal stays off.",

@@ -5,6 +5,7 @@
  */
 export type DbErrorCode =
   | "after_cutoff"
+  | "too_late_to_swap"
   | "already_skipped"
   | "not_skipped"
   | "service_paused"
