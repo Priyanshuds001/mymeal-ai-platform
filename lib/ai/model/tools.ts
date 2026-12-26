@@ -20,7 +20,8 @@ export interface ToolContext {
 const object = (properties: Record<string, unknown>, optional: string[] = []) =>
   ({ type: "object", properties, required: Object.keys(properties).filter((k) => !optional.includes(k)), additionalProperties: false });
 const names = { type: "array", items: { type: "string" } };
-const fasting = { type: "string", enum: ["upvas_food", "fruits_milk"] };
+// null too: the model sends it for "not fasting", and the provider refuses the whole reply when the schema does not allow it
+const fasting = { type: ["string", "null"], enum: ["upvas_food", "fruits_milk", null] };
 const slot = { type: "string", enum: ["breakfast", "lunch", "dinner", "snack"] };
 
 export function toolDefinitions(ingredientIds: string[]) {

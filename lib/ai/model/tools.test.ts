@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleIngredients as db } from "../../domain/sample-ingredients";
 import type { Person } from "../types";
-import { runTool, type ToolContext } from "./tools";
+import { runTool, toolDefinitions, type ToolContext } from "./tools";
 
 const person = (over: Partial<Person> = {}): Person => ({
   id: "real-id", name: "Asha Kulkarni", sex: "female", ageYears: 34, heightCm: 162, weightKg: 63, targetWeightKg: 63, goal: "maintain",
@@ -26,6 +26,18 @@ describe("dietitian tools", () => {
     for (const no of ["peanut", "groundnut_oil", "chicken", "egg"]) expect(ids).not.toContain(no);
     const fasting = (runTool(ctx(), "find_ingredients", { people: ["person 1"], fasting: "upvas_food" }) as Found).ingredients.map((i) => i.id);
     expect(fasting).not.toContain("wheat_flour");
+  });
+
+  it("AC-DIE-02 takes an empty fast as no fast, and tells the provider it may be empty", () => {
+    for (const name of ["find_ingredients", "check_dish"]) {
+      const schema = toolDefinitions(["poha"]).find((t) => t.name === name)!.parameters as unknown as { properties: { fasting: { type: string[]; enum: unknown[] } }; required: string[] };
+      expect(schema.properties.fasting.type).toContain("null");
+      expect(schema.properties.fasting.enum).toContain(null);
+      expect(schema.required).not.toContain("fasting");
+    }
+    const dish = { people: ["person 1"], slot: "lunch", lines: [{ ingredientId: "wheat_flour", grams: 60 }] };
+    expect(runTool(ctx(), "check_dish", { ...dish, fasting: null })).toEqual(runTool(ctx(), "check_dish", dish));
+    expect(runTool(ctx(), "check_dish", { ...dish, fasting: null })).toMatchObject({ ok: true });
   });
 
   it("AC-DIE-03 checks a dish and gives each portion", () => {

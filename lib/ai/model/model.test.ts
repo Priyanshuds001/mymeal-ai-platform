@@ -4,6 +4,7 @@ import { sampleIngredients as db } from "../../domain/sample-ingredients";
 import type { AiEngine } from "../engine";
 import type { Person, PlanRequest } from "../types";
 import { ModelEngine, type ModelClient, type ModelReply, type ModelUsage } from "./engine";
+import { DISHES } from "../rule-based/dishes";
 import { mentionsUnlisted } from "./grounding";
 import { buildModelRequest } from "./request";
 import { toolDefinitions } from "./tools";
@@ -194,6 +195,23 @@ describe("AC-MOD-10 notes for the dietitian", () => {
 
   it("asks for them in the output shape", () => {
     expect(JSON.stringify(toolDefinitions(["poha"]))).toContain("reviewNotes");
+  });
+});
+
+describe("AC-MOD-06 spices named without their form", () => {
+  const dal = [{ ingredientId: "toor_dal", grams: 45 }];
+  it.each(["Cook with turmeric until soft.", "Temper with oil and cumin.", "Add haldi.", "Splutter jeera in oil.", "Garnish with fresh coriander.", "Top with dhania.", "Add red chilli powder.", "Add two chillies.", "Serve with a bajra roti."])("refuses %s when it is not listed", (text) => {
+    expect(mentionsUnlisted(text, dal, db)).toBeTruthy();
+  });
+  it("allows them when they are listed, under either name", () => {
+    const all = [...dal, ...["turmeric", "cumin", "coriander_leaves", "green_chilli"].map((ingredientId) => ({ ingredientId, grams: 2 }))];
+    expect(mentionsUnlisted("Cook toor dal with turmeric (haldi). Temper with cumin (jeera) and chillies, and garnish with coriander.", all, db)).toBeNull();
+  });
+  it("does not take a weight for a food", () => {
+    expect(mentionsUnlisted("Use 5 grams of dal, 1 gram at a time.", dal, db)).toBeNull();
+  });
+  it("finds nothing unlisted in the built-in dishes", () => {
+    expect(DISHES.map((d) => [d.name, mentionsUnlisted(`${d.name}. ${d.method}`, d.lines, db)]).filter(([, word]) => word)).toEqual([]);
   });
 });
 

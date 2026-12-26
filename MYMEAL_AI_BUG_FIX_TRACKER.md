@@ -53,6 +53,8 @@ One issue was handled at a time: failing test, smallest fix, targeted test, then
 | MYAI-044 | P3 | Homes show "No area given" though the address names the area | Fixed | Read from the address | 0129 | DB test + browser |
 | MYAI-045 | P3 | "Save anyway" does nothing when the reason is blank | Fixed | It asks for the reason | action-form.tsx | Browser |
 | MYAI-046 | P3 | An unknown address opens a developer page; the cook's notes step opens with no visit; Schedule offers Assign on past days; stock items listed twice | Fixed | Own "not found" page, a guard, a dash, one list | +not-found.tsx, notes.tsx, views.ts, stock.tsx | Unit test for the schedule; browser for the customer not-found page and past days |
+| MYAI-047 | P2 | An AI dish can tell the cook to add turmeric, cumin or other foods missing from its ingredients, because only full names such as "Cumin seeds" were looked for | Fixed | Short and Hindi names are checked too | lib/ai/model/grounding.ts | Unit test; found with the real AI |
+| MYAI-048 | P3 | The AI's plan is lost when it sends an empty "fasting" value | Fixed | Empty is allowed and means not fasting | lib/ai/model/tools.ts | Unit test + real provider: refused before, accepted after |
 
 
 ## All changed files
