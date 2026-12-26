@@ -1,7 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { onboardingFrom } from "@core/onboarding/context-from-client";
+import { needsDetails } from "@core/onboarding/household-view";
 import { indiaToday, mealDate } from "@core/plan-review/cutoff";
 import { makePlanWords } from "@core/plan-review/error-words";
 import { firstStart, MAX_DAYS_AHEAD, slotsOpen } from "@core/plan-review/start-date";
@@ -23,7 +24,8 @@ async function loadMeals() {
   const ctx = await onboardingFrom(supabase);
   const h = await ctx.submit.answers(ctx.householdId);
   if (!h) throw new Error("no_household");
-  return h.mealsWanted;
+  // null: a new account with no answers yet, which goes to the household steps first (AC-ONB-41)
+  return needsDetails(h) ? null : h.mealsWanted;
 }
 
 /**
@@ -35,12 +37,14 @@ function StartDate() {
   // the day after the confirmed week, when the customer came to make the next one
   const { from: asked } = useLocalSearchParams<{ from?: string }>();
   const { data: wanted, error, loading, reload } = useLoad(loadMeals);
+  useEffect(() => { if (wanted === null) router.replace("/onboarding"); }, [wanted, router]);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const [pickedFrom, setFrom] = useState<string | null>(() => heldQuestions()?.from ?? asked ?? null);
   const [until, setUntil] = useState<string | null>(() => heldQuestions()?.until ?? null);
   const [editing, setEditing] = useState<"from" | "until">("from");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [unfinished, setUnfinished] = useState(false);
 
   const now = new Date();
   const today = indiaToday(now);
@@ -51,6 +55,7 @@ function StartDate() {
   async function go() {
     setBusy(true);
     setProblem(null);
+    setUnfinished(false);
     try {
       const saved = await supabase.rpc("set_service_dates", { p_from: from, p_until: until });
       if (saved.error) return setProblem(makePlanWords("bad_dates"));
@@ -64,7 +69,10 @@ function StartDate() {
         router.push("/diet-questions");
       }
       else if (r.status === "sign_in" || r.status === "forbidden") setProblem("Please sign in again.");
-      else setProblem(r.message ?? makePlanWords(r.status));
+      else {
+        setProblem(r.message ?? makePlanWords(r.status));
+        setUnfinished(r.status === "needs_input");
+      }
     } catch {
       setProblem(makePlanWords("save_failed"));
     } finally {
@@ -78,6 +86,7 @@ function StartDate() {
       {loading && !wanted ? <Loading /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
       {problem ? <Notice kind="error" text={problem} /> : null}
+      {unfinished ? <Button label="Finish household steps" secondary onPress={() => router.push("/onboarding")} /> : null}
       {wanted ? (
         <>
           <View style={{ backgroundColor: colors.limeTint, borderRadius: 20, padding: 14, marginTop: 14 }}>

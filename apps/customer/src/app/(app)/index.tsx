@@ -162,9 +162,9 @@ function Home() {
 
       {data && !loaded ? (
         <View style={[card, { marginTop: 20 }]}>
-          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>Your plan is not ready yet</Text>
-          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>Make your plan and confirm the week, then today's meals appear here.</Text>
-          <Button label="Open your week" onPress={() => router.push("/plan")} />
+          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>{data.askDetails ? "Tell us about your household" : "Your plan is not ready yet"}</Text>
+          <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4 }}>{data.askDetails ? "Four short steps about you, your food and your meal times. Then we can make your plan." : "Make your plan and confirm the week, then today's meals appear here."}</Text>
+          <Button label={data.askDetails ? "Start" : "Open your week"} onPress={() => router.push(data.askDetails ? "/onboarding" : "/plan")} />
         </View>
       ) : null}
 

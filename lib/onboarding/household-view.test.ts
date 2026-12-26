@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildHouseholdView } from "./household-view";
+import { buildHouseholdView, needsDetails } from "./household-view";
 import { child, holder, household, TODAY } from "./fixtures";
 
 const view = (members: ReturnType<typeof holder>[], over = {}) => buildHouseholdView(household(members, over), TODAY);
+
+it("AC-ONB-41 only a home that has chosen no meals is sent to the household steps", () => {
+  expect(needsDetails(household([holder()], { mealsWanted: [] }))).toBe(true);
+  expect(needsDetails(household([holder()], { mealsWanted: ["dinner"] }))).toBe(false);
+  expect(needsDetails(null)).toBe(false);
+});
 
 describe("buildHouseholdView (AC-ONB-19)", () => {
   it("shows an adult's targets, diet, allergies and conditions in plain words", () => {

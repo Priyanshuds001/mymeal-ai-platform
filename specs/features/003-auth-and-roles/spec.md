@@ -66,6 +66,11 @@ database and server pieces they call.
 - AC-AUTH-30 `customer` may enter only the customer area, `cook` only the cook area, `admin` and `dietitian` only the admin area. Entering another area redirects to the person's own with no data shown.
 - AC-AUTH-31 A signed-out visitor to any area except its sign-in page is sent to that area's sign-in page. The family page (011) stays public by design and is not covered here.
 
+### Sending the code, and Google in the app (added 26 Dec 2026)
+- AC-AUTH-32 "Resend" opens after 60 seconds, because Supabase sends one number at most one text a minute. A text that was not sent says so; it is not called an internet problem.
+- AC-AUTH-33 The cook app asks for and checks codes through the same server route, so the limits of AC-AUTH-04 and 05 cover both apps together. It lets in cooks, and customers who come to apply (AC-CKR-13); staff are refused.
+- AC-AUTH-34 "Continue with Google" shows in the customer app only while Google is switched on in Supabase. It opens in the phone's browser sheet and returns to `mymeal://auth-callback` with a one-time code (PKCE). Closing Google's page shows no error. An account of another role, or a switched-off one, is signed out again and told why.
+
 ## Amendments made at build start
 These come from the approved design meeting the existing database, and from an ECC security review (`ecc:security-reviewer`) run on this spec
 before any code. None of them weakens an acceptance criterion.

@@ -1,3 +1,4 @@
+import { askPhoneRoute, outcomeFromReply, outcomeMessage, tokensFromReply } from "@core/auth/phone-reply";
 import type { CookStatus } from "@core/admin/verification";
 import type { Application } from "@core/cook/application";
 import type { Idea } from "@core/cook/dish-service";
@@ -227,19 +228,23 @@ export function useCook<T>(read: () => Promise<Done<T>>, key = "") {
   return { ...state, reload: () => setAgain((n) => n + 1) };
 }
 
-/** Spec 016 AC-CKR-13: signing in with a code by text message, then applying. Signing in never gives the cook role. */
+/** Spec 016 AC-CKR-13: signing in with a code by text message, then applying. The server counts the limits; signing in never gives the cook role. */
+const phoneRoute = (body: Record<string, string>) => {
+  const base = process.env.EXPO_PUBLIC_API_URL;
+  return askPhoneRoute(__DEV__ || base?.startsWith("https://") ? base : undefined, { ...body, app: "cook" });
+};
 export async function sendCode(phone: string): Promise<Done> {
-  try {
-    const { error } = await supabase.auth.signInWithOtp({ phone: `+91${phone}` });
-    return error ? { ok: false, message: "Codes by text message are not switched on yet. Ask the admin team." } : { ok: true, data: null };
-  } catch {
-    return { ok: false, message: FAILED };
-  }
+  const r = outcomeFromReply(await phoneRoute({ action: "send", phone }));
+  return r.ok ? { ok: true, data: null } : { ok: false, message: outcomeMessage(r) };
 }
-export async function verifyCode(phone: string, token: string): Promise<Done> {
+export async function verifyCode(phone: string, code: string): Promise<Done> {
   try {
-    const { error } = await supabase.auth.verifyOtp({ phone: `+91${phone}`, token, type: "sms" });
-    return error ? { ok: false, message: "That code is not right, or it has expired." } : { ok: true, data: null };
+    const reply = await phoneRoute({ action: "verify", phone, code });
+    const r = outcomeFromReply(reply);
+    if (!r.ok) return { ok: false, message: outcomeMessage(r) };
+    const tokens = tokensFromReply(reply);
+    const { error } = tokens ? await supabase.auth.setSession(tokens) : { error: true };
+    return error ? { ok: false, message: FAILED } : { ok: true, data: null };
   } catch {
     return { ok: false, message: FAILED };
   }

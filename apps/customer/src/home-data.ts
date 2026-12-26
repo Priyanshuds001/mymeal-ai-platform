@@ -1,4 +1,5 @@
 import { onboardingFrom } from "@core/onboarding/context-from-client";
+import { needsDetails } from "@core/onboarding/household-view";
 import { nextFastDate } from "@core/account/fasting";
 import { planOffer } from "@core/billing/access";
 import { fastingLine, pantryChip } from "@core/consumption/home";
@@ -33,6 +34,7 @@ export async function loadHome() {
   });
 
   let myName: string | null = null;
+  let askDetails = false;
   const [day, acceptR, cookR, pantryR, addressR, weeksR, planR, fasting] = await Promise.all([
     dayLoad,
     supabase.from("meal_accepts").select("meal_id"),
@@ -56,6 +58,7 @@ export async function loadHome() {
         const ctx = await onboardingFrom(supabase);
         const h = await ctx.submit.answers(ctx.householdId);
         const today = ctx.today();
+        askDetails = needsDetails(h);
         myName = h?.members.find((m) => m.isAccountHolder)?.name ?? null;
         return (h?.members ?? []).map((m) => {
           const weekdays = (m.fasting ?? []).flatMap((r) => (r.kind === "weekday" && typeof r.weekday === "number" ? [r.weekday] : []));
@@ -72,6 +75,8 @@ export async function loadHome() {
   return {
     day,
     myName: myName as string | null,
+    /** AC-ONB-41: a new account that has not filled in the household steps yet. */
+    askDetails: askDetails as boolean,
     /** AC-ACP-01: the meals this home has kept, on every device. */
     accepted: new Set(((acceptR.data ?? []) as { meal_id: string }[]).map((r) => r.meal_id)),
     cook: cook && cook.cook_name ? { name: cook.cook_name, visits: cook.visit_times } : null,

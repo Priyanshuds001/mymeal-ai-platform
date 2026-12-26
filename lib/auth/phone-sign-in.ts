@@ -1,13 +1,24 @@
 import type { CodeProvider, Throttle } from "./ports";
 import { createAuthService } from "./service";
+import type { App, Role } from "./types";
 
 /**
- * Board 20, the customer's mobile-code sign-in, as the server answers it. The limits of AC-AUTH-04 and 05 are kept here, on the
- * server. The cook app is not served: a cook's account needs a server-set role before it exists (AC-AUTH-10).
+ * Mobile-code sign-in for the customer and cook apps, as the server answers it. The limits of AC-AUTH-04 and 05 are kept here, on the
+ * server. Signing in from the cook app never gives the cook role: a new number is a customer until the team approves its application
+ * (AC-CKR-13), so that app lets customers in to apply. The database decides what each may see.
  */
 
 /** The provider throws this when Supabase has no SMS provider switched on, so the app can say so instead of "failed". */
 export class SmsNotEnabled extends Error {}
+
+/** The provider throws this when the text was not sent: the gateway refused it, or the project's own limit is used up. */
+export class CodeNotSent extends Error {}
+
+/** The provider throws this when the same number asked again too soon. */
+export class AskedTooSoon extends Error {}
+
+/** Supabase's own wait between two texts to one number. */
+const PROVIDER_WAIT_SECONDS = 60;
 
 export interface SessionTokens {
   accessToken: string;
@@ -26,7 +37,7 @@ export interface PhoneSignInDeps {
 }
 
 export type AskReply =
-  | { status: "sent" | "invalid_number" | "not_enabled" | "failed" }
+  | { status: "sent" | "invalid_number" | "not_enabled" | "not_sent" | "failed" }
   | { status: "too_many_requests"; retryAfterSec: number };
 
 export type CheckReply =
@@ -39,21 +50,28 @@ const text = (body: unknown, key: "phone" | "code"): string => {
   return typeof v === "string" && v.length <= 32 ? v : "";
 };
 
+/** The body says which app is asking; anything but "cook" is the customer app, as older versions send nothing. */
+const appOf = (body: unknown): App => ((body as { app?: unknown } | null)?.app === "cook" ? "cook" : "customer");
+
 const failure = (error: unknown): { status: "not_enabled" | "failed" } => ({ status: error instanceof SmsNotEnabled ? "not_enabled" : "failed" });
 
 export async function askForCode(deps: PhoneSignInDeps, body: unknown, ip: string): Promise<AskReply> {
   try {
-    const r = await createAuthService(deps).requestCode(text(body, "phone"), "customer", ip);
+    const r = await createAuthService(deps).requestCode(text(body, "phone"), appOf(body), ip);
     if (r.ok) return { status: "sent" };
     return r.reason === "too_many_requests" ? { status: r.reason, retryAfterSec: r.retryAfterSec } : { status: r.reason };
   } catch (error) {
+    if (error instanceof AskedTooSoon) return { status: "too_many_requests", retryAfterSec: PROVIDER_WAIT_SECONDS };
+    if (error instanceof CodeNotSent) return { status: "not_sent" };
     return failure(error);
   }
 }
 
 export async function checkCode(deps: PhoneSignInDeps, body: unknown): Promise<CheckReply> {
   try {
-    const r = await createAuthService(deps).verifyCode(text(body, "phone"), text(body, "code"), "customer");
+    const app = appOf(body);
+    const mayEnter: Role[] = app === "cook" ? ["cook", "customer"] : ["customer"];
+    const r = await createAuthService({ ...deps, mayEnter }).verifyCode(text(body, "phone"), text(body, "code"), app);
     if (r.ok) {
       const tokens = deps.session.tokens();
       return tokens ? { status: "ok", ...tokens } : { status: "failed" };
@@ -66,6 +84,15 @@ export async function checkCode(deps: PhoneSignInDeps, body: unknown): Promise<C
     await deps.session.end().catch(() => undefined);
     return failure(error);
   }
+}
+
+/**
+ * Why Supabase did not send a text. Its one-a-minute rule for a number and its hourly limit for the whole project share a code, and
+ * only the message tells them apart: the first says how many seconds to wait.
+ */
+export function sendErrorKind(error: { code?: string; status?: number; message?: string }): "off" | "too_soon" | "not_sent" {
+  if (codeErrorKind(error) === "off") return "off";
+  return error.code === "over_sms_send_rate_limit" && /after \d+ seconds?/i.test(error.message ?? "") ? "too_soon" : "not_sent";
 }
 
 /** "off": no SMS provider is switched on. "wrong": the code is wrong, used or expired. Anything else is a fault. */

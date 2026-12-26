@@ -1,4 +1,5 @@
 import "react-native-url-polyfill/auto";
+import "./secure-random";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { createClient } from "@supabase/supabase-js";
@@ -39,6 +40,7 @@ export const supabase = createClient(url, publishableKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    flowType: "pkce",
   },
 });
 

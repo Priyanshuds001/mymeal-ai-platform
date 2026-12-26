@@ -10,7 +10,8 @@ describe("code entry rules (board 19 Sign up, board 20 Sign in)", () => {
   });
 
   it("shows the resend countdown as m:ss, never below 0:00", () => {
-    expect(RESEND_SECONDS).toBe(30);
+    expect(RESEND_SECONDS).toBe(60); // Supabase allows one text a minute to a number
+    expect(resendLabel(60)).toBe("Resend code in 1:00");
     expect(resendLabel(24)).toBe("Resend code in 0:24");
     expect(resendLabel(5)).toBe("Resend code in 0:05");
     expect(resendLabel(75)).toBe("Resend code in 1:15");
