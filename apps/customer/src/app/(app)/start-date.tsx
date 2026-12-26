@@ -99,9 +99,12 @@ function StartDate() {
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
             <Chip label={`From ${from === today ? "today" : short(from)}`} on={editing === "from"} onPress={() => setEditing("from")} />
-            <Chip label={until ? `Until ${short(until)}` : "No last date"} on={editing === "until"} onPress={() => setEditing("until")} />
+            <Chip label={until ? `Until ${short(until)}` : "Add a last date"} on={editing === "until"} onPress={() => setEditing("until")} />
             {until ? <Chip label="Remove last date" onPress={() => setUntil(null)} /> : null}
           </View>
+          <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text, marginTop: 14 }}>
+            {editing === "from" ? "Pick the first day to cook" : "Pick the last day to cook"}
+          </Text>
           <Calendar key={editing} start={editing === "from" ? from : until ?? from} range={{ start: from, end: until ?? "" }} today={today}
             min={editing === "from" ? earliest : from} max={editing === "from" ? mealDate(today, MAX_DAYS_AHEAD) : undefined}
             onPick={(d) => {

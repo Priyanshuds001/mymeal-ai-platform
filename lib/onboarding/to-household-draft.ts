@@ -1,3 +1,4 @@
+import { CUISINES, NOT_SURE } from "./form-spec";
 import type { FastingDay, HouseholdDraft, MemberDraft } from "../ai/types";
 import { allergiesInText } from "./allergens";
 import { daysBetween, parseIsoDate, weekdayIndex } from "./dates";
@@ -70,7 +71,7 @@ export function toHouseholdDraft(h: HouseholdAnswers, today: string, planStart: 
     id: h.id,
     members: h.members.map((m) => toMemberDraft(m, today, m.isAccountHolder ? h.dislikes : [])),
     mealsWanted: h.mealsWanted,
-    cuisines: h.cuisines,
+    cuisines: h.cuisines.includes(NOT_SURE) ? [...CUISINES] : h.cuisines,
     fasting: fastingDays(h.members, planStart),
     festivalFasters: h.members.filter((m) => m.consentGiven === true && m.fasting?.some((r) => r.kind === "festival")).map((m) => m.id),
     packedLunchMemberIds: h.members.filter((m) => m.packedLunch === true).map((m) => m.id),

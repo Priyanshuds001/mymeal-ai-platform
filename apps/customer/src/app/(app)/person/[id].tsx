@@ -16,7 +16,9 @@ import { fresh } from "../../../fresh";
  * The route id is "new" or the person's id. Everything typed stays while moving between the steps; Save runs the same rules as the web.
  */
 function PersonScreen() {
-  const { id: raw } = useLocalSearchParams<{ id: string }>();
+  const { id: raw, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  // AC-ONB-46: opened from the last sign-up step, it goes back there, where the person now shows in the list
+  const home = from === "onboarding" ? "/onboarding/4" : "/household";
   const memberId = raw && raw !== "new" ? String(raw) : undefined;
   const router = useRouter();
 
@@ -36,7 +38,7 @@ function PersonScreen() {
     setValues(v);
   }, [data]);
 
-  const back = { href: "/household", label: "Household" };
+  const back = { href: home, label: from === "onboarding" ? "Tastes and kitchen" : "Household" };
   if (!data) {
     return (
       <Screen title={memberId ? "Edit person" : "Add a person"} back={back} progress={{ step: 1, of: 2 }}>
@@ -64,7 +66,7 @@ function PersonScreen() {
       const r = await runPerson(await onboardingFrom(supabase), memberId, values);
       if (r.ok) {
         void recheckOnServer();
-        router.replace("/household");
+        router.replace(home);
         return;
       }
       setErrors(r.errors);
@@ -85,6 +87,8 @@ function PersonScreen() {
     >
       {errors.form ? <Notice kind="error" text={errors.form} /> : null}
       <FieldList fields={withSexNote(fields, values.sex?.[0])} values={values} errors={errors} onChange={set} />
+      {/* a refusal can send the person back to page 1 with the field off the screen, so it is said beside the button too */}
+      {Object.keys(errors).some((k) => k !== "form") ? <Notice kind="error" text={`Please check: ${[...new Set(Object.entries(errors).filter(([k]) => k !== "form").map(([, t]) => t))].join(". ")}.`} /> : null}
       {part === 1 ? (
         <Button label="Next" onPress={() => setPart(2)} />
       ) : (

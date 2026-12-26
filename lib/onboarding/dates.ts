@@ -27,6 +27,14 @@ export function dayMonthYear(s: string): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
 }
 
+/** Whole years and months since a birth date. Null for a date that is not real or is still to come. */
+export function ageParts(birthDate: string, today: string): { years: number; months: number } | null {
+  const b = parseIsoDate(birthDate), t = parseIsoDate(today);
+  if (!b || !t) return null;
+  const months = (t.y - b.y) * 12 + t.m - b.m - (t.d < b.d ? 1 : 0);
+  return months < 0 ? null : { years: Math.floor(months / 12), months: months % 12 };
+}
+
 const utc = (x: IsoDate) => Date.UTC(x.y, x.m - 1, x.d);
 
 /** Whole days from a to b (negative when b is earlier). */

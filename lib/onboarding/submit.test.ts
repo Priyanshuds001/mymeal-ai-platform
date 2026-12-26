@@ -80,6 +80,9 @@ describe("the four steps", () => {
 
   it("step 2 saves a weekly fast on the person and the meals on the household", async () => {
     await submit.step("h1", "asha", 1, fd(STEP1));
+    // AC-ONB-45: a fast with no day or festival is refused, not dropped without a word
+    expect(await submit.step("h1", "asha", 2, fd({ ...STEP2, fastMode: "weekly" }))).toEqual({ ok: false, errors: { fastWeekdays: "Choose at least one fasting day" } });
+    expect(await submit.step("h1", "asha", 2, fd({ ...STEP2, fastMode: "festival" }))).toEqual({ ok: false, errors: { festivals: "Type at least one festival" } });
     const r = await submit.step("h1", "asha", 2, fd({ ...STEP2, fastMode: "weekly", fastWeekdays: "3", fastType: "fruits_milk" }));
     expect(r).toEqual({ ok: true, next: 3 });
     const h = (await port.load("h1"))!;

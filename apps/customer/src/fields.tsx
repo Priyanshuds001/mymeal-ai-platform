@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import { Pressable, View } from "react-native";
-import type { ChoiceField, Field, TextFieldSpec } from "@core/onboarding/form-spec";
+import { shownFields, togglePick, type ChoiceField, type Field, type TextFieldSpec } from "@core/onboarding/form-spec";
 import type { Values } from "@core/onboarding/values";
+import { ageFromDate, BirthDateSelect } from "./birth-date";
 import { Chip, NumberCard } from "./components";
 import { HeightSelect } from "./height-select";
 import { colors, ui } from "./theme";
@@ -54,7 +56,7 @@ function Choices({ field, values, errors, onChange, activityCards }: Props & { f
   const picked = values[field.name] ?? [];
   const radio = field.kind === "radio";
   const cards = field.options.some((o) => o.hint) && (field.name !== "activity" || activityCards === true);
-  const toggle = (value: string) => onChange(field.name, radio ? [value] : picked.includes(value) ? picked.filter((x) => x !== value) : [...picked, value]);
+  const toggle = (value: string) => onChange(field.name, radio ? [value] : togglePick(picked, value));
   return (
     <View style={{ marginTop: 18 }} accessibilityRole={radio ? "radiogroup" : undefined}>
       <Caps text={field.legend} optional={field.optional} />
@@ -106,11 +108,22 @@ export function FieldView(props: Props) {
       </View>
     );
   }
+  if (field.name === "birthDate") {
+    return (
+      <View style={{ marginTop: 14 }}>
+        <BirthDateSelect value={values.birthDate?.[0] ?? ""} onPick={(typed) => onChange("birthDate", [typed])} />
+        {field.hint ? <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>{field.hint}</Text> : null}
+        <Error text={errors.birthDate} />
+      </View>
+    );
+  }
   return <TextBox {...props} field={field as TextFieldSpec} />;
 }
 
 /** All the fields of a form. Numbers that sit together are drawn as the design's two-column figure cards ("Age 8 years", "Height 128 cm"). */
-export function FieldList({ fields, values, errors, onChange, activityCards }: { fields: Field[]; values: Values; errors: Record<string, string>; onChange: (name: string, value: string[]) => void; activityCards?: boolean }) {
+export function FieldList({ fields: every, values, errors, onChange, activityCards }: { fields: Field[]; values: Values; errors: Record<string, string>; onChange: (name: string, value: string[]) => void; activityCards?: boolean }) {
+  const fields = shownFields(every, values);
+  const born = ageFromDate(values.birthDate?.[0] ?? "");
   const out: React.ReactNode[] = [];
   for (let i = 0; i < fields.length; i++) {
     const f = fields[i];
@@ -126,7 +139,7 @@ export function FieldList({ fields, values, errors, onChange, activityCards }: {
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 }}>
           {run.map((n) => n.name === "heightCm" ? (
             <HeightSelect key={n.name} value={values.heightCm?.[0] ?? ""} age={values.ageYears?.[0]} birthDate={values.birthDate?.[0]} onPick={(cm) => onChange("heightCm", [cm])} />
-          ) : (
+          ) : n.name === "ageYears" && born ? <Fragment key={n.name}>{born}</Fragment> : (
             <NumberCard key={n.name} label={n.label} unit={n.unit ?? ""} optional={n.optional} value={values[n.name]?.[0] ?? ""} onChangeText={(t) => onChange(n.name, [t])} />
           ))}
         </View>
