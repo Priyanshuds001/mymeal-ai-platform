@@ -18,7 +18,7 @@ export interface PersonProfile {
   needsBirthDate: boolean;
   body: { label: string; value: string }[];
   food: { label: string; value: string }[];
-  /** True when a health answer is shown (the screen then adds "The AI checks this plan again before it is confirmed."). */
+  /** True when a health answer is shown (the screen then adds "We check this plan again before it is confirmed."). */
   showsHealth: boolean;
   /** True for a child under 2 (AC-AI-30): there is no plan, so the screen must not say one will be checked. */
   noPlan: boolean;

@@ -67,7 +67,7 @@ export const DISHES: Dish[] = [
   b("Rajgira paratha", "maharashtrian", 25, false, "rajgira_flour:50,potato:60,ghee:6,cumin:2,rock_salt:1", "Knead rajgira flour with boiled potato, cumin and rock salt. Roll and cook on a pan with ghee."),
   b("Moong dal chilla", "north indian", 20, true, "moong_dal:50,onion:30,coriander_leaves:5,green_chilli:3,sunflower_oil:5,salt:1", "Soak and grind the dal to a batter, add onion and chilli, and cook thin on a hot pan."),
   b("Banana milk shake", "pan indian", 5, false, "banana:120,milk:200", "Blend the banana with chilled milk."),
-  b("Soya poha", "north indian", 20, true, "poha:45,soy_chunks:40,onion:30,green_peas:30,sunflower_oil:5,turmeric:1,salt:1", "Soak the soy chunks, squeeze and chop them. Sauté onion and peas, add turmeric and soya, then fold in the rinsed poha and steam."),
+  b("Soya poha", "north indian", 20, true, "poha:55,soy_chunks:25,onion:30,green_peas:30,sunflower_oil:5,turmeric:1,salt:1", "Soak the soy chunks, squeeze and chop them. Sauté onion and peas, add turmeric and soya, then fold in the rinsed poha and steam."),
   b("Tofu bhurji with roti", "north indian", 20, false, "tofu:160,wheat_flour:45,onion:30,tomato:30,sunflower_oil:5,turmeric:1,salt:1", "Sauté onion and tomato, add crumbled tofu and turmeric, and cook for five minutes. Serve with rotis."),
   b("Paneer moong chilla", "north indian", 20, true, "moong_dal:55,paneer:50,onion:20,sunflower_oil:4,salt:1", "Grind soaked moong dal to a batter, spread on a hot pan, scatter grated paneer and onion, and cook both sides."),
 
@@ -87,7 +87,7 @@ export const DISHES: Dish[] = [
   l("Kuttu roti with bottle gourd sabzi", "north indian", 35, false, "kuttu_flour:70,bottle_gourd:150,ghee:8,cumin:2,rock_salt:1", "Make kuttu rotis. Cook grated bottle gourd in ghee with cumin and rock salt."),
   fastLunch("Fruit and paneer plate", "pan indian", 10, true, "paneer:80,apple:100,guava:100", "Cube the paneer and slice the fruit. Serve together."),
   fastLunch("Papaya milk bowl", "pan indian", 5, false, "papaya:150,milk:200", "Cube the papaya and pour over chilled milk."),
-  l("Soya chunk curry with rice", "north indian", 30, true, "soy_chunks:60,rice_white:45,onion:30,tomato:50,sunflower_oil:6,salt:1", "Soak the soya chunks. Cook an onion and tomato gravy, simmer the soya in it and serve with rice."),
+  l("Soya chunk curry with rice", "north indian", 30, true, "soy_chunks:35,rice_white:65,onion:30,tomato:50,sunflower_oil:7,salt:1", "Soak the soya chunks. Cook an onion and tomato gravy, simmer the soya in it and serve with rice."),
   l("Tofu masala with roti", "north indian", 30, true, "tofu:200,wheat_flour:40,onion:30,tomato:40,sunflower_oil:6,salt:1", "Cook an onion and tomato masala, fold in cubed tofu and simmer. Serve with rotis."),
 
   // Dinner
@@ -106,14 +106,14 @@ export const DISHES: Dish[] = [
   fastDinner("Warm milk with banana and almonds", "pan indian", 5, false, "milk:250,banana:100,almond:15", "Warm the milk. Serve with sliced banana and almonds."),
   fastDinner("Banana and milk supper", "pan indian", 5, false, "banana:150,milk:250", "Serve ripe banana with a glass of warm milk."),
   fastDinner("Curd and pomegranate bowl", "pan indian", 5, false, "curd:200,pomegranate:100", "Fold pomegranate seeds into chilled curd."),
-  d("Soya and peas masala with roti", "north indian", 35, false, "soy_chunks:55,green_peas:50,wheat_flour:40,onion:30,tomato:40,sunflower_oil:5,salt:1", "Soak the soya chunks, cook them with peas in an onion and tomato masala, and serve with rotis."),
+  d("Soya and peas masala with roti", "north indian", 35, false, "soy_chunks:35,green_peas:60,wheat_flour:55,onion:30,tomato:40,sunflower_oil:6,salt:1", "Soak the soya chunks, cook them with peas in an onion and tomato masala, and serve with rotis."),
   d("Paneer and tofu sabzi with roti", "north indian", 35, false, "paneer:50,tofu:160,wheat_flour:35,capsicum:40,tomato:30,sunflower_oil:4,salt:1", "Sauté capsicum and tomato, add cubed paneer and tofu, and cook briefly. Serve with rotis."),
 
   // Snacks
   s("Roasted chana", "pan indian", 5, true, "chickpeas:40", "Dry-roast soaked, drained chickpeas until crisp."),
   s("Seasonal fruit bowl", "pan indian", 5, true, "apple:100,papaya:100,pomegranate:50", "Cut the fruit and serve."),
   s("Buttermilk with peanuts", "pan indian", 5, true, "buttermilk:200,peanut:20", "Serve chilled buttermilk with a handful of roasted peanuts."),
-  s("Moong sprouts salad", "pan indian", 10, true, "moong_dal:30,cucumber:50,tomato:30,salt:1", "Sprout the moong, then toss with chopped cucumber, tomato and salt."),
+  s("Moong sprouts salad", "pan indian", 10, true, "moong_dal:30,cucumber:50,tomato:30,salt:1", "Sprout the moong and steam it for ten minutes until soft. Cool, then toss with chopped cucumber, tomato and salt."),
   s("Boiled egg", "pan indian", 12, true, "egg:100,salt:1", "Boil the egg for ten minutes, peel and season with salt."),
   s("Banana with almonds", "pan indian", 3, true, "banana:100,almond:20", "Serve a ripe banana with almonds."),
   s("Curd with jaggery", "pan indian", 3, true, "curd:150,jaggery:10", "Stir jaggery into chilled curd."),
@@ -122,8 +122,8 @@ export const DISHES: Dish[] = [
   s("Turmeric milk", "pan indian", 5, false, "milk:200,turmeric:1", "Warm the milk and stir in turmeric."),
   s("Coconut jaggery bites", "south indian", 10, true, "coconut:30,jaggery:10", "Mix grated coconut with melted jaggery and shape into bites."),
   s("Guava with curd", "pan indian", 5, false, "guava:150,curd:100", "Slice the guava and serve with chilled curd."),
-  s("Roasted soya chunks", "north indian", 15, true, "soy_chunks:60,sunflower_oil:4,salt:1", "Soak the soya chunks, squeeze dry and roast with oil and salt until crisp."),
-  s("Tofu chaat", "north indian", 10, true, "tofu:200,tomato:40,onion:20,coriander_leaves:5,salt:1", "Cube the tofu, toss with chopped tomato, onion, coriander and salt."),
+  s("Roasted soya chunks", "north indian", 15, true, "soy_chunks:35,sunflower_oil:4,salt:1", "Soak the soya chunks, squeeze dry and roast with oil and salt until crisp."),
+  s("Tofu chaat", "north indian", 10, true, "tofu:120,chickpeas:20,tomato:40,onion:20,coriander_leaves:5,salt:1", "Boil soaked chickpeas until soft. Cube the tofu, toss with the chickpeas, chopped tomato, onion, coriander and salt."),
 
   // Free of dairy, gluten, nuts, soya, onion, garlic and root vegetables, so a week can be filled for vegan and Jain homes and most allergies
   b("Tomato poha", "maharashtrian", 15, true, "poha:60,tomato:50,green_peas:30,sunflower_oil:6,turmeric:1,salt:1", "Rinse the poha. Cook tomato and peas in oil with turmeric, fold in the poha and steam for two minutes."),
@@ -168,7 +168,7 @@ export const DISHES: Dish[] = [
   s("Jaggery poha", "maharashtrian", 5, true, "poha:30,jaggery:10,coconut:15", "Rinse the poha and mix with jaggery and coconut."),
   s("Cucumber and tomato salad", "pan indian", 5, true, "cucumber:120,tomato:80,coconut:15,salt:1", "Chop, toss and top with coconut."),
   s("Papaya and banana bowl", "pan indian", 5, true, "papaya:150,banana:80", "Cube the fruit and serve."),
-  s("Moong dal salad with pomegranate", "pan indian", 10, true, "moong_dal:30,pomegranate:50,cucumber:50,salt:1", "Sprout the moong and toss with pomegranate and cucumber."),
+  s("Moong dal salad with pomegranate", "pan indian", 10, true, "moong_dal:30,pomegranate:50,cucumber:50,salt:1", "Sprout the moong and steam it for ten minutes until soft. Cool, then toss with pomegranate and cucumber."),
   s("Ragi jaggery porridge", "south indian", 10, false, "ragi_flour:25,jaggery:10", "Cook ragi in water until smooth and sweeten with jaggery."),
   s("Guava and apple plate", "pan indian", 5, true, "guava:100,apple:100", "Slice and serve."),
 ];

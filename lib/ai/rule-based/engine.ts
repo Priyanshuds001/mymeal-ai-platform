@@ -1,5 +1,6 @@
 import { sampleIngredients } from "../../domain/sample-ingredients";
 import { validateMeal } from "../../domain/safety";
+import { poorChoice, proteinFamilies } from "../../domain/suits";
 import type { Ingredient } from "../../domain/types";
 import type { AiEngine, RecipeRequest, SubstitutionRequest } from "../engine";
 import type { PlanRequest } from "../types";
@@ -25,9 +26,17 @@ const SUBSTITUTES: Record<string, string[]> = {
 };
 
 /** How many of the richest unused dishes the rotation chooses from. */
-const PROTEIN_CHOICE = 4;
+const PROTEIN_CHOICE = 2;
 /** A dish smaller than this cannot fill its meal even at the largest portion, so it is not preferred. */
 const FULL_DISH_KCAL: Record<string, number> = { breakfast: 250, lunch: 300, dinner: 300, snack: 150 };
+/** This much fruit in a dish makes it a fruit snack. */
+const FRUIT_GRAMS = 50;
+
+/** The items that pass, or all of them when none does: a preference never leaves a meal without a dish. */
+const prefer = <T,>(items: T[], ok: (x: T) => boolean): T[] => {
+  const kept = items.filter(ok);
+  return kept.length > 0 ? kept : items;
+};
 
 export interface RuleBasedOptions {
   /** Changes which dish is picked first. The same seed always gives the same plan. */
@@ -80,16 +89,19 @@ export class RuleBasedEngine implements AiEngine {
    */
   private rotate(candidates: Dish[], s: PlanRequest["slots"][number]): Dish {
     const medical = s.eaters.some((e) => e.conditions.length || e.unmappedConditions.length || e.medicines.length);
-    const full = candidates.filter((d) => this.kcal(d) >= FULL_DISH_KCAL[s.slot]);
-    const from = medical ? candidates : [...(full.length ? full : candidates)].sort((a, b) => this.proteinDensity(b) - this.proteinDensity(a)).slice(0, PROTEIN_CHOICE);
+    const full = prefer(candidates, (d) => this.kcal(d) >= FULL_DISH_KCAL[s.slot]);
+    const from = medical ? full : [...full].sort((a, b) => this.proteinDensity(b) - this.proteinDensity(a)).slice(0, PROTEIN_CHOICE);
     return from[(this.seed + s.day * 2) % from.length];
   }
 
   async generatePlan(req: PlanRequest): Promise<unknown> {
     const usedBy = new Map<string, Set<string>>();
     const meals: unknown[] = [];
+    // by person and day: the rich protein foods already served
+    const served = new Map<string, Set<string>>();
 
     for (const s of req.slots) {
+      const eatenToday = new Set([...proteinFamilies(s.sameDayIngredients ?? []), ...s.eaters.flatMap((e) => [...(served.get(`${e.id}:${s.day}`) ?? [])])]);
       const avoid = new Set(s.avoidDishNames);
       const anyFasting = s.eaters.some((e) => e.fastingToday);
       const pool = this.dishes.filter(
@@ -105,14 +117,22 @@ export class RuleBasedEngine implements AiEngine {
       const possible = unused.length > 0 ? unused : anyFasting ? pool : [];
       if (possible.length === 0) continue;
       // a dish nobody dislikes when there is one; otherwise the meal is still planned
-      const liked = possible.filter((d) => !this.disliked(d, s.dislikes ?? []));
-      const candidates = liked.length > 0 ? liked : possible;
+      const liked = prefer(possible, (d) => !this.disliked(d, s.dislikes ?? []));
+      // AC-AI-31 to 33: then one that suits everyone's health, then a protein food not yet eaten that day, then fruit on every other day
+      const suited = prefer(liked, (d) => s.eaters.every((e) => poorChoice(e, d.lines, this.db).length === 0));
+      const varied = prefer(suited, (d) => !proteinFamilies(d.lines.map((l) => l.ingredientId)).some((f) => eatenToday.has(f)));
+      const candidates = s.slot === "snack" && s.day % 2 === 1 && !s.preferHighProtein ? prefer(varied, (d) => d.lines.some((l) => this.db[l.ingredientId].fruit && l.grams >= FRUIT_GRAMS)) : varied;
 
       const pick = s.preferHighProtein
         ? [...candidates].sort((a, b) => this.proteinDensity(b) - this.proteinDensity(a))[0]
         : this.rotate(candidates, s);
 
-      for (const e of s.eaters) usedBy.set(e.id, (usedBy.get(e.id) ?? new Set()).add(pick.name));
+      for (const e of s.eaters) {
+        usedBy.set(e.id, (usedBy.get(e.id) ?? new Set()).add(pick.name));
+        const today = served.get(`${e.id}:${s.day}`) ?? new Set<string>();
+        proteinFamilies(pick.lines.map((l) => l.ingredientId)).forEach((f) => today.add(f));
+        served.set(`${e.id}:${s.day}`, today);
+      }
       meals.push({
         day: s.day,
         slot: s.slot,

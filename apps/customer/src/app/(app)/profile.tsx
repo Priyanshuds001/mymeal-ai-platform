@@ -77,6 +77,16 @@ const Line = ({ row, last }: { row: ProfileRow; last?: boolean }) => (
 
 const Rows = ({ rows }: { rows: ProfileRow[] }) => <>{rows.map((r, i) => <Line key={r.label} row={r} last={i === rows.length - 1} />)}</>;
 
+/** Opens the sign-up step that holds this section's answers. */
+const EditLink = ({ label, step }: { label: string; step: 3 | 4 }) => {
+  const router = useRouter();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(`/onboarding/${step}`)} style={{ minHeight: 44, justifyContent: "center" }}>
+      <Text style={{ fontSize: 13, fontWeight: "800", color: colors.limeDark }}>{label}</Text>
+    </Pressable>
+  );
+};
+
 /** The design's Profile board (FR-CUS-14): who you are, your answers by section, the household, home and cook, shortcuts, and Log out. */
 function Profile() {
   const router = useRouter();
@@ -140,9 +150,13 @@ function Profile() {
                 ) : <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text, flexShrink: 1, textAlign: "right" }}>{r.value}</Text>}
               </View>
             ))}
-            <Text style={{ fontSize: 12, color: colors.muted, paddingBottom: 12 }}>{REVIEW_NOTE}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted, paddingTop: 12 }}>{REVIEW_NOTE}</Text>
+            <EditLink label="Edit food and health" step={3} />
           </Section>
-          <Section title="TASTES AND KITCHEN"><Rows rows={data.profile.tastes} /></Section>
+          <Section title="TASTES AND KITCHEN">
+            <Rows rows={data.profile.tastes} />
+            <EditLink label="Edit tastes and kitchen" step={4} />
+          </Section>
 
           <Section title={`HOUSEHOLD · ${data.household.rows.length} ${data.household.rows.length === 1 ? "PERSON" : "PEOPLE"}`}>
             {data.household.rows.map((r, i) => (

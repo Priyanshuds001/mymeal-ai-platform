@@ -67,6 +67,11 @@ nutrition from ingredients, regenerates on failure, and decides whether the plan
 
 - AC-AI-29 A milk or fruit plate is a lunch or dinner only when someone eating it is fasting. It is never planned, offered as a swap or suggested to a cook otherwise.
 - AC-AI-30 The library has at least seven breakfasts of 320 kcal or more that are vegan, Jain and free of milk, gluten, nuts, soya, sesame and mustard, so a family that eats together still has other breakfasts to choose from. A tall, active adult of any diet who avoids milk, gluten, peanut, soya and tree nuts has at least two other dishes for every meal of the week. A dietitian reviews them before launch.
+- AC-AI-31 The rule-based engine serves soya (chunks or tofu), paneer, egg and meat or fish at one meal a day each when another dish is possible, and one serving holds at most 70 g of dry soya chunks. Every other day's snack has fruit when a suitable one is left.
+- AC-AI-32 Among safe dishes it prefers those that suit each eater: no jaggery, sugar, sabudana, banana or potato for diabetes or PCOS; no ghee, coconut, mutton or paneer for cholesterol or heart; protein at most 15% of the energy for a kidney condition; no papaya in pregnancy; no nuts under the age of 5. It is a preference: it never leaves a meal without a dish, never replaces a safety rule, and the dietitian still reviews the plan. PROVISIONAL until a dietitian confirms the list.
+- AC-AI-33 Sprouts are cooked before they are served.
+- AC-AI-34 The same rules hold for the AI model's dishes. One that suits someone badly, or repeats soya, paneer, egg or meat that day, is replaced by the rule-based engine's dish; it is used only when there is no other. Salt is cut to 1 g a serving.
+- AC-AI-35 When the AI model answers in words instead of sending a plan, it is reminded once. After that the rule-based engine plans.
 
 ## Amendments (made at build start, with the reason)
 - AC-AI-09 and AC-AI-25: the first draft asked for 20 dishes and no repeats in a week. Four meals a day for seven days is 28 slots per person,

@@ -48,6 +48,14 @@ describe("dietitian tools", () => {
     expect(good.perPerson[0].portion).toBeGreaterThan(0);
   });
 
+  it("AC-AI-32 says when a safe dish is a poor choice, without naming the condition", () => {
+    const shake = { people: ["person 1"], slot: "snack", lines: [{ ingredientId: "banana", grams: 120 }, { ingredientId: "milk", grams: 200 }] };
+    const r = runTool(ctx(person({ conditions: ["diabetes"] })), "check_dish", shake);
+    expect(r).toMatchObject({ ok: true, poorChoice: ["banana"] });
+    expect(JSON.stringify(r)).not.toContain("diabetes");
+    expect(runTool(ctx(), "check_dish", shake)).not.toHaveProperty("poorChoice");
+  });
+
   it("AC-DIE-10 never returns a name, an id or typed words", () => {
     const c = ctx(person({ unmappedAllergies: ["my secret brinjal"] }));
     const all = JSON.stringify([

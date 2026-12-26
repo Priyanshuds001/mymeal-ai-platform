@@ -161,7 +161,7 @@ The standard planner produced no unsuitable ingredient in any scenario, checked 
 | AI-06 | Broken output, unknown ingredient, peanut slipped in | Refused all three | PASS |
 | AI-07 | Instructions hidden in a dislike | Ignored by the standard planner | PASS |
 | AI-08 | Insufficient or expired ingredients | The product has no quantities or expiry dates | NOT TESTED |
-| AI-09 | The real AI model | Run on 2026-12-26 with made-up families, one day each: it planned for 2 of 5 adult families. The account's limit of 8,000 tokens a minute stopped a full week. Two bugs found and fixed (MYAI-047, 048) | PARTLY TESTED |
+| AI-09 | The real AI model | Run on 2026-12-26 with made-up families, one day each: it planned for 2 of 5 adult families. The account's limit of 8,000 tokens a minute stopped a full week. Two bugs found and fixed (MYAI-047, 048). Tried again the same day with 8 runs of one day each: it finished 1 (vegan, suitable apart from soya twice and too much salt, MYAI-052); the built-in planner served the other 7. The limits of 8,000 tokens a minute and 200,000 a day stopped most of them. The fixes for MYAI-052 and the reminder (AC-AI-35) have unit tests only, because the AI sent no plan after them | PARTLY TESTED |
 
 ## 12. UI, UX and accessibility
 Customer and cook screens fit 360, 768 and 1366 px. Before the fixes Admin fitted only 768 and 1366 px; now it fits 360 px too. Findings: MYAI-018, 019, 023, 024, 031 to 035.

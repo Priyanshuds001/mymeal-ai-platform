@@ -790,6 +790,10 @@ AC-ASI-01, 07 and 10 are checked by hand.
 | AC-PLN-47 old dish ideas are cleared | `db/migrations/0129_dietitian_and_tidy.sql` | `db/tests/dietitian_and_tidy.test.sql` |
 | AC-PLN-48 a new name, new body figures | `db/migrations/0129_dietitian_and_tidy.sql`, `lib/plan-review/plan.ts`, `apps/customer/src/app/(app)/my-plan.tsx` | `db/tests/dietitian_and_tidy.test.sql`, `lib/plan-review/confirm.test.ts`, browser |
 | AC-PLN-49 a plan is judged against the meals the home asked for | `lib/domain/slot-share.ts`, `lib/admin/recommend.ts`, `lib/plan-review/views.ts` | `recommend.test.ts`, `views.test.ts` |
+| AC-AI-31, 32, 33 varied protein foods, dishes that suit each eater, cooked sprouts | `lib/domain/suits.ts`, `lib/ai/rule-based/engine.ts`, `dishes.ts`, `lib/domain/safety.ts`, `lib/ai/generate-plan.ts`, `lib/plan-review/swap.ts` | `lib/ai/rule-based/suits.test.ts`, `lib/plan-review/protein.test.ts` |
+| AC-AI-34, 35 the same rules for the AI model's dishes, one reminder after a reply in words | `lib/ai/model/engine.ts`, `request.ts`, `tools.ts` | `lib/ai/model/model.test.ts`, `tools.test.ts` |
+| AC-PLN-50 the reviewer is told which dishes to look at first | `lib/admin/recommend.ts` | `lib/admin/recommend.test.ts`, browser |
+| AC-ACC-02 each section's Edit opens its own step | `apps/customer/src/app/(app)/profile.tsx`, `member/[id].tsx` | browser |
 | AC-SUB-04 "Choose a plan" on Home and Profile until there is one | `lib/billing/access.ts`, `apps/customer/src/plan-offer.ts`, `home-data.ts`, `index.tsx`, `profile.tsx` | `lib/billing/billing.test.ts`, browser |
 | AC-ADM-40, AC-ADX-19 a home is named after its holder and gets its area from the address | `db/migrations/0129_dietitian_and_tidy.sql` | `db/tests/dietitian_and_tidy.test.sql`, browser |
 | AC-ADM-41 a reason for "Save anyway", no Assign on past days | `components/admin/action-form.tsx`, `schedule-screen.tsx`, `lib/admin/screens/views.ts` | `views.test.ts`, browser |

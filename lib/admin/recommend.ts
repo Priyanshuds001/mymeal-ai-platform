@@ -1,3 +1,5 @@
+import { sampleIngredients } from "../domain/sample-ingredients";
+import { poorChoice, proteinFamilies } from "../domain/suits";
 import { shareOf } from "../domain/slot-share";
 import { calculateTargets } from "../domain/targets";
 import type { Activity, Goal, Sex } from "../domain/types";
@@ -12,11 +14,32 @@ export interface ReviewPerson {
   pregnant: boolean;
   breastfeeding: boolean;
 }
-export interface ReviewMeal { date: string; meal?: string; eaters: { name: string; kcal: number; protein?: number }[] }
+export interface ReviewMeal { date: string; meal?: string; dish?: string | null; lines?: { name: string; grams: number }[]; eaters: { name: string; kcal: number; protein?: number }[] }
 export interface Recommendation {
   verdict: "good" | "changes" | "check";
   changes: string[];
   byHand: string[];
+}
+
+const idByName = new Map(Object.values(sampleIngredients).map((i) => [i.name.toLowerCase(), i.id]));
+const linesOf = (m: ReviewMeal) => (m.lines ?? []).flatMap((l) => { const id = idByName.get(l.name.toLowerCase()); return id ? [{ ingredientId: id, grams: l.grams }] : []; });
+const SHOWN = 6;
+
+/** AC-PLN-50: the dishes to look at first for this person, and days with soya at more than one meal. */
+function lookFirst(p: ReviewPerson, meals: ReviewMeal[]): string[] {
+  const mine = meals.filter((m) => m.dish && m.eaters.some((e) => e.name === p.name));
+  const eater = { conditions: p.conditions, pregnant: p.pregnant, ageYears: p.ageYears ?? 99 };
+  const dishes = [...new Set(mine.flatMap((m) => {
+    const why = poorChoice(eater, linesOf(m), sampleIngredients);
+    return why.length ? [`${m.dish} (${why.map((w) => (w === "protein" ? "high in protein" : sampleIngredients[w].name.toLowerCase())).join(", ")})`] : [];
+  }))];
+  const soya = new Map<string, number>();
+  for (const m of mine) if (proteinFamilies(linesOf(m).map((l) => l.ingredientId)).includes("soya")) soya.set(m.date, (soya.get(m.date) ?? 0) + 1);
+  const days = [...soya.values()].filter((n) => n > 1).length;
+  return [
+    ...(dishes.length ? [`${p.name}: look first at ${dishes.slice(0, SHOWN).join(", ")}${dishes.length > SHOWN ? ` and ${dishes.length - SHOWN} more` : ""}.`] : []),
+    ...(days ? [`${p.name}: soya is in more than one meal on ${days === 1 ? "1 day" : `${days} days`}.`] : []),
+  ];
 }
 
 export function recommend(people: ReviewPerson[], meals: ReviewMeal[], blocked: (string | null)[]): Recommendation {
@@ -25,6 +48,9 @@ export function recommend(people: ReviewPerson[], meals: ReviewMeal[], blocked: 
   for (const p of people) {
     const medical = [...p.conditions, ...p.medicines, ...(p.pregnant ? ["pregnancy"] : []), ...(p.breastfeeding ? ["breastfeeding"] : [])];
     if (medical.length) byHand.push(`${p.name}: check the dishes suit ${medical.join(", ")}.`);
+    byHand.push(...lookFirst(p, meals));
+    // ICMR-NIN 2020: about 350 kcal more a day from the fourth month, and 520 to 600 when breastfeeding. The target does not add it.
+    if (p.pregnant || p.breastfeeding) byHand.push(`${p.name}: the calorie target does not include the extra food needed ${p.pregnant ? "in pregnancy" : "when breastfeeding"}. Decide how much to add.`);
     if (p.ageYears !== null && p.ageYears < 18) byHand.push(`${p.name} is under 18: check portions by hand.`);
 
     const mine = meals.flatMap((m) => m.eaters.filter((e) => e.name === p.name).map((e) => ({ ...e, date: m.date, meal: m.meal })));

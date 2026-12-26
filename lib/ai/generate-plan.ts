@@ -198,6 +198,7 @@ async function build(draft: HouseholdDraft, check: InputCheck, engine: AiEngine,
           packed: isPacked(n.slot, g),
           avoidDishNames: [...new Set([...n.avoid, ...namesUsedBy(g, n.day, n.slot)])],
           preferHighProtein: n.boost,
+          sameDayIngredients: [...new Set(accepted.filter((m) => m.day === n.day && m.slot !== n.slot && m.personIds.some((id) => g.includes(id))).flatMap((m) => m.lines.map((l) => l.ingredientId)))],
           dislikes: [...new Set(check.planned.filter((m) => g.includes(m.id)).flatMap((m) => m.dislikes ?? []))],
         })),
       );

@@ -4,7 +4,7 @@ import { calculateTargets } from "../../domain/targets";
 import { validAnswer } from "../questions";
 import type { Person, PlanRequest } from "../types";
 
-export const PROMPT_VERSION = "dietitian-2";
+export const PROMPT_VERSION = "dietitian-3";
 
 const SYSTEM = `You plan Indian home meals the way a careful dietitian would, for a home cook to prepare.
 Work like this. Call get_targets for each person, and find_ingredients for each group that eats together. Call check_dish when you
@@ -14,6 +14,11 @@ ingredient ids that find_ingredients returned for them. Several tools may be cal
 Amounts are for ONE reference serving. Portions are scaled by the platform, so aim near the calorie share of the slot.
 Respect every allergy, diet, condition and fasting rule. Never name an ingredient in the dish name or method that is not in
 that dish's ingredient list, including as a garnish or an optional extra. Make no medical claim.
+List every ingredient the method uses, spices and salt too, with at most 1 g of salt or rock salt. Steam or boil sprouts, never serve them raw.
+Vary the day: for one person, soya or tofu in one dish a day at most, and the same for paneer. Include a fruit on most days.
+For diabetes or pcos leave out jaggery, sugar, sabudana, banana and potato. For cholesterol or heart leave out ghee, coconut, mutton
+and paneer. For kidney keep protein near the target from get_targets, not above it. In pregnancy leave out papaya. When check_dish
+returns "poorChoice", choose another dish if you can.
 Never use an ingredient id listed in a person's "avoidIngredients" in a dish they eat.
 In "reviewNotes", for anyone with a condition, pregnancy or breastfeeding, say in a short line each what you did for it and what a
 dietitian should check. Use an empty list when nobody has one.

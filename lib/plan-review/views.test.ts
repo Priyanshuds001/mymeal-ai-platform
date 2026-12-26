@@ -53,7 +53,7 @@ describe("planned totals (AC-PLN-03)", () => {
     expect(t.plannedKcal).toBeGreaterThan(0);
     expect(t.targetKcal).toBeCloseTo(target.kcal, 6);
     expect(t.label).toBe("planned");
-    expect(t.targetMet).toBe(Math.abs(t.plannedKcal - t.targetKcal) / t.targetKcal <= 0.05);
+    expect(t.targetMet).toBe(!t.proteinShort && Math.abs(t.plannedKcal - t.targetKcal) / t.targetKcal <= 0.05);
   });
   it("judges protein against the meals the home asked for, not a whole day (AC-PLN-49)", async () => {
     const plan = await makePlan(household({ mealsWanted: ["lunch", "dinner"] }));

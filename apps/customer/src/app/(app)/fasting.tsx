@@ -201,7 +201,7 @@ function Fasting() {
                   ))}
                   <Chip label="Rock salt (sendha namak) only" on={values.rockSalt?.[0] === "on"} onPress={() => set("rockSalt", values.rockSalt?.[0] === "on" ? [] : ["on"])} />
                   <Text style={{ fontSize: 12, color: colors.muted, marginTop: 12 }}>
-                    Allergies still apply. The AI checks a fasting plan with extra care for anyone with a medical condition, and for children.
+                    Allergies still apply. We check a fasting plan with extra care for anyone with a medical condition, and for children.
                   </Text>
                 </>
               ) : null}

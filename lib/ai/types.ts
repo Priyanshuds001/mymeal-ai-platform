@@ -87,6 +87,8 @@ export interface SlotRequest {
   preferHighProtein: boolean;
   /** Foods someone eating would rather not have (MYAI-022). Typed words, so they are never sent to an outside model. */
   dislikes?: string[];
+  /** What these people already eat at their other meals that day, so one food is not served all day (AC-AI-31). */
+  sameDayIngredients?: string[];
 }
 
 export interface PlanRequest {

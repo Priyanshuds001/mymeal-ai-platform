@@ -146,6 +146,7 @@ pre-checks, so a screen can disable a button and say why before asking.
 - AC-PLN-47 Offers a day past their end, and the recipes nothing points at any more, are cleared by the daily job. A recipe used by a meal, an open offer or a choice sent to a family stays.
 - AC-PLN-48 A new name is not a change of health details: the week stays checked and can still be confirmed. When only body figures changed during a running week, My plan says the dishes were checked when the week was confirmed and the new details count from the next one.
 - AC-PLN-49 A plan is judged against the meals the home asked for: with lunch and dinner only, the review page's advice and "Protein below target" compare those meals with their share of the day (25, 30, 30 and 15 percent for breakfast, lunch, dinner and snack). The day's full calorie target stays on screen, and a skipped meal still counts towards the share.
+- AC-PLN-50 The review screen names the dishes to look at first for a person's condition (AC-AI-32) and the days with soya at more than one meal, and says that the calorie target leaves out the extra food for pregnancy and breastfeeding.
 - AC-PLN-42 In a production build the sample contexts and the development sign-in refuse to run.
 - AC-ONB-35 (spec 004) `save_household_answers` saves the household, people, allergies, targets and change record together, and a save based on an older version is refused with a message the screen shows.
 - AC-ONB-36 (spec 004) Consent and change records are appended in the same transaction as the save that caused them.
